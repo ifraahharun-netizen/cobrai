@@ -10,7 +10,6 @@ import {
     type ReactNode,
     type SetStateAction,
 } from "react";
-import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import type { EChartsOption } from "echarts";
@@ -25,7 +24,12 @@ import { getDemoRecoveryQueue } from "@/lib/demo/customers";
 import { buildDemoSeries } from "@/lib/demo/analytics";
 import { getDemoStory } from "@/lib/demo/story";
 
-import { DEMO_CARD_UPDATE_NOTE, DEMO_CARD_UPDATE_URL, withCardUpdateLink } from "@/lib/stripe-connect/cardUpdate";
+import {
+    DEMO_CARD_UPDATE_NOTE,
+    DEMO_CARD_UPDATE_URL,
+    withCardUpdateLink,
+    withoutCardUpdateLink,
+} from "@/lib/stripe-connect/cardUpdate";
 import { getEmailRecommendation } from "@/lib/emailRecommendations";
 
 import {
@@ -63,6 +67,7 @@ import type { ActionFirstRecommendation, Insight } from "@/lib/ai/types";
 import styles from "./analytics.module.css";
 import ClaudeMetricsRead from "./ClaudeMetricsRead";
 import AskClaudePanel, { type AskRequest } from "./AskClaudePanel";
+import RetentionEmailModal, { type ClaudeDraft } from "./RetentionEmailModal";
 import metricStyles from "./metrics.module.css";
 import type { MetricsSnapshot } from "@/lib/ai/claudeMetricsRead";
 import type { AskAccount } from "@/lib/ai/claudeMetricsAsk";
@@ -1911,25 +1916,6 @@ function downloadCsv(filename: string, rows: unknown[][]) {
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function EmailModalPortal({
-    open,
-    children,
-}: {
-    open: boolean;
-    children: React.ReactNode;
-}) {
-    const [mounted, setMounted] = useState(false);
-
-    useEffect(() => {
-        setMounted(true);
-        return () => setMounted(false);
-    }, []);
-
-    if (!mounted || !open) return null;
-
-    return createPortal(children, document.body);
-}
-
 function formatQueueType(type?: RecoveryQueueItem["type"]) {
     if (type === "immediate_attention") return "Immediate attention";
     if (type === "billing_recovery") return "Billing recovery";
@@ -2108,7 +2094,12 @@ export default function AnalyticsPage() {
     const [accountsTab, setAccountsTab] = useState<"open" | "handled" | "all">("open");
     const [emailSubject, setEmailSubject] = useState("");
     const [emailBody, setEmailBody] = useState("");
-    const [emailSender, setEmailSender] = useState<{ senderName?: string; companyName?: string } | null>(null);
+    const [emailSender, setEmailSender] = useState<{
+        senderName?: string;
+        companyName?: string;
+        senderEmail?: string | null;
+        verified?: boolean;
+    } | null>(null);
 
     // Who retention emails are signed by, as on the account page.
     useEffect(() => {
@@ -2136,6 +2127,8 @@ export default function AnalyticsPage() {
     const [cardLinkNote, setCardLinkNote] = useState<string | null>(null);
     // Bumped whenever the email changes, so a slow link can't land in another one.
     const emailDraftRef = useRef(0);
+    // The card update link in the open email, so Claude can rewrite around it.
+    const cardLinkRef = useRef<string | null>(null);
     const [emailCtaEnabled, setEmailCtaEnabled] = useState(false);
     const [emailCtaText, setEmailCtaText] = useState("");
     const [emailCtaLink, setEmailCtaLink] = useState("");
@@ -2200,8 +2193,8 @@ export default function AnalyticsPage() {
         setEmailModalRow(row);
         setEmailSubject(recommendation.subject);
         setEmailBody(recommendation.message);
-        // Payment emails carry the card update link in the message instead.
-        setEmailCtaEnabled(!isPayment);
+        // Optional, so people add a button only when they want one.
+        setEmailCtaEnabled(false);
         setEmailCtaText("");
         setEmailCtaLink("");
         setSendEmailError(null);
@@ -2209,8 +2202,10 @@ export default function AnalyticsPage() {
 
         const draft = ++emailDraftRef.current;
         setCardLinkNote(null);
+        cardLinkRef.current = null;
         if (!isPayment) return;
         if (summary?.demoMode === true) {
+            cardLinkRef.current = DEMO_CARD_UPDATE_URL;
             setEmailBody(withCardUpdateLink(recommendation.message, DEMO_CARD_UPDATE_URL));
             setCardLinkNote(DEMO_CARD_UPDATE_NOTE);
             return;
@@ -2230,11 +2225,57 @@ export default function AnalyticsPage() {
             });
             const json = await res.json().catch(() => null);
             if (!res.ok || !json?.url) throw new Error(json?.error || "Couldn’t get the card update link.");
-            if (draft === emailDraftRef.current) setEmailBody((body) => withCardUpdateLink(body, json.url));
+            if (draft === emailDraftRef.current) {
+                cardLinkRef.current = json.url;
+                setEmailBody((body) => withCardUpdateLink(body, json.url));
+            }
         } catch (e) {
             note = `Card update link not added. ${e instanceof Error ? e.message : ""}`.trim();
         }
         if (draft === emailDraftRef.current) setCardLinkNote(note);
+    };
+
+    const writeWithClaude = async (instruction: string, earlier: string[]): Promise<ClaudeDraft> => {
+        if (!user || !emailModalRow) throw new Error("Sign in again to use Claude.");
+
+        // Claude never sees or writes the card link: it's taken out, then put back.
+        const link = cardLinkRef.current;
+        const res = await fetch("/api/dashboard/ai/email-draft", {
+            method: "POST",
+            cache: "no-store",
+            headers: {
+                Authorization: `Bearer ${await user.getIdToken()}`,
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+                account: {
+                    name: emailModalRow.name.slice(0, 120),
+                    opportunity: (emailModalRow.opportunity || formatQueueType(emailModalRow.type)).slice(0, 60),
+                    reason: (emailModalRow.whyNow || emailModalRow.reason || "").slice(0, 400),
+                    suggestedAction: (emailModalRow.suggestedAction || emailModalRow.action || "").slice(0, 400),
+                },
+                senderName: (emailSender?.senderName || user.displayName || "Team").slice(0, 80),
+                companyName: (emailSender?.companyName || summary?.workspaceName || "Your company").slice(0, 120),
+                subject: emailSubject,
+                message: link ? withoutCardUpdateLink(emailBody, link) : emailBody,
+                cardLink: Boolean(link),
+                instruction,
+                earlier,
+            }),
+        });
+        const json = await res.json().catch(() => null);
+
+        if (!res.ok || !json?.subject || !json?.message) {
+            throw new Error(json?.error || "Claude could not write that right now. Please try again.");
+        }
+
+        // It may have arrived while Claude was writing.
+        const linkNow = cardLinkRef.current;
+        return {
+            subject: json.subject,
+            message: linkNow ? withCardUpdateLink(json.message, linkNow) : json.message,
+            note: json.note ?? "",
+        };
     };
 
     const closeRecoveryEmailModal = () => {
@@ -2269,12 +2310,12 @@ export default function AnalyticsPage() {
         }
 
         if (emailCtaEnabled && !emailCtaText.trim()) {
-            setSendEmailError("Add CTA button text.");
+            setSendEmailError("Add a label for the button.");
             return;
         }
 
         if (emailCtaEnabled && !emailCtaLink.trim()) {
-            setSendEmailError("Add a CTA link.");
+            setSendEmailError("Add a link for the button.");
             return;
         }
 
@@ -2285,7 +2326,7 @@ export default function AnalyticsPage() {
                     throw new Error('Invalid CTA URL protocol');
                 }
             } catch {
-                setSendEmailError("Enter a valid CTA link beginning with http:// or https://.");
+                setSendEmailError("The button link must start with http:// or https://.");
                 return;
             }
         }
@@ -5915,168 +5956,41 @@ export default function AnalyticsPage() {
 
 
 
-                    <EmailModalPortal open={emailModalOpen}>
-                        <div className={styles.modalOverlay} onClick={closeRecoveryEmailModal}>
-                            <div
-                                className={styles.emailModal}
-                                onClick={(event) => event.stopPropagation()}
-                            >
-                                <div className={styles.emailModalHeader}>
-                                    <div className={styles.emailModalHeading}>
-                                        <div className={styles.emailModalIcon} aria-hidden="true">
-                                            <Mail size={17} />
-                                        </div>
-                                        <div>
-                                            <div className={styles.emailModalTitle}>
-                                                Retention Outreach
-                                            </div>
-                                            <p className={styles.emailModalSubtitle}>
-                                                Send a personalised email to re-engage this customer.
-                                            </p>
-                                        </div>
-                                    </div>
-
-                                    <button
-                                        className={styles.emailCloseBtn}
-                                        onClick={closeRecoveryEmailModal}
-                                        type="button"
-                                        aria-label="Close email"
-                                        disabled={sendingEmail}
-                                    >
-                                        ×
-                                    </button>
-                                </div>
-
-                                <div className={styles.emailShell}>
-                                    <div className={styles.emailTopFields}>
-                                        <div className={styles.emailField}>
-                                            <label className={styles.emailLabel}>To</label>
-                                            <input
-                                                className={styles.emailInput}
-                                                value={emailModalRow?.email || ""}
-                                                readOnly
-                                            />
-                                        </div>
-
-                                        <div className={styles.emailField}>
-                                            <label className={styles.emailLabel}>Subject</label>
-                                            <input
-                                                className={styles.emailInput}
-                                                value={emailSubject}
-                                                onChange={(event) =>
-                                                    setEmailSubject(event.target.value)
-                                                }
-                                                disabled={sendingEmail}
-                                            />
-                                        </div>
-                                    </div>
-
-                                    <div className={styles.emailField}>
-                                        <label className={styles.emailLabel}>Message</label>
-                                        <div className={styles.emailMessageWrap}>
-                                            <textarea
-                                                className={styles.emailTextarea}
-                                                value={emailBody}
-                                                onChange={(event) =>
-                                                    setEmailBody(event.target.value)
-                                                }
-                                                disabled={sendingEmail}
-                                                maxLength={2000}
-                                            />
-                                            <span className={styles.emailCharacterCount}>
-                                                {emailBody.length}/2000
-                                            </span>
-                                        </div>
-                                    </div>
-
-                                    <section className={styles.emailCtaCard}>
-                                        <div className={styles.emailCtaHeader}>
-                                            <div>
-                                                <h3>Call to Action <span>(Optional)</span></h3>
-                                                <p>Add a button to drive the next step.</p>
-                                            </div>
-
-                                            <label className={styles.emailCtaToggle}>
-                                                <input
-                                                    type="checkbox"
-                                                    checked={emailCtaEnabled}
-                                                    onChange={(event) =>
-                                                        setEmailCtaEnabled(event.target.checked)
-                                                    }
-                                                    disabled={sendingEmail}
-                                                />
-                                                <span aria-hidden="true" />
-                                                <span className={styles.srOnly}>Enable call to action</span>
-                                            </label>
-                                        </div>
-
-                                        {emailCtaEnabled ? (
-                                            <div className={styles.emailCtaContent}>
-                                                <div className={styles.emailCtaFields}>
-                                                    <div className={styles.emailField}>
-                                                        <label className={styles.emailLabel}>Button Text</label>
-                                                        <input
-                                                            className={styles.emailInput}
-                                                            value={emailCtaText}
-                                                            onChange={(event) =>
-                                                                setEmailCtaText(event.target.value)
-                                                            }
-                                                            placeholder="e.g. Book a call"
-                                                            disabled={sendingEmail}
-                                                        />
-                                                    </div>
-
-                                                    <div className={styles.emailField}>
-                                                        <label className={styles.emailLabel}>Button Link</label>
-                                                        <input
-                                                            className={styles.emailInput}
-                                                            type="url"
-                                                            value={emailCtaLink}
-                                                            onChange={(event) =>
-                                                                setEmailCtaLink(event.target.value)
-                                                            }
-                                                            placeholder="https://"
-                                                            disabled={sendingEmail}
-                                                        />
-                                                    </div>
-                                                </div>
-
-                                            </div>
-                                        ) : null}
-                                    </section>
-
-                                    {cardLinkNote ? <p role="status">{cardLinkNote}</p> : null}
-
-                                    {sendEmailError ? (
-                                        <div className={styles.emailError}>
-                                            {sendEmailError}
-                                        </div>
-                                    ) : null}
-
-                                    <div className={styles.emailModalActions}>
-                                        <button
-                                            className={styles.emailCancelBtn}
-                                            type="button"
-                                            onClick={closeRecoveryEmailModal}
-                                            disabled={sendingEmail}
-                                        >
-                                            Cancel
-                                        </button>
-
-                                        <button
-                                            className={styles.emailSendBtn}
-                                            type="button"
-                                            onClick={sendRecoveryEmail}
-                                            disabled={sendingEmail}
-                                        >
-                                            {sendingEmail ? "Sending..." : "Send email"}
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                    </EmailModalPortal>
+                    {emailModalOpen && emailModalRow ? (
+                        <RetentionEmailModal
+                            key={`${emailModalRow.type}-${emailModalRow.id}`}
+                            name={emailModalRow.name}
+                            to={emailModalRow.email || null}
+                            opportunity={emailModalRow.opportunity || formatQueueType(emailModalRow.type)}
+                            value={formatCurrencyFromMinor(Number(emailModalRow.valueMinor || 0), workspaceCurrency)}
+                            reason={emailModalRow.whyNow || emailModalRow.reason || ""}
+                            from={[
+                                emailSender?.senderName || user?.displayName || "Team",
+                                emailSender?.senderEmail ? `<${emailSender.senderEmail}>` : emailSender?.companyName,
+                            ].filter(Boolean).join(emailSender?.senderEmail ? " " : ", ")}
+                            senderReady={emailSender?.verified !== false}
+                            draft={{
+                                subject: emailSubject,
+                                message: emailBody,
+                                ctaEnabled: emailCtaEnabled,
+                                ctaText: emailCtaText,
+                                ctaLink: emailCtaLink,
+                            }}
+                            note={cardLinkNote}
+                            error={sendEmailError}
+                            sending={sendingEmail}
+                            onChange={(change) => {
+                                if (change.subject !== undefined) setEmailSubject(change.subject);
+                                if (change.message !== undefined) setEmailBody(change.message);
+                                if (change.ctaEnabled !== undefined) setEmailCtaEnabled(change.ctaEnabled);
+                                if (change.ctaText !== undefined) setEmailCtaText(change.ctaText);
+                                if (change.ctaLink !== undefined) setEmailCtaLink(change.ctaLink);
+                            }}
+                            onWrite={writeWithClaude}
+                            onClose={closeRecoveryEmailModal}
+                            onSend={sendRecoveryEmail}
+                        />
+                    ) : null}
                 </div >
             </>
 
