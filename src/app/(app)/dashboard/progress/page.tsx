@@ -2,18 +2,12 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import dynamic from "next/dynamic";
-import { mrrProtectedOption } from "@/components/charts/options";
 import { onAuthStateChanged, type User } from "firebase/auth";
 import { getFirebaseAuth } from "@/lib/firebase.client";
 import { Download, Lightbulb, PoundSterling, Search, TrendingUp, UserCheck, Zap } from "lucide-react";
+import { OutcomesCard, RevenueProtectedCard } from "./ImpactCards";
 import styles from "./actionImpact.module.css";
 import { getUpgradeMessage } from "@/lib/permissions";
-
-const EChart = dynamic(() => import("@/components/charts/EChart"), {
-    ssr: false,
-    loading: () => null,
-});
 
 type OutcomeFilter = "all" | "success" | "pending" | "failed";
 type ProgressKind = "email" | "retry_payment";
@@ -101,6 +95,7 @@ type ApiResponse = {
         nextBestAction: string;
         topDriver?: string;
     };
+    monthlyProtected?: { month: string; valueMinor: number }[];
     nextPriorityAccounts?: {
         id: string;
         account: string;
@@ -436,35 +431,29 @@ export default function ProgressPage() {
 
         const byKind = (["email", "retry_payment"] as ProgressKind[]).map((kind) => {
             const ofKind = rows.filter((row) => kindOf(row) === kind);
-            const done = ofKind.filter((row) => row.outcome !== "pending");
-            const won = ofKind.filter((row) => row.outcome === "success");
+            const kindCounts = { success: 0, pending: 0, failed: 0 };
+            for (const row of ofKind) kindCounts[row.outcome] += 1;
+
             return {
                 kind,
                 label: kind === "email" ? "Retention emails" : "Payment retries",
                 total: ofKind.length,
-                successRate: done.length ? Math.round((won.length / done.length) * 100) : 0,
-                savedMinor: won.reduce((sum, row) => sum + Number(row.mrrSavedMinor || 0), 0),
+                counts: kindCounts,
+                savedMinor: ofKind.reduce(
+                    (sum, row) => (row.outcome === "success" ? sum + Number(row.mrrSavedMinor || 0) : sum),
+                    0
+                ),
             };
         });
 
-        const wins = rows
-            .filter((row) => row.outcome === "success")
-            .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
-
-        let running = 0;
-        const cumulative = wins.map((row) => {
-            running += Number(row.mrrSavedMinor || 0);
-            return { label: formatDate(row.date), value: running / 100 };
-        });
+        const wins = rows.filter((row) => row.outcome === "success");
 
         const topSaves = [...wins]
             .sort((a, b) => Number(b.mrrSavedMinor || 0) - Number(a.mrrSavedMinor || 0))
             .slice(0, 4);
 
-        return { total: rows.length, counts, byKind, cumulative, topSaves, savedMinor: running };
+        return { total: rows.length, counts, byKind, topSaves };
     }, [data?.progressBreakdown]);
-
-    const pct = (value: number) => (impact.total ? Math.round((value / impact.total) * 100) : 0);
 
     const mrrTrend = trendLabel(
         Number(kpis?.mrrProtectedMinor || 0),
@@ -653,80 +642,16 @@ export default function ProgressPage() {
                 ) : null}
 
                 <div className={styles.impactGrid}>
-                    <section className={styles.card} aria-labelledby="saved-title">
-                        <header className={styles.cardHead}>
-                            <div>
-                                <h2 id="saved-title" className={styles.cardTitle}>Revenue protected over time</h2>
-                                <p className={styles.cardText}>
-                                    Running total from the successful actions in the breakdown below.
-                                </p>
-                            </div>
-                            <div className={styles.cardFigure}>
-                                <strong>{formatMoney(impact.savedMinor, currency)}</strong>
-                                <span>
-                                    {impact.counts.success} tracked action{impact.counts.success === 1 ? "" : "s"}
-                                </span>
-                            </div>
-                        </header>
-
-                        <div className={styles.chartBox}>
-                            {impact.cumulative.length > 1 ? (
-                                <EChart
-                                    key={impact.cumulative.map((point) => point.value).join("-")}
-                                    option={mrrProtectedOption(
-                                        impact.cumulative.map((point) => point.label),
-                                        impact.cumulative.map((point) => point.value)
-                                    )}
-                                />
-                            ) : (
-                                <p className={styles.cardEmpty}>
-                                    The chart fills in once a few actions succeed.
-                                </p>
-                            )}
-                        </div>
-                    </section>
-
-                    <section className={styles.card} aria-labelledby="outcomes-title">
-                        <header className={styles.cardHead}>
-                            <div>
-                                <h2 id="outcomes-title" className={styles.cardTitle}>Outcomes</h2>
-                                <p className={styles.cardText}>
-                                    {impact.total} tracked action{impact.total === 1 ? "" : "s"}.
-                                </p>
-                            </div>
-                        </header>
-
-                        <div className={styles.outcomeStats}>
-                            {(["success", "pending", "failed"] as const).map((key) => (
-                                <div key={key} className={styles.outcomeStat}>
-                                    <span className={`${styles.dot} ${styles[`outcome_${key}`]}`}>{outcomeLabel(key)}</span>
-                                    <strong>{impact.counts[key]}</strong>
-                                    <small>{pct(impact.counts[key])}%</small>
-                                </div>
-                            ))}
-                        </div>
-
-                        <table className={styles.kindTable}>
-                            <thead>
-                                <tr>
-                                    <th>By action</th>
-                                    <th className={styles.num}>Runs</th>
-                                    <th className={styles.num}>Success</th>
-                                    <th className={styles.num}>Saved</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {impact.byKind.map((item) => (
-                                    <tr key={item.kind}>
-                                        <td>{item.label}</td>
-                                        <td className={styles.num}>{item.total}</td>
-                                        <td className={styles.num}>{item.total ? `${item.successRate}%` : "—"}</td>
-                                        <td className={styles.num}>{formatMoney(item.savedMinor, currency)}</td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </section>
+                    <RevenueProtectedCard
+                        months={data?.monthlyProtected ?? []}
+                        formatMoney={(minor) => formatMoney(minor, currency)}
+                    />
+                    <OutcomesCard
+                        total={impact.total}
+                        counts={impact.counts}
+                        byKind={impact.byKind}
+                        formatMoney={(minor) => formatMoney(minor, currency)}
+                    />
                 </div>
 
                 <div className={styles.listGrid}>
