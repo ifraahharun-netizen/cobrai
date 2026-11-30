@@ -1836,7 +1836,6 @@ export default function CustomerDetailPage() {
                     to={account.email || null}
                     opportunity={emailOpportunity()}
                     value={`${formatMoney(account.mrr)} MRR`}
-                    reason={accountAiAction?.reason || account.reasonLabel || ""}
                     from={
                         emailSender?.senderEmail
                             ? `${emailSender.senderName} <${emailSender.senderEmail}>`

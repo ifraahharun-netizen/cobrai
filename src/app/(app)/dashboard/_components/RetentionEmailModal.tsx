@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { createPortal } from "react-dom";
-import { ArrowUp, Check, CreditCard, Link2, Plus, Undo2, X } from "lucide-react";
+import { ArrowUp, CreditCard, Eye, Link2, Pencil, Plus, TextQuote, Undo2, X } from "lucide-react";
 import type { ClaudeDraft } from "@/lib/emailDraftClient";
 import ClaudeMark from "../analytics/ClaudeMark";
 import {
@@ -29,13 +29,7 @@ export type RetentionEmailDraft = {
 type Turn = { role: "user" | "claude" | "error"; text: string };
 
 const FIRST_DRAFT = "Write this email for me.";
-const STARTERS = [
-    { label: "Write it for me", instruction: FIRST_DRAFT },
-    { label: "Keep it short", instruction: "Write this email in under 50 words." },
-    { label: "Offer a quick call", instruction: "Write this email and offer a 15-minute call." },
-];
 const PRESETS = ["Book a call", "View your account", "Contact us"];
-const CHANGES = ["Make it shorter", "Make it warmer", "Make it more direct", "Try another version"];
 
 /** Side panel for one retention email, with Claude. Render it only while it's open. */
 export default function RetentionEmailModal({
@@ -43,7 +37,6 @@ export default function RetentionEmailModal({
     to,
     opportunity,
     value,
-    reason,
     from,
     companyName,
     senderReady,
@@ -63,8 +56,6 @@ export default function RetentionEmailModal({
     to: string | null;
     opportunity: string;
     value: string;
-    /** Why this account is in the queue. Shown to the user, never to the customer. */
-    reason: string;
     from: string;
     companyName: string;
     /** False once we know the sending domain isn't verified. */
@@ -86,6 +77,7 @@ export default function RetentionEmailModal({
     const id = useId();
     const panelRef = useRef<HTMLDivElement>(null);
     const subjectRef = useRef<HTMLTextAreaElement>(null);
+    const messageRef = useRef<HTMLTextAreaElement>(null);
     const closeRef = useRef(onClose);
     const aliveRef = useRef(true);
 
@@ -93,8 +85,8 @@ export default function RetentionEmailModal({
     const [prompt, setPrompt] = useState("");
     const [writing, setWriting] = useState(false);
     const [preview, setPreview] = useState(false);
-    /** The small card open above the toolbar: a button's id, the add list or the footer. */
-    const [pop, setPop] = useState<number | "add" | "footer" | null>(null);
+    /** The small card open above Claude's box: a button's id, the + menu or the footer. */
+    const [pop, setPop] = useState<number | "menu" | "footer" | null>(null);
     const popRef = useRef<HTMLDivElement>(null);
     const popOpenRef = useRef(false);
     const nextId = useRef(1);
@@ -159,18 +151,19 @@ export default function RetentionEmailModal({
         };
     }, []);
 
-    // Subjects wrap instead of being cut off.
+    // Both grow with their text, so the letter scrolls as one page.
     useEffect(() => {
         const fit = () => {
-            const el = subjectRef.current;
-            if (!el) return;
-            el.style.height = "auto";
-            el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`;
+            for (const el of [subjectRef.current, messageRef.current]) {
+                if (!el) continue;
+                el.style.height = "auto";
+                el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`;
+            }
         };
         fit();
         window.addEventListener("resize", fit);
         return () => window.removeEventListener("resize", fit);
-    }, [draft.subject]);
+    }, [draft.subject, draft.message, preview]);
 
     async function write(instruction: string) {
         const text = instruction.trim();
@@ -181,6 +174,8 @@ export default function RetentionEmailModal({
 
         setTurns((all) => [...all, { role: "user", text }]);
         setPrompt("");
+        setPop(null);
+        setPreview(false);
         setWriting(true);
 
         try {
@@ -269,101 +264,193 @@ export default function RetentionEmailModal({
                 tabIndex={-1}
             >
                 <header className={styles.head}>
+                    <button type="button" className={styles.icon} onClick={onClose} disabled={sending} aria-label="Close">
+                        <X size={18} strokeWidth={1.6} aria-hidden="true" />
+                    </button>
                     <div className={styles.titles}>
-                        <h2 id={`${id}-title`}>{name}</h2>
+                        <h2 id={`${id}-title`}>Write to {name}</h2>
                         <p>
                             {opportunity} <span aria-hidden="true">·</span> {value}
                         </p>
                     </div>
-                    <div className={styles.modes} role="group" aria-label="View">
-                        <button type="button" aria-pressed={!preview} onClick={() => setPreview(false)}>
-                            Edit
-                        </button>
-                        <button
-                            type="button"
-                            aria-pressed={preview}
-                            onClick={() => {
-                                setPop(null);
-                                setPreview(true);
-                            }}
-                        >
-                            Preview
-                        </button>
-                    </div>
-                    <button type="button" className={styles.icon} onClick={onClose} disabled={sending} aria-label="Close">
-                        <X size={17} strokeWidth={1.7} aria-hidden="true" />
+                    <button type="button" className={styles.send} onClick={onSend} disabled={busy || !to}>
+                        {sending ? "Sending…" : "Send"}
                     </button>
                 </header>
 
-                <section className={styles.letter} aria-label="Email" aria-busy={writing}>
-                    <dl className={styles.addresses}>
-                        <div>
-                            <dt>To</dt>
-                            <dd>{to || "No email on this account"}</dd>
-                        </div>
-                        <div>
-                            <dt>From</dt>
-                            <dd>{from}</dd>
-                        </div>
-                    </dl>
+                <div className={styles.desk}>
+                    <section className={styles.paper} aria-label="Email" aria-busy={writing}>
+                        <p className={styles.to}>
+                            To {to || "no email on this account"}
+                            <span className={styles.srOnly}>, from {from}</span>
+                        </p>
 
-                    <textarea
-                        ref={subjectRef}
-                        className={styles.subject}
-                        aria-label="Subject"
-                        placeholder="Subject"
-                        rows={1}
-                        value={draft.subject}
-                        onChange={(event) => onChange({ subject: event.target.value.replace(/[\r\n]+/g, " ") })}
-                        onKeyDown={(event) => {
-                            if (event.key === "Enter") event.preventDefault();
-                        }}
-                        disabled={busy}
-                        maxLength={180}
-                    />
-
-                    {preview ? (
-                        <iframe
-                            className={styles.preview}
-                            title="Email preview"
-                            sandbox=""
-                            srcDoc={`<!doctype html><meta charset="utf-8"><body style="margin:0;padding:14px 0">${previewHtml()}</body>`}
-                        />
-                    ) : (
                         <textarea
-                            className={`${styles.message} ${writing ? styles.messageWriting : ""}`}
-                            aria-label="Message"
-                            placeholder="Write your message, or ask Claude."
-                            value={draft.message}
-                            onChange={(event) => onChange({ message: event.target.value })}
+                            ref={subjectRef}
+                            className={styles.subject}
+                            aria-label="Subject"
+                            placeholder="Subject"
+                            rows={1}
+                            value={draft.subject}
+                            onChange={(event) => onChange({ subject: event.target.value.replace(/[\r\n]+/g, " ") })}
+                            onKeyDown={(event) => {
+                                if (event.key === "Enter") event.preventDefault();
+                            }}
                             disabled={busy}
-                            maxLength={MAX_MESSAGE}
+                            maxLength={180}
                         />
-                    )}
 
-                    {!preview ? (
-                        <div className={styles.dock}>
-                            {pop === "add" ? (
-                                <div className={styles.pop} ref={popRef} role="dialog" aria-label="Add a button">
-                                    <p className={styles.popTitle}>Add a button</p>
-                                    <div className={styles.popList}>
-                                        {cardLink && !cardButton ? (
-                                            <button type="button" onClick={addCardButton}>
-                                                <CreditCard size={14} strokeWidth={1.7} aria-hidden="true" />
-                                                Update your card
-                                            </button>
-                                        ) : null}
-                                        {PRESETS.filter((text) => !extras.buttons.some((button) => button.text === text)).map((text) => (
-                                            <button key={text} type="button" onClick={() => addButton(text)}>
-                                                <Link2 size={14} strokeWidth={1.7} aria-hidden="true" />
-                                                {text}
+                        {preview ? (
+                            <iframe
+                                className={styles.preview}
+                                title="Email preview"
+                                sandbox=""
+                                srcDoc={`<!doctype html><meta charset="utf-8"><body style="margin:0;padding:4px 0">${previewHtml()}</body>`}
+                            />
+                        ) : (
+                            <>
+                                <textarea
+                                    ref={messageRef}
+                                    className={`${styles.message} ${writing ? styles.messageWriting : ""}`}
+                                    aria-label="Message"
+                                    placeholder="Write your message, or ask Claude."
+                                    value={draft.message}
+                                    onChange={(event) => onChange({ message: event.target.value })}
+                                    disabled={busy}
+                                    maxLength={MAX_MESSAGE}
+                                />
+
+                                {extras.buttons.length ? (
+                                    <div className={styles.ctas}>
+                                        {extras.buttons.map((button, index) => (
+                                            <button
+                                                key={button.id}
+                                                type="button"
+                                                data-pop
+                                                className={styles.cta}
+                                                style={
+                                                    index === 0
+                                                        ? { background: extras.color, borderColor: extras.color, color: "#ffffff" }
+                                                        : { borderColor: extras.color, color: extras.color }
+                                                }
+                                                onClick={() => setPop(pop === button.id ? null : button.id)}
+                                                disabled={busy}
+                                                aria-label={`Edit button ${button.text}${button.url ? "" : ", link missing"}`}
+                                            >
+                                                {button.text || "Button"}
+                                                {!button.url ? <span className={styles.missing}>add link</span> : null}
                                             </button>
                                         ))}
                                     </div>
-                                </div>
-                            ) : null}
+                                ) : null}
 
-                            {openButton ? (
+                                {extras.footerOn && footerText.trim() ? (
+                                    <button
+                                        type="button"
+                                        data-pop
+                                        className={styles.footerText}
+                                        onClick={() => setPop(pop === "footer" ? null : "footer")}
+                                        disabled={busy}
+                                        title="Edit footer"
+                                    >
+                                        {footerText}
+                                    </button>
+                                ) : null}
+                            </>
+                        )}
+                    </section>
+                </div>
+
+                <section className={styles.claude} aria-label="Claude">
+                    {error ? (
+                        <p className={styles.error} role="alert">
+                            {error}
+                        </p>
+                    ) : null}
+
+                    <div className={styles.reply} aria-live="polite">
+                        {writing ? (
+                            <p>
+                                <ClaudeMark size={15} className={styles.spin} />
+                                Writing…
+                            </p>
+                        ) : lastTurn && lastTurn.role !== "user" ? (
+                            <p className={lastTurn.role === "error" ? styles.replyError : undefined}>
+                                <ClaudeMark size={15} />
+                                <span>
+                                    {lastTurn.text}
+                                    {previous.length && lastTurn.role === "claude" ? (
+                                        <button type="button" className={styles.undo} onClick={undo} disabled={busy}>
+                                            Undo
+                                        </button>
+                                    ) : null}
+                                </span>
+                            </p>
+                        ) : null}
+                    </div>
+
+                    <div className={styles.dock}>
+                        {pop === "menu" ? (
+                            <div className={styles.pop} ref={popRef} role="dialog" aria-label="Add to this email">
+                                <div className={styles.popList}>
+                                    {extras.buttons.length < MAX_BUTTONS ? (
+                                        <>
+                                            {cardLink && !cardButton ? (
+                                                <button type="button" onClick={addCardButton}>
+                                                    <CreditCard size={16} strokeWidth={1.6} aria-hidden="true" />
+                                                    “Update your card” button
+                                                </button>
+                                            ) : null}
+                                            {PRESETS.filter((text) => !extras.buttons.some((button) => button.text === text)).map((text) => (
+                                                <button key={text} type="button" onClick={() => addButton(text)}>
+                                                    <Link2 size={16} strokeWidth={1.6} aria-hidden="true" />
+                                                    “{text}” button
+                                                </button>
+                                            ))}
+                                            <hr />
+                                        </>
+                                    ) : null}
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            if (!extras.footerOn) onExtras({ ...extras, footerOn: true });
+                                            setPop("footer");
+                                        }}
+                                    >
+                                        <TextQuote size={16} strokeWidth={1.6} aria-hidden="true" />
+                                        {extras.footerOn ? "Edit footer" : "Add footer"}
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setPreview(!preview);
+                                            setPop(null);
+                                        }}
+                                    >
+                                        {preview ? (
+                                            <Pencil size={16} strokeWidth={1.6} aria-hidden="true" />
+                                        ) : (
+                                            <Eye size={16} strokeWidth={1.6} aria-hidden="true" />
+                                        )}
+                                        {preview ? "Back to editing" : "Preview"}
+                                    </button>
+                                    {previous.length ? (
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                undo();
+                                                setPop(null);
+                                            }}
+                                        >
+                                            <Undo2 size={16} strokeWidth={1.6} aria-hidden="true" />
+                                            Undo Claude&apos;s change
+                                        </button>
+                                    ) : null}
+                                </div>
+                            </div>
+                        ) : null}
+
+                        {openButton ? (
                                 <div className={styles.pop} ref={popRef} role="dialog" aria-label="Edit button">
                                     <label className={styles.field}>
                                         <span>Label</span>
@@ -420,7 +507,7 @@ export default function RetentionEmailModal({
                                 </div>
                             ) : null}
 
-                            {pop === "footer" ? (
+                        {pop === "footer" ? (
                                 <div className={styles.pop} ref={popRef} role="dialog" aria-label="Edit footer">
                                     <label className={styles.field}>
                                         <span>Footer</span>
@@ -452,149 +539,69 @@ export default function RetentionEmailModal({
                                 </div>
                             ) : null}
 
-                            <div className={styles.tools}>
-                                {extras.buttons.map((button, index) => (
-                                    <button
-                                        key={button.id}
-                                        type="button"
-                                        data-pop
-                                        className={styles.cta}
-                                        style={
-                                            index === 0
-                                                ? { background: extras.color, borderColor: extras.color, color: "#ffffff" }
-                                                : { borderColor: extras.color, color: extras.color }
-                                        }
-                                        onClick={() => setPop(pop === button.id ? null : button.id)}
-                                        disabled={busy}
-                                        aria-label={`Edit button ${button.text}${button.url ? "" : ", link missing"}`}
-                                    >
-                                        {button.text || "Button"}
-                                        {!button.url ? <span className={styles.missing}>add link</span> : null}
-                                    </button>
-                                ))}
-                                {extras.buttons.length < MAX_BUTTONS ? (
-                                    <button
-                                        type="button"
-                                        data-pop
-                                        className={styles.tool}
-                                        onClick={() => setPop(pop === "add" ? null : "add")}
-                                        disabled={busy}
-                                        aria-expanded={pop === "add"}
-                                    >
-                                        <Plus size={14} strokeWidth={1.8} aria-hidden="true" />
-                                        Button
-                                    </button>
-                                ) : null}
+                        <form
+                            className={styles.composer}
+                            onSubmit={(event) => {
+                                event.preventDefault();
+                                void write(prompt || (hasWritten ? "" : FIRST_DRAFT));
+                            }}
+                        >
+                            <textarea
+                                value={prompt}
+                                onChange={(event) => setPrompt(event.target.value)}
+                                onKeyDown={(event) => {
+                                    if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+                                        event.preventDefault();
+                                        void write(prompt);
+                                    }
+                                }}
+                                placeholder={hasWritten ? "Make it shorter, warmer, offer a call…" : "Tell Claude what to say…"}
+                                aria-label="Message to Claude"
+                                rows={1}
+                                maxLength={500}
+                                disabled={busy}
+                            />
+                            <div className={styles.composerBar}>
                                 <button
                                     type="button"
                                     data-pop
-                                    className={styles.tool}
-                                    onClick={() => {
-                                        if (!extras.footerOn) onExtras({ ...extras, footerOn: true });
-                                        setPop(pop === "footer" ? null : "footer");
-                                    }}
+                                    className={styles.plus}
+                                    onClick={() => setPop(pop === "menu" ? null : "menu")}
                                     disabled={busy}
-                                    aria-expanded={pop === "footer"}
+                                    aria-label="Add to this email"
+                                    aria-expanded={pop === "menu"}
                                 >
-                                    {extras.footerOn ? (
-                                        <Check size={14} strokeWidth={2} aria-hidden="true" />
-                                    ) : (
-                                        <Plus size={14} strokeWidth={1.8} aria-hidden="true" />
-                                    )}
-                                    Footer
+                                    <Plus size={18} strokeWidth={1.6} aria-hidden="true" />
                                 </button>
-                                <span className={styles.space} />
-                                {draft.message.length > MAX_MESSAGE * 0.8 ? (
-                                    <span className={styles.count}>
-                                        {draft.message.length} / {MAX_MESSAGE}
-                                    </span>
+                                {preview ? (
+                                    <button type="button" className={styles.back} onClick={() => setPreview(false)}>
+                                        Back to editing
+                                    </button>
                                 ) : null}
+                                <span className={styles.space} />
+                                {!prompt.trim() && !hasWritten ? (
+                                    <button type="submit" className={styles.writeIt} disabled={busy}>
+                                        Write it for me
+                                    </button>
+                                ) : (
+                                    <button type="submit" className={styles.go} disabled={!prompt.trim() || busy} aria-label="Ask Claude">
+                                        <ArrowUp size={17} strokeWidth={2.2} aria-hidden="true" />
+                                    </button>
+                                )}
                             </div>
-                        </div>
-                    ) : null}
-
-                </section>
-
-                <section className={styles.claude} aria-label="Claude">
-                    <div className={styles.reply} aria-live="polite">
-                        <ClaudeMark size={16} className={writing ? styles.spin : undefined} />
-                        <p className={lastTurn?.role === "error" ? styles.replyError : undefined}>
-                            {writing
-                                ? "Writing…"
-                                : lastTurn && lastTurn.role !== "user"
-                                  ? lastTurn.text
-                                  : reason || "Tell me what you'd like to say."}
-                        </p>
-                        {previous.length ? (
-                            <button type="button" className={styles.undo} onClick={undo} disabled={busy}>
-                                <Undo2 size={13} strokeWidth={1.8} aria-hidden="true" />
-                                Undo
-                            </button>
-                        ) : null}
+                        </form>
                     </div>
 
-                    <div className={styles.chips}>
-                        {hasWritten
-                            ? CHANGES.map((label) => (
-                                  <button key={label} type="button" onClick={() => void write(label)} disabled={busy}>
-                                      {label}
-                                  </button>
-                              ))
-                            : STARTERS.map(({ label, instruction }) => (
-                                  <button key={label} type="button" onClick={() => void write(instruction)} disabled={busy}>
-                                      {label}
-                                  </button>
-                              ))}
-                    </div>
-
-                    <form
-                        className={styles.composer}
-                        onSubmit={(event) => {
-                            event.preventDefault();
-                            void write(prompt);
-                        }}
-                    >
-                        <textarea
-                            value={prompt}
-                            onChange={(event) => setPrompt(event.target.value)}
-                            onKeyDown={(event) => {
-                                if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-                                    event.preventDefault();
-                                    void write(prompt);
-                                }
-                            }}
-                            placeholder={hasWritten ? "Ask for a change…" : "Tell Claude what to say…"}
-                            aria-label="Message to Claude"
-                            rows={1}
-                            maxLength={500}
-                            disabled={busy}
-                        />
-                        <button type="submit" disabled={!prompt.trim() || busy} aria-label="Ask Claude">
-                            <ArrowUp size={16} strokeWidth={2.2} aria-hidden="true" />
-                        </button>
-                    </form>
-                </section>
-
-                {error ? (
-                    <p className={styles.error} role="alert">
-                        {error}
-                    </p>
-                ) : null}
-
-                <footer className={styles.foot}>
-                    <p className={styles.status}>
+                    <p className={styles.fine}>
+                        {note ? <span role="status">{note} </span> : null}
                         {!senderReady ? (
-                            <span className={styles.warn}>
-                                Sending domain not verified. <Link href="/dashboard/settings?tab=Integration">Verify</Link>
+                            <span>
+                                Verify your domain before sending. <Link href="/dashboard/settings?tab=Integration">Verify</Link>
                             </span>
                         ) : null}
-                        {note ? <span role="status">{note}</span> : null}
-                        {senderReady && !note ? <span>Claude can make mistakes. Check before sending.</span> : null}
+                        {senderReady && !note ? "Claude can make mistakes. Check before sending." : null}
                     </p>
-                    <button type="button" className={styles.send} onClick={onSend} disabled={busy || !to}>
-                        {sending ? "Sending…" : "Send email"}
-                    </button>
-                </footer>
+                </section>
             </div>
         </div>,
         document.body

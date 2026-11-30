@@ -5920,7 +5920,6 @@ export default function AnalyticsPage() {
                             to={emailModalRow.email || null}
                             opportunity={emailModalRow.opportunity || formatQueueType(emailModalRow.type)}
                             value={formatCurrencyFromMinor(Number(emailModalRow.valueMinor || 0), workspaceCurrency)}
-                            reason={emailModalRow.whyNow || emailModalRow.reason || ""}
                             from={[
                                 emailSender?.senderName || user?.displayName || "Team",
                                 emailSender?.senderEmail ? `<${emailSender.senderEmail}>` : emailSender?.companyName,
