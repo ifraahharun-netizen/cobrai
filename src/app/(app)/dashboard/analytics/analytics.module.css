@@ -10044,18 +10044,3 @@
     font-size: 12.5px !important;
     color: var(--c-muted) !important;
 }
-
-.emailNote {
-  margin: 6px 0 0;
-  color: #64748b;
-  font-size: 12px;
-  line-height: 1.4;
-}
-
-/* Keeps Send in view on short windows. */
-@media (max-height: 760px) {
-  .emailTextarea {
-    height: 150px !important;
-    min-height: 150px !important;
-  }
-}
