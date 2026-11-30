@@ -28,7 +28,6 @@ import {
     DEMO_CARD_UPDATE_NOTE,
     DEMO_CARD_UPDATE_URL,
     withCardUpdateLink,
-    withoutCardUpdateLink,
 } from "@/lib/stripe-connect/cardUpdate";
 import { getEmailRecommendation } from "@/lib/emailRecommendations";
 
@@ -67,7 +66,10 @@ import type { ActionFirstRecommendation, Insight } from "@/lib/ai/types";
 import styles from "./analytics.module.css";
 import ClaudeMetricsRead from "./ClaudeMetricsRead";
 import AskClaudePanel, { type AskRequest } from "./AskClaudePanel";
-import RetentionEmailModal, { type ClaudeDraft } from "./RetentionEmailModal";
+import RetentionEmailModal from "../_components/RetentionEmailModal";
+import { extrasToSend, useEmailExtras } from "../_components/useEmailExtras";
+import { parseEmailExtras } from "@/lib/emailCta";
+import { requestEmailDraft, type ClaudeDraft } from "@/lib/emailDraftClient";
 import metricStyles from "./metrics.module.css";
 import type { MetricsSnapshot } from "@/lib/ai/claudeMetricsRead";
 import type { AskAccount } from "@/lib/ai/claudeMetricsAsk";
@@ -2125,13 +2127,13 @@ export default function AnalyticsPage() {
     }, [user]);
 
     const [cardLinkNote, setCardLinkNote] = useState<string | null>(null);
+    const emailCompanyName = emailSender?.companyName || summary?.workspaceName || "Your company";
     // Bumped whenever the email changes, so a slow link can't land in another one.
     const emailDraftRef = useRef(0);
     // The card update link in the open email, so Claude can rewrite around it.
     const cardLinkRef = useRef<string | null>(null);
-    const [emailCtaEnabled, setEmailCtaEnabled] = useState(false);
-    const [emailCtaText, setEmailCtaText] = useState("");
-    const [emailCtaLink, setEmailCtaLink] = useState("");
+    const { extras: emailExtras, change: changeEmailExtras, reset: resetEmailExtras } = useEmailExtras(user?.uid ?? null);
+    const [cardLink, setCardLink] = useState<string | null>(null);
     const [sendingEmail, setSendingEmail] = useState(false);
     const [sendEmailError, setSendEmailError] = useState<string | null>(null);
 
@@ -2187,25 +2189,24 @@ export default function AnalyticsPage() {
             accountName: row.name,
             reason: reasonText,
             senderName: emailSender?.senderName || user?.displayName || "Team",
-            companyName: emailSender?.companyName || summary?.workspaceName || "Your company",
+            companyName: emailCompanyName,
         });
 
         setEmailModalRow(row);
         setEmailSubject(recommendation.subject);
         setEmailBody(recommendation.message);
-        // Optional, so people add a button only when they want one.
-        setEmailCtaEnabled(false);
-        setEmailCtaText("");
-        setEmailCtaLink("");
+        resetEmailExtras();
         setSendEmailError(null);
         setEmailModalOpen(true);
 
         const draft = ++emailDraftRef.current;
         setCardLinkNote(null);
         cardLinkRef.current = null;
+        setCardLink(null);
         if (!isPayment) return;
         if (summary?.demoMode === true) {
             cardLinkRef.current = DEMO_CARD_UPDATE_URL;
+            setCardLink(DEMO_CARD_UPDATE_URL);
             setEmailBody(withCardUpdateLink(recommendation.message, DEMO_CARD_UPDATE_URL));
             setCardLinkNote(DEMO_CARD_UPDATE_NOTE);
             return;
@@ -2227,6 +2228,7 @@ export default function AnalyticsPage() {
             if (!res.ok || !json?.url) throw new Error(json?.error || "Couldn’t get the card update link.");
             if (draft === emailDraftRef.current) {
                 cardLinkRef.current = json.url;
+                setCardLink(json.url);
                 setEmailBody((body) => withCardUpdateLink(body, json.url));
             }
         } catch (e) {
@@ -2238,44 +2240,23 @@ export default function AnalyticsPage() {
     const writeWithClaude = async (instruction: string, earlier: string[]): Promise<ClaudeDraft> => {
         if (!user || !emailModalRow) throw new Error("Sign in again to use Claude.");
 
-        // Claude never sees or writes the card link: it's taken out, then put back.
-        const link = cardLinkRef.current;
-        const res = await fetch("/api/dashboard/ai/email-draft", {
-            method: "POST",
-            cache: "no-store",
-            headers: {
-                Authorization: `Bearer ${await user.getIdToken()}`,
-                "Content-Type": "application/json",
+        return requestEmailDraft({
+            token: await user.getIdToken(),
+            account: {
+                name: emailModalRow.name,
+                opportunity: emailModalRow.opportunity || formatQueueType(emailModalRow.type),
+                reason: emailModalRow.whyNow || emailModalRow.reason || "",
+                suggestedAction: emailModalRow.suggestedAction || emailModalRow.action || "",
             },
-            body: JSON.stringify({
-                account: {
-                    name: emailModalRow.name.slice(0, 120),
-                    opportunity: (emailModalRow.opportunity || formatQueueType(emailModalRow.type)).slice(0, 60),
-                    reason: (emailModalRow.whyNow || emailModalRow.reason || "").slice(0, 400),
-                    suggestedAction: (emailModalRow.suggestedAction || emailModalRow.action || "").slice(0, 400),
-                },
-                senderName: (emailSender?.senderName || user.displayName || "Team").slice(0, 80),
-                companyName: (emailSender?.companyName || summary?.workspaceName || "Your company").slice(0, 120),
-                subject: emailSubject,
-                message: link ? withoutCardUpdateLink(emailBody, link) : emailBody,
-                cardLink: Boolean(link),
-                instruction,
-                earlier,
-            }),
+            senderName: emailSender?.senderName || user.displayName || "Team",
+            companyName: emailCompanyName,
+            subject: emailSubject,
+            message: emailBody,
+            cardLink: () => cardLinkRef.current,
+            cardOnButton: emailExtras.buttons.some((button) => button.url === cardLink),
+            instruction,
+            earlier,
         });
-        const json = await res.json().catch(() => null);
-
-        if (!res.ok || !json?.subject || !json?.message) {
-            throw new Error(json?.error || "Claude could not write that right now. Please try again.");
-        }
-
-        // It may have arrived while Claude was writing.
-        const linkNow = cardLinkRef.current;
-        return {
-            subject: json.subject,
-            message: linkNow ? withCardUpdateLink(json.message, linkNow) : json.message,
-            note: json.note ?? "",
-        };
     };
 
     const closeRecoveryEmailModal = () => {
@@ -2285,9 +2266,6 @@ export default function AnalyticsPage() {
         setCardLinkNote(null);
         setEmailModalOpen(false);
         setEmailModalRow(null);
-        setEmailCtaEnabled(false);
-        setEmailCtaText("");
-        setEmailCtaLink("");
         setSendEmailError(null);
     };
 
@@ -2309,26 +2287,10 @@ export default function AnalyticsPage() {
             return;
         }
 
-        if (emailCtaEnabled && !emailCtaText.trim()) {
-            setSendEmailError("Add a label for the button.");
+        const extras = parseEmailExtras(extrasToSend(emailExtras, emailCompanyName));
+        if (extras.error !== undefined) {
+            setSendEmailError(extras.error);
             return;
-        }
-
-        if (emailCtaEnabled && !emailCtaLink.trim()) {
-            setSendEmailError("Add a link for the button.");
-            return;
-        }
-
-        if (emailCtaEnabled) {
-            try {
-                const ctaUrl = new URL(emailCtaLink.trim());
-                if (!['http:', 'https:'].includes(ctaUrl.protocol)) {
-                    throw new Error('Invalid CTA URL protocol');
-                }
-            } catch {
-                setSendEmailError("The button link must start with http:// or https://.");
-                return;
-            }
         }
 
         setSendingEmail(true);
@@ -2348,12 +2310,7 @@ export default function AnalyticsPage() {
                     to: emailModalRow.email,
                     subject: emailSubject.trim(),
                     body: emailBody.trim(),
-                    cta: emailCtaEnabled
-                        ? {
-                            text: emailCtaText.trim(),
-                            url: emailCtaLink.trim(),
-                        }
-                        : null,
+                    extras: extras.value,
                     accountId:
                         emailModalRow.accountRiskId ||
                         emailModalRow.customerId ||
@@ -5972,9 +5929,6 @@ export default function AnalyticsPage() {
                             draft={{
                                 subject: emailSubject,
                                 message: emailBody,
-                                ctaEnabled: emailCtaEnabled,
-                                ctaText: emailCtaText,
-                                ctaLink: emailCtaLink,
                             }}
                             note={cardLinkNote}
                             error={sendEmailError}
@@ -5982,10 +5936,11 @@ export default function AnalyticsPage() {
                             onChange={(change) => {
                                 if (change.subject !== undefined) setEmailSubject(change.subject);
                                 if (change.message !== undefined) setEmailBody(change.message);
-                                if (change.ctaEnabled !== undefined) setEmailCtaEnabled(change.ctaEnabled);
-                                if (change.ctaText !== undefined) setEmailCtaText(change.ctaText);
-                                if (change.ctaLink !== undefined) setEmailCtaLink(change.ctaLink);
                             }}
+                            companyName={emailCompanyName}
+                            extras={emailExtras}
+                            cardLink={cardLink}
+                            onExtras={changeEmailExtras}
                             onWrite={writeWithClaude}
                             onClose={closeRecoveryEmailModal}
                             onSend={sendRecoveryEmail}

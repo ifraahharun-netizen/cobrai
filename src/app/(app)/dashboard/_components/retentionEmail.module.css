@@ -5,7 +5,6 @@
     --faint: #87867f;
     --line: #e6e4dc;
     --cream: #f5f4ee;
-    --cream-deep: #edebe2;
     --clay: #d97757;
     --clay-deep: #b8553a;
 
@@ -81,7 +80,7 @@
     padding: 0;
     border: 0;
     border-radius: 50%;
-    background: transparent;
+    background: #ffffff;
     color: var(--faint);
 }
 
@@ -103,7 +102,8 @@
     display: flex;
     flex-direction: column;
     min-height: 0;
-    background: var(--cream);
+    border-right: 1px solid var(--line);
+    background: #ffffff;
 }
 
 .claudeHead {
@@ -153,7 +153,7 @@
     max-width: 88%;
     padding: 8px 13px;
     border-radius: 14px 14px 4px 14px;
-    background: var(--cream-deep);
+    background: var(--cream);
 }
 
 .thread .turn_claude {
@@ -199,7 +199,7 @@
 }
 
 .chips button:hover:not(:disabled) {
-    background: var(--cream-deep);
+    background: var(--cream);
 }
 
 .chips .chipMain {
@@ -245,7 +245,7 @@
 .composer textarea::placeholder,
 .subject::placeholder,
 .message::placeholder,
-.cta input::placeholder {
+.buttonLink::placeholder {
     color: #a3a198;
 }
 
@@ -318,7 +318,11 @@
 }
 
 .subject {
+    display: block;
     flex: 0 0 auto;
+    box-sizing: border-box;
+    overflow: hidden;
+    resize: none;
     width: 100%;
     margin-top: 18px;
     padding: 0 0 14px;
@@ -339,7 +343,10 @@
 
 .message {
     display: block;
-    flex: 1 0 180px;
+    flex: 1 0 auto;
+    box-sizing: border-box;
+    overflow: hidden;
+    min-height: 180px;
     width: 100%;
     padding: 18px 0 8px;
     border: 0;
@@ -363,28 +370,200 @@
     animation: breathe 1.4s ease-in-out infinite;
 }
 
-.cta {
-    display: grid;
-    flex: 0 0 auto;
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) auto;
-    gap: 8px;
-    padding: 8px 0 4px;
+.preview {
+    display: block;
+    flex: 1 0 320px;
+    width: 100%;
+    border: 0;
+    background: #ffffff;
 }
 
-.cta input {
-    height: 36px;
+.block {
+    flex: 0 0 auto;
+    padding: 14px 0;
+    border-top: 1px solid var(--line);
+}
+
+.blockHead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 24px;
+}
+
+.panel .blockHead h3 {
+    margin: 0;
+    color: var(--soft);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: normal;
+}
+
+.swatches {
+    display: flex;
+    gap: 8px;
+}
+
+.swatches button {
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+}
+
+.swatches button[aria-checked="true"] {
+    box-shadow: 0 0 0 2px #ffffff, 0 0 0 3.5px var(--ink);
+}
+
+.buttonRow {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) auto;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.buttonLabel {
+    height: 38px;
+    min-width: 0;
+    padding: 0 14px;
+    border: 1px solid var(--ink);
+    border-radius: 9px;
+    outline: none;
+    background: #ffffff;
+    font-size: 13.5px;
+    font-weight: 600;
+    text-align: center;
+}
+
+.buttonLink {
+    height: 38px;
     min-width: 0;
     padding: 0 12px;
     border: 1px solid var(--line);
-    border-radius: 10px;
+    border-radius: 9px;
     outline: none;
     background: #ffffff;
     color: var(--ink);
     font-size: 13.5px;
 }
 
-.cta input:focus {
-    border-color: #b9b5a7;
+.buttonLabel:focus-visible,
+.buttonLink:focus-visible,
+.footer:focus-visible {
+    box-shadow: 0 0 0 3px rgba(217, 119, 87, 0.25);
+}
+
+.buttonFixed {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    color: var(--soft);
+    font-size: 13px;
+}
+
+.add {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+}
+
+.add button {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 11px 6px 9px;
+    border: 1px dashed #cfccc0;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--soft);
+    font-size: 12.5px;
+}
+
+.add button:hover:not(:disabled) {
+    border-color: #a3a198;
+    background: var(--cream);
+    color: var(--ink);
+}
+
+.add button:disabled {
+    opacity: 0.5;
+}
+
+.switch {
+    position: relative;
+    width: 34px;
+    height: 20px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: #d3d0c5;
+    transition: background 0.15s ease;
+}
+
+.switch::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 1px 2px rgba(31, 30, 29, 0.25);
+    transition: transform 0.15s ease;
+}
+
+.switch[aria-checked="true"] {
+    background: var(--ink);
+}
+
+.switch[aria-checked="true"]::after {
+    transform: translateX(14px);
+}
+
+.footer {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    margin-top: 8px;
+    padding: 9px 12px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    outline: none;
+    background: #ffffff;
+    color: var(--soft);
+    font-size: 12.5px;
+    line-height: 1.5;
+    resize: none;
+}
+
+.modes {
+    display: inline-flex;
+    padding: 2px;
+    border-radius: 10px;
+    background: var(--cream);
+}
+
+.modes button {
+    height: 30px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--soft);
+    font-size: 13px;
+}
+
+.modes button[aria-pressed="true"] {
+    background: #ffffff;
+    color: var(--ink);
+    box-shadow: 0 1px 2px rgba(31, 30, 29, 0.12);
 }
 
 .bar {
@@ -449,10 +628,6 @@
     background: transparent;
     color: var(--soft);
     font-size: 13px;
-}
-
-.actions .quiet:first-child {
-    margin-left: -10px;
 }
 
 .quiet:hover:not(:disabled) {
@@ -558,16 +733,17 @@
         padding: 20px 20px 8px;
     }
 
-    .message {
-        flex: 0 0 auto;
-        height: 300px;
-    }
-
     .claude {
         order: 2;
         flex: 0 0 auto;
         margin: 8px 12px 16px;
+        border: 1px solid var(--line);
         border-radius: 18px;
+    }
+
+    .preview {
+        flex-basis: 460px;
+        height: 460px;
     }
 
     .claudeHead {
@@ -603,7 +779,9 @@
     /* iOS zooms into inputs under 16px. */
     .message,
     .composer textarea,
-    .cta input {
+    .buttonLabel,
+    .buttonLink,
+    .footer {
         font-size: 16px;
     }
 }
