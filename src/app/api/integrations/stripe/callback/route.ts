@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { encrypt } from "@/lib/crypto";
 import { getAdminDb } from "@/lib/firebaseAdmin";
 import { FieldValue } from "firebase-admin/firestore";
+import { clearStripeStateCookie, consumeStripeOAuthState } from "@/lib/stripe-connect/oauthState";
 import { syncStripeAfterConnect } from "@/lib/stripe-connect/afterConnect";
 
 export const dynamic = "force-dynamic";
@@ -35,6 +36,10 @@ function getAccountDisplayName(account: Stripe.Account) {
 }
 
 export async function GET(req: Request) {
+    return clearStripeStateCookie(await handleCallback(req));
+}
+
+async function handleCallback(req: Request) {
     const { searchParams, origin } = new URL(req.url);
 
     const code = searchParams.get("code");
@@ -61,24 +66,13 @@ export async function GET(req: Request) {
     }
 
     try {
-        const stateRow = await prisma.stripeOAuthState.findUnique({
-            where: { stateToken: state },
-        });
+        const owner = await consumeStripeOAuthState(req);
 
-        if (!stateRow) {
+        if (!owner) {
             return NextResponse.redirect(`${redirectBase}&stripe=error`);
         }
 
-        if (stateRow.expiresAt.getTime() < Date.now()) {
-            await prisma.stripeOAuthState.delete({
-                where: { stateToken: state },
-            });
-
-            return NextResponse.redirect(`${redirectBase}&stripe=error`);
-        }
-
-        const uid = stateRow.uid;
-        const workspaceId = stateRow.workspaceId;
+        const { uid, workspaceId } = owner;
 
         const tokenResponse = await stripe.oauth.token({
             grant_type: "authorization_code",
@@ -91,10 +85,6 @@ export async function GET(req: Request) {
         const scope = tokenResponse.scope ?? null;
 
         if (!stripeUserId || !accessToken) {
-            await prisma.stripeOAuthState.delete({
-                where: { stateToken: state },
-            });
-
             return NextResponse.redirect(`${redirectBase}&stripe=error`);
         }
 
@@ -188,10 +178,6 @@ export async function GET(req: Request) {
         } catch (syncError) {
             console.error("[Stripe Connect] initial sync failed:", syncError);
         }
-
-        await prisma.stripeOAuthState.delete({
-            where: { stateToken: state },
-        });
 
         syncStripeAfterConnect(workspaceId);
 

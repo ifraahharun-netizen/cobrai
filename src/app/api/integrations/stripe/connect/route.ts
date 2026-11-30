@@ -2,6 +2,7 @@ import { randomUUID } from "crypto";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireUserFromAuthHeader } from "@/lib/serverAuth";
+import { STRIPE_STATE_TTL_MS, setStripeStateCookie } from "@/lib/stripe-connect/oauthState";
 
 export const dynamic = "force-dynamic";
 
@@ -60,7 +61,7 @@ export async function GET(req: Request) {
                 stateToken,
                 uid,
                 workspaceId,
-                expiresAt: new Date(Date.now() + 1000 * 60 * 15),
+                expiresAt: new Date(Date.now() + STRIPE_STATE_TTL_MS),
             },
         });
 
@@ -73,13 +74,7 @@ export async function GET(req: Request) {
 
         const response = NextResponse.json({ url: stripeAuthUrl.toString() });
 
-        response.cookies.set("stripe_uid", uid, {
-            httpOnly: true,
-            secure: process.env.NODE_ENV === "production",
-            sameSite: "lax",
-            path: "/",
-            maxAge: 60 * 15,
-        });
+        setStripeStateCookie(response, stateToken);
 
         return response;
     } catch (error) {
