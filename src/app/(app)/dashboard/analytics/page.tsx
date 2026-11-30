@@ -2365,7 +2365,7 @@ export default function AnalyticsPage() {
             }
 
             // A pop-up blocker can stop the new tab; open it here instead.
-            if (!window.open(json.url, "_blank")) window.location.href = json.url;
+            if (!window.open(json.url, "_blank")) window.location.assign(json.url);
         } catch (e) {
             console.error(e);
             setActionToast(
