@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
+import { prisma } from "@/lib/prisma";
 import { requireUserFromAuthHeader } from "@/lib/serverAuth";
+import { setHubSpotConnectCookie } from "@/lib/hubspot/oauthState";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -57,6 +59,15 @@ export async function GET(req: NextRequest) {
         process.env.HUBSPOT_REDIRECT_URI ||
         `${appBaseUrl}/api/integrations/hubspot/callback`;
 
+    const user = await prisma.user.findUnique({
+        where: { firebaseUid: uid },
+        select: { workspaceId: true },
+    });
+
+    if (!user?.workspaceId) {
+        return NextResponse.json({ error: "Workspace not found" }, { status: 404 });
+    }
+
     const state = crypto.randomUUID();
 
     const codeVerifier = createCodeVerifier();
@@ -75,29 +86,18 @@ export async function GET(req: NextRequest) {
 
     const response = NextResponse.json({ url: authUrl });
 
-    response.cookies.set("hubspot_uid", uid, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "lax",
-        path: "/",
-        maxAge: 60 * 10,
-    });
-
-    response.cookies.set("hubspot_oauth_state", state, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "lax",
-        path: "/",
-        maxAge: 60 * 10,
-    });
-
-    response.cookies.set("hubspot_code_verifier", codeVerifier, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "lax",
-        path: "/",
-        maxAge: 60 * 10,
-    });
+    try {
+        setHubSpotConnectCookie(response, {
+            uid,
+            workspaceId: user.workspaceId,
+            state,
+            codeVerifier,
+        });
+    } catch (error) {
+        // No TOKEN_ENC_KEY: the callback couldn't save the tokens either.
+        console.error("[HubSpot Connect] could not start:", error);
+        return NextResponse.json({ error: "HubSpot is not configured." }, { status: 500 });
+    }
 
     return response;
 }
