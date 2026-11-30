@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { loadRecoveredRevenue } from "@/lib/retention/recoveredRevenue";
 import { isOwnerExempt, parseExemptEmails } from "@/lib/billing/access-rules";
 
 export const TRIAL_LENGTH_DAYS = 14;
@@ -256,8 +257,7 @@ export async function getOrStartWorkspaceTrial(
         accountsMonitored,
         highRiskAccounts,
         aiActionsGenerated,
-        retainedOutcomes,
-        paymentsRecovered,
+        { recoveries },
         latestNarrative,
         atStake,
     ] = await Promise.all([
@@ -280,22 +280,7 @@ export async function getOrStartWorkspaceTrial(
                 createdAt: { gte: rangeStart, lte: now },
             },
         }),
-        prisma.actionOutcomeSnapshot.aggregate({
-            where: {
-                workspaceId,
-                createdAt: { gte: rangeStart, lte: now },
-                retainedRevenueMinor: { gt: 0 },
-            },
-            _count: { id: true },
-            _sum: { retainedRevenueMinor: true },
-        }),
-        prisma.actionOutcomeSnapshot.count({
-            where: {
-                workspaceId,
-                createdAt: { gte: rangeStart, lte: now },
-                paymentRecovered: true,
-            },
-        }),
+        loadRecoveredRevenue(workspaceId, rangeStart),
         prisma.aiWorkspaceNarrative.findFirst({
             where: {
                 workspaceId,
@@ -313,11 +298,11 @@ export async function getOrStartWorkspaceTrial(
         accountsMonitored,
         highRiskAccounts,
         aiActionsGenerated,
-        customersRetained: retainedOutcomes._count.id,
+        customersRetained: new Set(recoveries.map((r) => r.customerId)).size,
         revenueProtectedMinor: clampCurrencyMinor(
-            retainedOutcomes._sum.retainedRevenueMinor
+            recoveries.reduce((sum, r) => sum + r.amountMinor, 0)
         ),
-        paymentsRecovered,
+        paymentsRecovered: recoveries.filter((r) => r.kind === "payment").length,
     };
 
     return {

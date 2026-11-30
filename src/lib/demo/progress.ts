@@ -19,8 +19,11 @@ export type ProgressApiResponse = {
     monthlyProtected: { month: string; valueMinor: number }[];
     recentMrrSaved: {
         id: string;
+        customerId: string;
         account: string;
+        action: string;
         mrrSavedMinor: number;
+        date: string;
     }[];
     nextPriorityAccounts: {
         id: string;

@@ -1,3 +1,4 @@
+import { minorToMajor } from "@/lib/money";
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getWorkspaceFromRequest } from "@/lib/auth/getWorkspaceFromRequest";
@@ -17,12 +18,6 @@ export type FailedPaymentItem = {
     amount: number;
     failedAt: string;
 };
-
-/** Invoice.amount is stored in minor units for large values (same rule as the insights engine). */
-function toMajor(value: number) {
-    if (!Number.isFinite(value) || value <= 0) return 0;
-    return value >= 10000 ? Math.round(value) / 100 : value;
-}
 
 function demoItems(): FailedPaymentItem[] {
     // Demo dashboard accounts and demo account pages use different ids, so match by name.
@@ -86,10 +81,10 @@ export async function GET(req: Request) {
                 id: invoice.id,
                 customerId: invoice.customer.id,
                 customer: invoice.customer.name,
-                amount: toMajor(Number(invoice.amount || 0)),
+                amount: minorToMajor(Number(invoice.amount || 0)),
                 failedAt: invoice.dueAt.toISOString(),
             }));
-            total = toMajor(Number(aggregate._sum.amount ?? 0));
+            total = minorToMajor(Number(aggregate._sum.amount ?? 0));
             count = aggregate._count._all;
         }
 

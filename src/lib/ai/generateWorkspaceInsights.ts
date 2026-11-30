@@ -14,6 +14,7 @@ import { checkAiUsageLimit, recordAiUsageRun } from "./aiUsage";
 import type {
     ActionFirstRecommendation,
     AiBusinessNarrative,
+    AiRiskAccount,
     AiOperationalSummary,
     AiResponse,
     CustomerFact,
@@ -407,10 +408,21 @@ export async function generateWorkspaceInsights(args: {
             month: "desc",
         },
         select: {
-            mrrMinor: true,
             month: true,
         },
     });
+
+    // Snapshots are one row per customer, so the total is a sum.
+    const latestMrrTotal = latestMrrSnapshot
+        ? await prisma.mrrSnapshot.aggregate({
+            where: {
+                workspaceId: args.workspaceId,
+                month: latestMrrSnapshot.month,
+                active: true,
+            },
+            _sum: { mrrMinor: true },
+        })
+        : null;
 
     const latestNarratives =
         await prisma.aiWorkspaceNarrative.findMany({
@@ -482,32 +494,22 @@ export async function generateWorkspaceInsights(args: {
         failedInvoices,
         source: sourceMode,
     });
-    function toMinorAmount(value: number) {
-        if (!Number.isFinite(value) || value <= 0) return 0;
-
-        return value >= 10000 ? Math.round(value) : Math.round(value * 100);
-    }
-
+    // Every total below is MINOR units. customerFacts and the analytics
+    // snapshot are MAJOR units.
     const customerMrrMinor = customerFacts.reduce(
-        (sum, c) => sum + toMinorAmount(Number(c.mrr || 0)),
+        (sum, c) => sum + Math.round(Number(c.mrr || 0) * 100),
         0
     );
 
-    const snapshotMrrMinor =
-        typeof latestMrrSnapshot?.mrrMinor === "number"
-            ? latestMrrSnapshot.mrrMinor
-            : 0;
+    const snapshotMrrMinor = Number(latestMrrTotal?._sum.mrrMinor ?? 0);
 
-    const analyticsSnapshotMrrMinor =
-        typeof latestWorkspaceSnapshot?.totalMrr === "number"
-            ? toMinorAmount(latestWorkspaceSnapshot.totalMrr)
-            : 0;
-
-    const totalMrr = Math.max(
-        customerMrrMinor,
-        snapshotMrrMinor,
-        analyticsSnapshotMrrMinor
+    const analyticsSnapshotMrrMinor = Math.round(
+        Number(latestWorkspaceSnapshot?.totalMrr ?? 0) * 100
     );
+
+    // Billing snapshots are exact; the others are only a fallback.
+    const totalMrr =
+        snapshotMrrMinor || analyticsSnapshotMrrMinor || customerMrrMinor;
 
     const highRiskCustomers = customerFacts.filter(
         (c) => c.riskBand === "high"
@@ -573,11 +575,11 @@ export async function generateWorkspaceInsights(args: {
         currency: workspaceCurrency,
 
         businessMetrics: {
-            totalMrr,
+            totalMrrMinor: totalMrr,
             engagementScore,
             projectedChurnPct,
             projectedGrowthPct,
-            nextMonthMrr,
+            nextMonthMrrMinor: nextMonthMrr,
             inactiveCustomers: inactiveCustomers.length,
             failedBillingCustomers:
                 failedBillingCustomers.length,
@@ -942,6 +944,7 @@ Focus heavily on:
 - retention leverage opportunities
 
 Use the supplied currency field for all money wording. Do not hardcode GBP or £.
+Money fields ending in "Minor" are minor units (8400 means 84.00). All other money fields, including customerFacts.mrr, are major units (84 means 84.00).
 
 Do NOT repeat customer facts verbatim.
 Synthesize patterns across accounts and business trends.
@@ -1234,6 +1237,22 @@ Return STRICT JSON.
 
         const safeBusinessNarrative: AiBusinessNarrative = {
             ...businessNarrative,
+
+            // Account names and money always come from our data, never the model.
+            riskAccounts: (Array.isArray(businessNarrative?.riskAccounts)
+                ? businessNarrative.riskAccounts
+                : []
+            ).flatMap((account: AiRiskAccount) => {
+                const fact = customerFacts.find((c) => c.id === account?.customerId);
+                return fact
+                    ? [{
+                        ...account,
+                        customerName: fact.name,
+                        churnRisk: fact.churnRisk,
+                        mrrAtRiskMinor: Math.round(fact.mrr * 100),
+                    }]
+                    : [];
+            }),
 
             health: {
                 overallScore:

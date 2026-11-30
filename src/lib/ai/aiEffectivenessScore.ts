@@ -16,8 +16,9 @@ export async function getAiEffectivenessScore(workspaceId: string) {
         },
         include: {
             outcomeSnapshots: {
+                // The first snapshot holds the true "before" and the outcome.
                 orderBy: {
-                    createdAt: "desc",
+                    createdAt: "asc",
                 },
                 take: 1,
             },

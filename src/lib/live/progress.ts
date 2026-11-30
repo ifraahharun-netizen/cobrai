@@ -1,4 +1,7 @@
 import { prisma } from "@/lib/prisma";
+import { outcomeHistoryStart, refreshActionOutcomes } from "@/lib/live/refreshActionOutcomes";
+import { lastMonthKeys, monthKey, recoveredByMonth } from "@/lib/retention/outcomeRules";
+import { AT_RISK_THRESHOLD } from "@/lib/risk/thresholds";
 
 type ProgressKind = "email" | "notification" | "retry_payment";
 
@@ -18,8 +21,11 @@ type ProgressRow = {
 
 type RecentSavedRow = {
     id: string;
+    customerId: string;
     account: string;
+    action: string;
     mrrSavedMinor: number;
+    date: string;
 };
 
 type PriorityAccountRow = {
@@ -118,45 +124,8 @@ function percentDelta(current: number, previous: number) {
     return Math.round(((current - previous) / previous) * 100);
 }
 
-function outcomeFromStatus(status?: string | null): "success" | "pending" | "failed" {
-    const s = (status || "").toLowerCase();
-
-    if (
-        s === "success" ||
-        s === "sent" ||
-        s === "completed" ||
-        s === "recovered" ||
-        s === "retained" ||
-        s === "replied"
-    ) {
-        return "success";
-    }
-
-    if (
-        s === "failed" ||
-        s === "bounced" ||
-        s === "complained"
-    ) {
-        return "failed";
-    }
-
-    return "pending";
-}
-
 function safeNumber(value: unknown) {
     return typeof value === "number" && Number.isFinite(value) ? value : 0;
-}
-
-function startOfMonth(date: Date) {
-    return new Date(date.getFullYear(), date.getMonth(), 1, 0, 0, 0, 0);
-}
-
-function endOfMonth(date: Date) {
-    return new Date(date.getFullYear(), date.getMonth() + 1, 0, 23, 59, 59, 999);
-}
-
-function previousMonth(date: Date) {
-    return new Date(date.getFullYear(), date.getMonth() - 1, 1, 0, 0, 0, 0);
 }
 
 export async function getLiveProgress(
@@ -165,47 +134,16 @@ export async function getLiveProgress(
     connectedIntegrations: string[]
 ) {
     const now = new Date();
-    const currentMonthStart = startOfMonth(now);
-    const currentMonthEnd = endOfMonth(now);
+    const months = lastMonthKeys(now, 6);
+    const [previousMonthKey, currentMonthKey] = months.slice(-2);
 
-    const previousMonthDate = previousMonth(now);
-    const previousMonthStart = startOfMonth(previousMonthDate);
-    const previousMonthEnd = endOfMonth(previousMonthDate);
-
-    // Six calendar months, ending this month (feeds the monthly revenue chart).
-    const historyMonths = Array.from(
-        { length: 6 },
-        (_, index) => new Date(now.getFullYear(), now.getMonth() - 5 + index, 1)
-    );
-    const historyStart = historyMonths[0];
-
-    const [actions, priorityRisks] = await Promise.all([
-        prisma.actionExecution.findMany({
-            where: {
-                workspaceId,
-                OR: [
-                    { sentAt: { gte: historyStart } },
-                    { createdAt: { gte: historyStart } },
-                ],
-            },
-            orderBy: { createdAt: "desc" },
-            include: {
-                customer: {
-                    select: {
-                        id: true,
-                        name: true,
-                    },
-                },
-                outcomeSnapshots: {
-                    orderBy: { createdAt: "desc" },
-                    take: 1,
-                },
-            },
-        }),
+    const [{ evaluated, recoveries, credited }, priorityRisks] = await Promise.all([
+        refreshActionOutcomes(workspaceId, outcomeHistoryStart(now)),
         prisma.accountRisk.findMany({
             where: {
                 workspaceId,
-                riskScore: { gte: 50 },
+                isDemo: false,
+                riskScore: { gte: AT_RISK_THRESHOLD },
             },
             include: {
                 customer: {
@@ -221,88 +159,55 @@ export async function getLiveProgress(
         }),
     ]);
 
-    const actionRows: InternalActionRow[] = actions.map((action) => {
-        const snapshot = action.outcomeSnapshots[0] || null;
-        const outcome = outcomeFromStatus(action.status);
+    const actionRows: InternalActionRow[] = evaluated.map(
+        ({ row: action, startedAt, riskBefore, riskAfter, result }) => {
+            const actionType = action.actionType || "retention_action";
 
-        const riskScore =
-            snapshot?.riskScoreAfter ??
-            snapshot?.riskScoreBefore ??
-            0;
+            return {
+                id: action.id,
+                customerId: action.customerId || undefined,
+                accountId: action.accountRiskId || undefined,
+                account: action.customer?.name || "Unknown account",
+                kind: getProgressKind(actionType),
+                action: actionTypeLabel(actionType),
+                aiReason:
+                    action.reason ||
+                    action.aiHeadline ||
+                    action.subject ||
+                    "Retention workflow triggered",
+                outcome: result.outcome,
+                mrrSavedMinor: result.retainedRevenueMinor,
+                riskScore: safeNumber(riskAfter ?? riskBefore),
+                date: startedAt.toISOString(),
+                actionType,
+                riskBefore,
+                riskAfter,
+            };
+        }
+    );
 
-        const customerId = action.customerId || undefined;
-        const accountId = action.accountRiskId || undefined;
-        const actionDate = action.sentAt || action.createdAt;
-        const actionType = action.actionType || "retention_action";
-        const kind = getProgressKind(actionType);
-
-        return {
-            id: action.id,
-            customerId,
-            accountId,
-            account: action.customer?.name || "Unknown account",
-            kind,
-            action: actionTypeLabel(actionType),
-            aiReason:
-                action.reason ||
-                action.aiHeadline ||
-                action.subject ||
-                "Retention workflow triggered",
-            outcome,
-            mrrSavedMinor: safeNumber(snapshot?.retainedRevenueMinor),
-            riskScore: safeNumber(riskScore),
-            date: actionDate.toISOString(),
-            actionType,
-            riskBefore: snapshot?.riskScoreBefore ?? null,
-            riskAfter: snapshot?.riskScoreAfter ?? null,
-        };
-    });
-
-    const currentRows = actionRows.filter((row) => {
-        const d = new Date(row.date);
-        return d >= currentMonthStart && d <= currentMonthEnd;
-    });
-
-    const previousRows = actionRows.filter((row) => {
-        const d = new Date(row.date);
-        return d >= previousMonthStart && d <= previousMonthEnd;
-    });
-
-    const monthlyProtected = historyMonths.map((monthStart) => {
-        const start = startOfMonth(monthStart);
-        const end = endOfMonth(monthStart);
-
-        return {
-            month: `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, "0")}`,
-            valueMinor: actionRows.reduce((sum, row) => {
-                const d = new Date(row.date);
-                return row.outcome === "success" && d >= start && d <= end
-                    ? sum + safeNumber(row.mrrSavedMinor)
-                    : sum;
-            }, 0),
-        };
-    });
+    const inMonth = (key: string) => (row: InternalActionRow) => monthKey(new Date(row.date)) === key;
+    const currentRows = actionRows.filter(inMonth(currentMonthKey));
+    const previousRows = actionRows.filter(inMonth(previousMonthKey));
 
     const currentSuccessRows = currentRows.filter((row) => row.outcome === "success");
     const previousSuccessRows = previousRows.filter((row) => row.outcome === "success");
 
-    const mrrProtectedMinor = currentSuccessRows.reduce(
-        (sum, row) => sum + safeNumber(row.mrrSavedMinor),
-        0
-    );
+    // Money comes from recovered invoices and withdrawn cancellations in the
+    // month, the same figure the Dashboard and Metrics use.
+    const recoveriesIn = (key: string) => recoveries.filter((r) => monthKey(r.occurredAt) === key);
+    const monthlyProtected = recoveredByMonth(recoveries, months);
+    const mrrProtectedMinor = monthlyProtected[5].valueMinor;
+    const previousMrrProtectedMinor = monthlyProtected[4].valueMinor;
 
-    const previousMrrProtectedMinor = previousSuccessRows.reduce(
-        (sum, row) => sum + safeNumber(row.mrrSavedMinor),
-        0
-    );
+    const savedCustomers = (rows: InternalActionRow[], key: string) =>
+        new Set([
+            ...rows.map((row) => row.customerId || row.accountId || row.id),
+            ...recoveriesIn(key).map((r) => r.customerId),
+        ]).size;
 
-    const accountsSaved = new Set(
-        currentSuccessRows.map((row) => row.customerId || row.accountId || row.id)
-    ).size;
-
-    const previousAccountsSaved = new Set(
-        previousSuccessRows.map((row) => row.customerId || row.accountId || row.id)
-    ).size;
+    const accountsSaved = savedCustomers(currentSuccessRows, currentMonthKey);
+    const previousAccountsSaved = savedCustomers(previousSuccessRows, previousMonthKey);
 
     const actionsExecuted = currentRows.length;
     const previousActionsExecuted = previousRows.length;
@@ -315,20 +220,36 @@ export async function getLiveProgress(
         ? Math.round((previousSuccessRows.length / previousActionsExecuted) * 100)
         : 0;
 
-    const recentMrrSaved: RecentSavedRow[] = [...currentSuccessRows]
-        .sort((a, b) => b.mrrSavedMinor - a.mrrSavedMinor)
+    const actionLabelById = new Map(actionRows.map((row) => [row.id, row.action]));
+    const actionFor = (recovery: (typeof recoveries)[number]) => {
+        for (const [actionId, list] of credited) {
+            if (list.includes(recovery)) return actionLabelById.get(actionId);
+        }
+        return undefined;
+    };
+
+    const recentMrrSaved: RecentSavedRow[] = recoveriesIn(currentMonthKey)
+        .sort((a, b) => b.amountMinor - a.amountMinor)
         .slice(0, 5)
-        .map((row) => ({
-            id: row.customerId || row.accountId || row.id,
-            account: row.account,
-            mrrSavedMinor: row.mrrSavedMinor,
+        .map((r, index) => ({
+            id: `${r.customerId}-${index}`,
+            customerId: r.customerId,
+            account: r.customerName,
+            action:
+                actionFor(r) ?? (r.kind === "payment" ? "Failed payment recovered" : "Cancellation withdrawn"),
+            mrrSavedMinor: r.amountMinor,
+            date: r.occurredAt.toISOString(),
         }));
 
     const nextPriorityAccounts: PriorityAccountRow[] = priorityRisks.map((risk) => ({
         id: risk.customer?.id || risk.id,
         account: risk.customer?.name || risk.companyName,
         aiReason: risk.reasonLabel,
-        mrrMinor: Math.max(0, Math.round(Number(risk.customer?.mrr || risk.mrr || 0) * 100)),
+        mrrMinor: Math.max(
+            0,
+            // Customer.mrr is MINOR units, AccountRisk.mrr is MAJOR.
+            Math.round(risk.customer ? Number(risk.customer.mrr || 0) : Number(risk.mrr || 0) * 100)
+        ),
         riskScore: risk.riskScore,
     }));
 
