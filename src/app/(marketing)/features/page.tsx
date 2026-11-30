@@ -100,7 +100,7 @@ export default function FeaturesPage() {
                             <h3>Identify churn risk early.</h3>
 
                             <div className="marketingPriceValue">
-                                £49
+                                £99
                                 <span>/month</span>
                             </div>
 
@@ -131,7 +131,7 @@ export default function FeaturesPage() {
                             <h3>Advanced AI retention intelligence.</h3>
 
                             <div className="marketingPriceValue">
-                                £99
+                                £299
                                 <span>/month</span>
                             </div>
 
