@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { encrypt } from "@/lib/crypto";
 import { syncStripeAfterConnect } from "@/lib/stripe-connect/afterConnect";
 
 export const dynamic = "force-dynamic";
@@ -15,6 +16,10 @@ function getAppBaseUrl(req: NextRequest) {
     }
 
     return req.nextUrl.origin.replace(/\/$/, "");
+}
+
+function encryptToken(token: unknown) {
+    return typeof token === "string" && token ? encrypt(token) : null;
 }
 
 async function getWorkspaceForUid(uid: string) {
@@ -87,7 +92,11 @@ export async function GET(req: NextRequest) {
         const tokenData = await tokenRes.json();
 
         if (!tokenRes.ok) {
-            console.error("[Stripe Callback] token exchange failed:", tokenData);
+            // Never log the response body: it can carry the code or tokens.
+            console.error("[Stripe Callback] token exchange failed:", {
+                status: tokenRes.status,
+                error: typeof tokenData?.error === "string" ? tokenData.error : null,
+            });
 
             return NextResponse.redirect(
                 new URL("/dashboard/settings?error=stripe_oauth_failed", appBaseUrl)
@@ -100,7 +109,8 @@ export async function GET(req: NextRequest) {
                 : null;
 
         if (!stripeAccountId) {
-            console.error("[Stripe Callback] missing stripe_user_id:", tokenData);
+            // This is a successful response, so the body holds live tokens.
+            console.error("[Stripe Callback] token response has no stripe_user_id");
 
             return NextResponse.redirect(
                 new URL("/dashboard/settings?error=missing_stripe_account", appBaseUrl)
@@ -115,19 +125,18 @@ export async function GET(req: NextRequest) {
             );
         }
 
+        // Encrypted before any write, so a missing key can't leave a half-saved
+        // connection or fall back to plain text.
+        const accessTokenEnc = encryptToken(tokenData.access_token);
+        const refreshTokenEnc = encryptToken(tokenData.refresh_token);
+
         await prisma.workspace.update({
             where: { id: user.workspaceId },
             data: {
                 stripeAccountId,
                 stripeConnectedAt: new Date(),
-                stripeAccessTokenEnc:
-                    typeof tokenData?.access_token === "string"
-                        ? tokenData.access_token
-                        : null,
-                stripeRefreshTokenEnc:
-                    typeof tokenData?.refresh_token === "string"
-                        ? tokenData.refresh_token
-                        : null,
+                stripeAccessTokenEnc: accessTokenEnc,
+                stripeRefreshTokenEnc: refreshTokenEnc,
                 stripeScope:
                     typeof tokenData?.scope === "string" ? tokenData.scope : null,
                 stripeLastSyncedAt: null,
@@ -145,14 +154,8 @@ export async function GET(req: NextRequest) {
                 workspaceId: user.workspaceId,
                 provider: "stripe",
                 status: "connected",
-                accessTokenEnc:
-                    typeof tokenData?.access_token === "string"
-                        ? tokenData.access_token
-                        : null,
-                refreshTokenEnc:
-                    typeof tokenData?.refresh_token === "string"
-                        ? tokenData.refresh_token
-                        : null,
+                accessTokenEnc,
+                refreshTokenEnc,
                 externalAccountId: stripeAccountId,
                 scopes:
                     typeof tokenData?.scope === "string" ? tokenData.scope : null,
@@ -176,14 +179,8 @@ export async function GET(req: NextRequest) {
             },
             update: {
                 status: "connected",
-                accessTokenEnc:
-                    typeof tokenData?.access_token === "string"
-                        ? tokenData.access_token
-                        : null,
-                refreshTokenEnc:
-                    typeof tokenData?.refresh_token === "string"
-                        ? tokenData.refresh_token
-                        : null,
+                accessTokenEnc,
+                refreshTokenEnc,
                 externalAccountId: stripeAccountId,
                 scopes:
                     typeof tokenData?.scope === "string" ? tokenData.scope : null,
