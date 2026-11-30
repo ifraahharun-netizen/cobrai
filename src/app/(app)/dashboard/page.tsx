@@ -2139,7 +2139,7 @@ export default function DashboardPage() {
                         <header className={styles.trendCardHead}>
                             <div className={styles.trendCardTitle}>
                                 <h3>Failed payments</h3>
-                                <p>Invoices that need a retry.</p>
+                                <p>Unpaid invoices to follow up.</p>
                             </div>
 
                             <div className={styles.trendHeadline}>
