@@ -2,6 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAdminDb } from "@/lib/firebaseAdmin";
 import { encrypt } from "@/lib/crypto";
+import {
+    HUBSPOT_OAUTH_COOKIE,
+    clearHubSpotConnectCookies,
+    openHubSpotConnect,
+} from "@/lib/hubspot/oauthState";
 import { hubSpotExpiresAt } from "@/lib/hubspot/tokens";
 import { syncHubSpotWorkspace } from "@/lib/hubspot/sync";
 
@@ -24,50 +29,37 @@ function getScope(data: any) {
     return "";
 }
 
-function clearOAuthCookies(response: NextResponse) {
-    for (const name of [
-        "hubspot_uid",
-        "hubspot_oauth_state",
-        "hubspot_code_verifier",
-    ]) {
-        response.cookies.set(name, "", {
-            httpOnly: true,
-            secure: process.env.NODE_ENV === "production",
-            sameSite: "lax",
-            path: "/",
-            maxAge: 0,
-        });
-    }
-}
-
 export async function GET(req: NextRequest) {
     const code = req.nextUrl.searchParams.get("code");
     const state = req.nextUrl.searchParams.get("state");
     const error = req.nextUrl.searchParams.get("error");
 
-    const cookieUid = req.cookies.get("hubspot_uid")?.value || "";
-    const cookieState = req.cookies.get("hubspot_oauth_state")?.value || "";
-    const codeVerifier = req.cookies.get("hubspot_code_verifier")?.value || "";
-
     const appBaseUrl = getAppBaseUrl(req);
 
     if (error) {
         const response = safeRedirect(appBaseUrl, "/dashboard/settings?error=hubspot_oauth_error");
-        clearOAuthCookies(response);
+        clearHubSpotConnectCookies(response);
         return response;
     }
 
     if (!code) {
         const response = safeRedirect(appBaseUrl, "/dashboard/settings?error=no_code");
-        clearOAuthCookies(response);
+        clearHubSpotConnectCookies(response);
         return response;
     }
 
-    if (!cookieUid || !cookieState || !state || state !== cookieState || !codeVerifier) {
+    const connect = openHubSpotConnect(
+        req.cookies.get(HUBSPOT_OAUTH_COOKIE)?.value,
+        state
+    );
+
+    if (!connect) {
         const response = safeRedirect(appBaseUrl, "/dashboard/settings?error=invalid_oauth_state");
-        clearOAuthCookies(response);
+        clearHubSpotConnectCookies(response);
         return response;
     }
+
+    const { uid, workspaceId, codeVerifier } = connect;
 
     const clientId = process.env.HUBSPOT_CLIENT_ID;
     const clientSecret = process.env.HUBSPOT_CLIENT_SECRET;
@@ -77,11 +69,23 @@ export async function GET(req: NextRequest) {
 
     if (!clientId || !clientSecret) {
         const response = safeRedirect(appBaseUrl, "/dashboard/settings?error=hubspot_not_configured");
-        clearOAuthCookies(response);
+        clearHubSpotConnectCookies(response);
         return response;
     }
 
     try {
+        // The user may have left the workspace since starting.
+        const user = await prisma.user.findUnique({
+            where: { firebaseUid: uid },
+            select: { workspaceId: true },
+        });
+
+        if (user?.workspaceId !== workspaceId) {
+            const response = safeRedirect(appBaseUrl, "/dashboard/settings?error=no_workspace");
+            clearHubSpotConnectCookies(response);
+            return response;
+        }
+
         const tokenRes = await fetch("https://api.hubapi.com/oauth/2026-03/token", {
             method: "POST",
             headers: {
@@ -103,7 +107,7 @@ export async function GET(req: NextRequest) {
         if (!tokenRes.ok) {
             console.error("[HubSpot Callback] token exchange failed:", data);
             const response = safeRedirect(appBaseUrl, "/dashboard/settings?error=oauth_failed");
-            clearOAuthCookies(response);
+            clearHubSpotConnectCookies(response);
             return response;
         }
 
@@ -112,18 +116,7 @@ export async function GET(req: NextRequest) {
 
         if (!accessToken || !refreshToken) {
             const response = safeRedirect(appBaseUrl, "/dashboard/settings?error=oauth_failed");
-            clearOAuthCookies(response);
-            return response;
-        }
-
-        const user = await prisma.user.findUnique({
-            where: { firebaseUid: cookieUid },
-            select: { workspaceId: true },
-        });
-
-        if (!user?.workspaceId) {
-            const response = safeRedirect(appBaseUrl, "/dashboard/settings?error=no_workspace");
-            clearOAuthCookies(response);
+            clearHubSpotConnectCookies(response);
             return response;
         }
 
@@ -135,7 +128,7 @@ export async function GET(req: NextRequest) {
 
         await adminDb
             .collection("users")
-            .doc(cookieUid)
+            .doc(uid)
             .collection("integrations")
             .doc("main")
             .set(
@@ -154,12 +147,12 @@ export async function GET(req: NextRequest) {
         await prisma.integration.upsert({
             where: {
                 workspaceId_provider: {
-                    workspaceId: user.workspaceId,
+                    workspaceId,
                     provider: "hubspot",
                 },
             },
             create: {
-                workspaceId: user.workspaceId,
+                workspaceId,
                 provider: "hubspot",
                 status: "connected",
                 accessTokenEnc: encrypt(accessToken),
@@ -181,14 +174,14 @@ export async function GET(req: NextRequest) {
 
         try {
             const syncResult = await syncHubSpotWorkspace({
-                workspaceId: user.workspaceId,
+                workspaceId,
                 accessToken,
             });
 
             await prisma.integration.update({
                 where: {
                     workspaceId_provider: {
-                        workspaceId: user.workspaceId,
+                        workspaceId,
                         provider: "hubspot",
                     },
                 },
@@ -208,7 +201,7 @@ export async function GET(req: NextRequest) {
             await prisma.integration.update({
                 where: {
                     workspaceId_provider: {
-                        workspaceId: user.workspaceId,
+                        workspaceId,
                         provider: "hubspot",
                     },
                 },
@@ -219,13 +212,13 @@ export async function GET(req: NextRequest) {
         }
 
         const response = safeRedirect(appBaseUrl, "/dashboard/settings?hubspot=connected");
-        clearOAuthCookies(response);
+        clearHubSpotConnectCookies(response);
         return response;
     } catch (error) {
         console.error("[HubSpot Callback] error:", error);
 
         const response = safeRedirect(appBaseUrl, "/dashboard/settings?error=server_error");
-        clearOAuthCookies(response);
+        clearHubSpotConnectCookies(response);
         return response;
     }
 }
