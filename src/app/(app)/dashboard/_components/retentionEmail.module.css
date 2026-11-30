@@ -420,7 +420,7 @@
 
 .buttonRow {
     display: grid;
-    grid-template-columns: minmax(156px, 240px) minmax(0, 1fr) auto;
+    grid-template-columns: minmax(150px, 2fr) minmax(0, 3fr) auto;
     align-items: center;
     gap: 8px;
     margin-top: 10px;
