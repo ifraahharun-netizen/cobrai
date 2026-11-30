@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
@@ -10,6 +10,7 @@ import { onAuthStateChanged, type User } from "firebase/auth";
 import { getFirebaseAuth } from "@/lib/firebase.client";
 import type { PlanTier } from "@/lib/permissions";
 import { getEmailRecommendation } from "@/lib/emailRecommendations";
+import { withCardUpdateLink } from "@/lib/stripe-connect/cardUpdate";
 import type { ActionFirstRecommendation, Insight } from "@/lib/ai/types";
 import { Inter } from "next/font/google";
 import { ChevronLeft, ChevronRight, Download} from "lucide-react";
@@ -670,6 +671,9 @@ export default function CustomerDetailPage() {
     const [loading, setLoading] = useState(true);
     const [err, setErr] = useState<string | null>(null);
     const [openingCardUpdate, setOpeningCardUpdate] = useState(false);
+    const [cardLinkNote, setCardLinkNote] = useState<string | null>(null);
+    // Bumped whenever the email changes, so a slow link can't land in another one.
+    const emailDraftRef = useRef(0);
     const [cardUpdateErr, setCardUpdateErr] = useState<string | null>(null);
     const [tier, setTier] = useState<PlanTier>("starter");
     const [emailUsageLimit, setEmailUsageLimit] = useState<number | null>(null);
@@ -1176,9 +1180,30 @@ export default function CustomerDetailPage() {
         setEmailBody(recommendation.message);
         setSendErr(null);
         setEmailModal({ open: true, kind });
+
+        const draft = ++emailDraftRef.current;
+        setCardLinkNote(null);
+        if (kind === "billing" && !isDemoAccount(id)) void addCardUpdateLink(draft);
+    }
+
+    async function addCardUpdateLink(draft: number) {
+        setCardLinkNote("Adding the card update link…");
+
+        let note: string | null = null;
+        try {
+            const res = await authedFetch("/api/automation/card-update-link");
+            const json = await res.json().catch(() => null);
+            if (!res.ok || !json?.url) throw new Error(json?.error || "Couldn’t get the card update link.");
+            if (draft === emailDraftRef.current) setEmailBody((body) => withCardUpdateLink(body, json.url));
+        } catch (e) {
+            note = `Card update link not added. ${e instanceof Error ? e.message : ""}`.trim();
+        }
+        if (draft === emailDraftRef.current) setCardLinkNote(note);
     }
 
     function closeEmailModal() {
+        emailDraftRef.current += 1;
+        setCardLinkNote(null);
         setEmailModal({ open: false, kind: null });
         setSendErr(null);
     }
@@ -1345,13 +1370,12 @@ export default function CustomerDetailPage() {
     ).slice(0, 4);
 
     function actionLabel(action: RecommendedAction) {
-        if (action.key === "billing") return openingCardUpdate ? "Opening Stripe…" : "Update card in Stripe";
+        if (action.key === "billing") return "Email card update link";
         return action.automationLabel || action.label;
     }
 
     function runAction(action: RecommendedAction) {
-        if (action.key === "billing") void handleCardUpdate();
-        else openEmailModal(action.key);
+        openEmailModal(action.key);
     }
 
     function renderActivityTable(events: AccountTimelineEvent[]) {
@@ -1472,7 +1496,6 @@ export default function CustomerDetailPage() {
                                 type="button"
                                 className={ui.btnPrimary}
                                 onClick={() => runAction(primaryAction)}
-                                disabled={primaryAction.key === "billing" && openingCardUpdate}
                             >
                                 {actionLabel(primaryAction)}
                             </button>
@@ -1579,10 +1602,22 @@ export default function CustomerDetailPage() {
                                                             type="button"
                                                             className={ui.btnGhostSm}
                                                             onClick={() => runAction(action)}
-                                                            disabled={action.key === "billing" && openingCardUpdate}
                                                         >
-                                                            {action.key === "billing" ? "Update card" : "Compose"}
+                                                            Compose
                                                         </button>
+                                                        {action.key === "billing" ? (
+                                                            <>
+                                                                {" "}
+                                                                <button
+                                                                    type="button"
+                                                                    className={ui.btnGhostSm}
+                                                                    onClick={() => void handleCardUpdate()}
+                                                                    disabled={openingCardUpdate}
+                                                                >
+                                                                    {openingCardUpdate ? "Opening Stripe…" : "Open in Stripe"}
+                                                                </button>
+                                                            </>
+                                                        ) : null}
                                                     </td>
                                                 </tr>
                                             ))}
@@ -1796,6 +1831,7 @@ export default function CustomerDetailPage() {
                                 />
                             </div>
 
+                            {cardLinkNote ? <p className={ui.notice} role="status">{cardLinkNote}</p> : null}
                             {sendErr ? <div className={ui.emailError}>{sendErr}</div> : null}
 
                             <div className={ui.emailModalActions}>

@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
-import { ArrowUpRight, Check, Mail, MessageCircleQuestion, RotateCcw, Undo2, X } from "lucide-react";
+import { ArrowUpRight, Check, Mail, MessageCircleQuestion, Undo2, X } from "lucide-react";
 import styles from "./metrics.module.css";
 
 export type DrawerAccount = {
@@ -33,7 +33,7 @@ export default function AccountDrawer({
     account: DrawerAccount | null;
     handled: boolean;
     onClose: () => void;
-    /** Open the card update page or send email, matching the table's action. */
+    /** Email a card update link or send email, matching the table's action. */
     onPrimary: () => void;
     onAsk: () => void;
     onToggleHandled: () => void;
@@ -106,8 +106,8 @@ export default function AccountDrawer({
 
                 <footer className={styles.drawerFoot}>
                     <button type="button" className={styles.buttonPrimary} onClick={onPrimary}>
-                        {account.isPayment ? <RotateCcw size={14} strokeWidth={1.8} aria-hidden="true" /> : <Mail size={14} strokeWidth={1.8} aria-hidden="true" />}
-                        {account.isPayment ? "Update card" : "Send email"}
+                        <Mail size={14} strokeWidth={1.8} aria-hidden="true" />
+                        {account.isPayment ? "Email card link" : "Send email"}
                     </button>
                     <button type="button" className={styles.button} onClick={onAsk}>
                         <MessageCircleQuestion size={14} strokeWidth={1.8} aria-hidden="true" />

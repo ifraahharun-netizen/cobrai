@@ -61,7 +61,7 @@ function buildRiskAccountAction(customer: CustomerFact) {
         flags.includes("invoice") ||
         flags.includes("failed")
     ) {
-        return "Update the card and send a billing recovery email";
+        return "Send a billing recovery email with a card update link";
     }
 
     if (
@@ -1213,7 +1213,7 @@ Return STRICT JSON.
 
                             const recommendedAction =
                                 c.recentBillingFailure
-                                    ? "Update the card and send a billing recovery email"
+                                    ? "Send a billing recovery email with a card update link"
                                     : "Trigger re-engagement outreach";
 
                             return {

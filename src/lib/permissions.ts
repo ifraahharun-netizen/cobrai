@@ -202,7 +202,7 @@ export function getUpgradeMessage(feature: FeatureKey): {
         "retry-payment": {
             title: "Recover failed payments",
             description:
-                "Open a Stripe page to update a customer's card when a payment fails.",
+                "Email customers a link to update their card when a payment fails.",
         },
         "send-notification": {
             title: "Send real-time customer notifications",

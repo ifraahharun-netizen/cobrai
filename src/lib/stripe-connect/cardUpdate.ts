@@ -18,6 +18,13 @@ export type StripeConnection = {
 
 export type CardUpdateProblem = { status: number; code: string; message: string };
 
+const PORTAL_NOT_CONFIGURED: CardUpdateProblem = {
+    status: 409,
+    code: "STRIPE_PORTAL_NOT_CONFIGURED",
+    message:
+        "Your Stripe customer portal isn't set up for card updates. In Stripe, go to Settings > Billing > Customer portal, let customers update payment methods, save, then try again.",
+};
+
 /**
  * Why this connection can't be written to, or null if it can. A missing scope
  * counts as no write access: we only write when the grant is on record.
@@ -114,12 +121,7 @@ export function describeCardUpdateError(error: unknown): CardUpdateProblem | nul
             // "No configuration provided and your … default configuration has not
             // been created", or a configuration without card updates switched on.
             if (message.includes("configuration") || message.includes("payment_method_update")) {
-                return {
-                    status: 409,
-                    code: "STRIPE_PORTAL_NOT_CONFIGURED",
-                    message:
-                        "Your Stripe customer portal isn't set up for card updates. In Stripe, go to Settings > Billing > Customer portal, let customers update payment methods, save, then try again.",
-                };
+                return PORTAL_NOT_CONFIGURED;
             }
             return {
                 status: 502,
@@ -139,4 +141,47 @@ export function describeCardUpdateError(error: unknown): CardUpdateProblem | nul
         default:
             return null;
     }
+}
+
+/**
+ * The connected account's customer portal sign-in page. It doesn't expire and is
+ * the same for every customer: Stripe emails them a code, then shows their own
+ * billing. So unlike a portal session it can be emailed. Read only.
+ */
+export async function getCardUpdateLoginLink(
+    stripe: Stripe,
+    stripeAccount: string
+): Promise<{ url: string; problem?: undefined } | { url?: undefined; problem: CardUpdateProblem }> {
+    if (!stripeAccount) throw new Error("stripeAccount is required");
+
+    const { data } = await stripe.billingPortal.configurations.list(
+        { is_default: true, active: true, limit: 1 },
+        { stripeAccount }
+    );
+    const config = data[0];
+
+    if (!config?.features?.payment_method_update?.enabled) return { problem: PORTAL_NOT_CONFIGURED };
+
+    if (!config.login_page?.enabled || !config.login_page.url) {
+        return {
+            problem: {
+                status: 409,
+                code: "STRIPE_PORTAL_LINK_OFF",
+                message:
+                    "Your Stripe customer portal link is off. In Stripe, go to Settings > Billing > Customer portal, activate the link, then try again.",
+            },
+        };
+    }
+
+    return { url: config.login_page.url };
+}
+
+/** Puts the card update link in an email, above the sign-off. */
+export function withCardUpdateLink(message: string, url: string) {
+    if (message.includes(url)) return message;
+    const block = `You can update your card here. Sign in with your billing email:\n${url}`;
+    const signOff = message.lastIndexOf("\n\nBest,");
+    return signOff === -1
+        ? `${message.trimEnd()}\n\n${block}`
+        : `${message.slice(0, signOff)}\n\n${block}${message.slice(signOff)}`;
 }

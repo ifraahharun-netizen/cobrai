@@ -4,6 +4,7 @@ import {
     useCallback,
     useEffect,
     useMemo,
+    useRef,
     useState,
     type Dispatch,
     type ReactNode,
@@ -24,6 +25,7 @@ import { getDemoRecoveryQueue } from "@/lib/demo/customers";
 import { buildDemoSeries } from "@/lib/demo/analytics";
 import { getDemoStory } from "@/lib/demo/story";
 
+import { withCardUpdateLink } from "@/lib/stripe-connect/cardUpdate";
 import { getEmailRecommendation } from "@/lib/emailRecommendations";
 
 import {
@@ -39,7 +41,6 @@ import {
     Download,
     Mail,
     CalendarDays,
-    RotateCcw,
     TrendingUp,
     ChevronRight,
     LayoutGrid,
@@ -988,7 +989,7 @@ function buildRiskAccountAction(customer: any) {
         flags.includes("invoice") ||
         flags.includes("failed")
     ) {
-        return "Update the card and send a billing recovery email";
+        return "Send a billing recovery email with a card update link";
     }
 
     if (
@@ -1677,7 +1678,7 @@ function getDynamicChurnAction(row: {
         text.includes("invoice") ||
         text.includes("past due")
     ) {
-        return "Update the card and send a billing recovery email";
+        return "Send a billing recovery email with a card update link";
     }
 
     if (
@@ -2019,9 +2020,9 @@ function buildDemoRecoveryRows(rows: RecoveryQueueItem[]) {
             type: "billing_recovery" as const,
             opportunity: "Billing recovery",
             reason: row.reason || "A subscription payment could not be collected.",
-            action: "Update the card for the failed payment",
+            action: "Email a card update link",
             suggestedAction:
-                "Open the Stripe card update page, and send a billing recovery email if the payment stays unpaid.",
+                "Email the customer a link to update their card, and follow up if the payment stays unpaid.",
         };
     });
 }
@@ -2107,6 +2108,9 @@ export default function AnalyticsPage() {
     const [accountsTab, setAccountsTab] = useState<"open" | "handled" | "all">("open");
     const [emailSubject, setEmailSubject] = useState("");
     const [emailBody, setEmailBody] = useState("");
+    const [cardLinkNote, setCardLinkNote] = useState<string | null>(null);
+    // Bumped whenever the email changes, so a slow link can't land in another one.
+    const emailDraftRef = useRef(0);
     const [emailCtaEnabled, setEmailCtaEnabled] = useState(false);
     const [emailCtaText, setEmailCtaText] = useState("");
     const [emailCtaLink, setEmailCtaLink] = useState("");
@@ -2138,62 +2142,13 @@ export default function AnalyticsPage() {
         setDrawerView(view);
         setDrawerOpen(true);
     };
-    const handleExecuteRecoveryAction = async (row: RecoveryQueueItem) => {
-        try {
-            if (!user) return;
-
-            const actionText = row.suggestedAction || row.action;
-
-            const isPaymentAction = isBillingRecoveryRow(row);
-
-            if (isPaymentAction) {
-                await handleCardUpdate(
-                    row.accountRiskId || undefined,
-                    row.customerId || undefined
-                );
-                return;
-            }
-
-            await authedPost("/api/automation/execute-action", user, {
-                customerId: row.customerId || null,
-                accountRiskId: row.accountRiskId || null,
-                accountName: row.name,
-                type: row.type || null,
-                action: actionText,
-                reason: row.whyNow || row.reason,
-                valueMinor: row.valueMinor,
-                confidence: row.confidence,
-            });
-
-            setActionToast("Action executed successfully. Monitor outcome on Retention Impact.");
-            setRecoveryQueue((prev) =>
-                prev
-                    ? {
-                        ...prev,
-                        rows: prev.rows.map((item) =>
-                            item.id === row.id && item.type === row.type
-                                ? {
-                                    ...item,
-                                    action: "Monitor outcome",
-                                    suggestedAction: "Monitor outcome",
-                                    executed: true,
-                                }
-                                : item
-                        ),
-                    }
-                    : prev
-            );
-        } catch (e) {
-            console.error(e);
-            setActionToast("Could not start this action. Please try again.");
-        }
-    };
-
     const openRecoveryEmailModal = (row: RecoveryQueueItem) => {
         const actionText = `${row.suggestedAction || ""} ${row.action || ""} ${row.reason || ""} ${row.whyNow || ""}`.toLowerCase();
 
+        const isPayment = isBillingRecoveryRow(row);
         const kind =
-            actionText.includes("billing") ||
+            isPayment ||
+                actionText.includes("billing") ||
                 actionText.includes("payment") ||
                 actionText.includes("invoice")
                 ? "billing"
@@ -2220,16 +2175,42 @@ export default function AnalyticsPage() {
         setEmailModalRow(row);
         setEmailSubject(recommendation.subject);
         setEmailBody(recommendation.message);
-        setEmailCtaEnabled(true);
+        // Payment emails carry the card update link in the message instead.
+        setEmailCtaEnabled(!isPayment);
         setEmailCtaText("");
         setEmailCtaLink("");
         setSendEmailError(null);
         setEmailModalOpen(true);
+
+        const draft = ++emailDraftRef.current;
+        setCardLinkNote(null);
+        if (isPayment && summary?.demoMode !== true) void addCardUpdateLink(draft);
+    };
+
+    const addCardUpdateLink = async (draft: number) => {
+        if (!user) return;
+        setCardLinkNote("Adding the card update link…");
+
+        let note: string | null = null;
+        try {
+            const res = await fetch("/api/automation/card-update-link", {
+                cache: "no-store",
+                headers: { Authorization: `Bearer ${await user.getIdToken()}` },
+            });
+            const json = await res.json().catch(() => null);
+            if (!res.ok || !json?.url) throw new Error(json?.error || "Couldn’t get the card update link.");
+            if (draft === emailDraftRef.current) setEmailBody((body) => withCardUpdateLink(body, json.url));
+        } catch (e) {
+            note = `Card update link not added. ${e instanceof Error ? e.message : ""}`.trim();
+        }
+        if (draft === emailDraftRef.current) setCardLinkNote(note);
     };
 
     const closeRecoveryEmailModal = () => {
         if (sendingEmail) return;
 
+        emailDraftRef.current += 1;
+        setCardLinkNote(null);
         setEmailModalOpen(false);
         setEmailModalRow(null);
         setEmailCtaEnabled(false);
@@ -2321,6 +2302,8 @@ export default function AnalyticsPage() {
             }
 
             setActionToast(`Retention email sent to ${emailModalRow.name}.`);
+            emailDraftRef.current += 1;
+            setCardLinkNote(null);
             setEmailModalOpen(false);
             setEmailModalRow(null);
         } catch (error: any) {
@@ -2339,39 +2322,6 @@ export default function AnalyticsPage() {
             actionText.includes("billing") ||
             actionText.includes("invoice")
         );
-    };
-
-    const handleCardUpdate = async (
-        accountId?: string,
-        customerId?: string
-    ) => {
-        try {
-            if (!user) return;
-
-            const token = await user.getIdToken();
-            const res = await fetch("/api/automation/retry-payment", {
-                method: "POST",
-                cache: "no-store",
-                headers: {
-                    Authorization: `Bearer ${token}`,
-                    "Content-Type": "application/json",
-                },
-                body: JSON.stringify({ accountId, customerId }),
-            });
-            const json = await res.json().catch(() => null);
-
-            if (!res.ok || !json?.url) {
-                throw new Error(json?.error || "Couldn’t create the card update link.");
-            }
-
-            // A pop-up blocker can stop the new tab; open it here instead.
-            if (!window.open(json.url, "_blank")) window.location.assign(json.url);
-        } catch (e) {
-            console.error(e);
-            setActionToast(
-                e instanceof Error ? e.message : "Couldn’t create the card update link."
-            );
-        }
     };
 
     const closeDrawer = () => setDrawerOpen(false);
@@ -5766,7 +5716,7 @@ export default function AnalyticsPage() {
                                             <option value="impact:low">Low priority</option>
                                         </optgroup>
                                         <optgroup label="Next step">
-                                            <option value="action:payment">Update card</option>
+                                            <option value="action:payment">Email card link</option>
                                             <option value="action:email">Send email</option>
                                             <option value="action:check-in">Check-in</option>
                                             <option value="action:expansion">Expansion</option>
@@ -5868,16 +5818,11 @@ export default function AnalyticsPage() {
                                                                     className={metricStyles.acctBtn}
                                                                     onClick={(event) => {
                                                                         event.stopPropagation();
-                                                                        if (isPayment) void handleExecuteRecoveryAction(row);
-                                                                        else openRecoveryEmailModal(row);
+                                                                        openRecoveryEmailModal(row);
                                                                     }}
                                                                 >
-                                                                    {isPayment ? (
-                                                                        <RotateCcw size={13} strokeWidth={1.8} aria-hidden="true" />
-                                                                    ) : (
-                                                                        <Mail size={13} strokeWidth={1.8} aria-hidden="true" />
-                                                                    )}
-                                                                    {isPayment ? "Update card" : "Email"}
+                                                                    <Mail size={13} strokeWidth={1.8} aria-hidden="true" />
+                                                                    {isPayment ? "Email card link" : "Email"}
                                                                 </button>
                                                             )}
                                                             <button
@@ -6069,6 +6014,8 @@ export default function AnalyticsPage() {
                                         ) : null}
                                     </section>
 
+                                    {cardLinkNote ? <p role="status">{cardLinkNote}</p> : null}
+
                                     {sendEmailError ? (
                                         <div className={styles.emailError}>
                                             {sendEmailError}
@@ -6128,8 +6075,7 @@ export default function AnalyticsPage() {
                     if (!drawerRow) return;
                     const row = drawerRow;
                     setDrawerRow(null);
-                    if (isBillingRecoveryRow(row)) void handleExecuteRecoveryAction(row);
-                    else openRecoveryEmailModal(row);
+                    openRecoveryEmailModal(row);
                 }}
                 onAsk={() => {
                     if (!drawerRow) return;
