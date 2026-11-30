@@ -168,7 +168,7 @@ function formatActionDate(value: string | undefined, locale: string) {
 
 function actionStatusLabel(status?: ActionStatus) {
     if (status === "sent") return "Email sent";
-    if (status === "started") return "Payment started";
+    if (status === "started") return "Card link created";
     if (status === "pending") return "Pending";
     if (status === "failed") return "Failed";
 
@@ -457,7 +457,7 @@ export default function AIActionQueue({
         return token;
     }
 
-    async function handleRetryPayment(item: ActionItem) {
+    async function handleCardUpdate(item: ActionItem) {
         if (!item.canRetry || retryingId) return;
 
         try {
@@ -480,7 +480,7 @@ export default function AIActionQueue({
             const data = await res.json().catch(() => null);
 
             if (!res.ok || !data?.url) {
-                throw new Error(data?.error || "Could not start retry payment.");
+                throw new Error(data?.error || "Couldn’t create the card update link.");
             }
 
             setExecutedActions((current) => ({
@@ -493,7 +493,7 @@ export default function AIActionQueue({
 
             window.location.href = data.url;
         } catch (error) {
-            console.error("[AIActionQueue] retry payment failed:", error);
+            console.error("[AIActionQueue] card update link failed:", error);
 
             setExecutedActions((current) => ({
                 ...current,
@@ -503,7 +503,7 @@ export default function AIActionQueue({
                 },
             }));
 
-            alert(error instanceof Error ? error.message : "Retry payment failed.");
+            alert(error instanceof Error ? error.message : "Couldn’t create the card update link.");
         } finally {
             setRetryingId(null);
         }
@@ -815,17 +815,17 @@ export default function AIActionQueue({
                                             {item.canRetry ? (
                                                 <button
                                                     type="button"
-                                                    onClick={() => void handleRetryPayment(item)}
+                                                    onClick={() => void handleCardUpdate(item)}
                                                     disabled={
                                                         retryingId === item.id ||
                                                         item.status === "started"
                                                     }
                                                 >
                                                     {retryingId === item.id
-                                                        ? "Starting..."
+                                                        ? "Opening Stripe..."
                                                         : item.status === "started"
-                                                            ? "Started"
-                                                            : "Retry payment"}
+                                                            ? "Link created"
+                                                            : "Update card"}
                                                 </button>
                                             ) : null}
                                         </div>

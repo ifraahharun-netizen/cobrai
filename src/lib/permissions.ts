@@ -200,9 +200,9 @@ export function getUpgradeMessage(feature: FeatureKey): {
                 "Trigger emails and workflows automatically to prevent churn.",
         },
         "retry-payment": {
-            title: "Recover failed payments automatically",
+            title: "Recover failed payments",
             description:
-                "Retry failed payments and recover revenue without manual work.",
+                "Open a Stripe page to update a customer's card when a payment fails.",
         },
         "send-notification": {
             title: "Send real-time customer notifications",

@@ -100,13 +100,13 @@ function actionTypeLabel(type?: string | null) {
             return "In-app notification";
 
         case "retry_payment":
-            return "Retry payment workflow";
+            return "Payment recovery";
         case "retry_payment_scheduled":
-            return "Retry payment scheduled";
+            return "Payment recovery scheduled";
         case "retry_payment_recovered":
-            return "Retry payment recovered";
+            return "Payment recovered";
         case "retry_payment_failed":
-            return "Retry payment failed";
+            return "Payment recovery failed";
 
         default:
             return "Retention action";

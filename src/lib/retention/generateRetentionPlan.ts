@@ -59,7 +59,7 @@ export function generateRetentionPlan(
             priority: 1,
             title: "Billing recovery",
             why: "Failed/at-risk payments detected in high-risk accounts.",
-            recommended: ["Send payment reminder", "Trigger dunning retry", "Escalate after 2nd failure"],
+            recommended: ["Send payment reminder", "Ask for an updated card", "Escalate after 2nd failure"],
             affectedCount: billing.length,
             accountIds: billing.map((a) => a.id),
             impactLabel: `Protect ~£${Math.round(mrrAtRisk * 0.4).toLocaleString()} MRR`,

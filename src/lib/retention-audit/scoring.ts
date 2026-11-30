@@ -227,7 +227,7 @@ function actionFor(
         codes.has("FAILED_PAYMENT") ||
         codes.has("PAST_DUE")
     ) {
-        return "Retry payment and contact the billing owner today.";
+        return "Get the card updated and contact the billing owner today.";
     }
 
     if (codes.has("RENEWAL_14")) {

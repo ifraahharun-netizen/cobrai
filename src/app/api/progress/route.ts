@@ -318,7 +318,7 @@ function humanizeActionLabel(label?: string | null) {
 
     if (lowered.includes("billing recovery")) return "billing recovery workflows";
     if (lowered.includes("re-engagement")) return "re-engagement workflows";
-    if (lowered.includes("retry payment")) return "retry payment workflows";
+    if (lowered.includes("payment recovery")) return "payment recovery workflows";
     if (lowered.includes("renewal reminder")) return "renewal reminder workflows";
     if (lowered.includes("notification")) return "notification workflows";
     if (lowered.includes("check-in")) return "check-in workflows";

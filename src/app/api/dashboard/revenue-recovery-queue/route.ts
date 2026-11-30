@@ -161,7 +161,7 @@ function buildRiskAction(reason: string, riskScore: number) {
         text.includes("invoice") ||
         text.includes("failed")
     ) {
-        return "Retry payment and send billing recovery email";
+        return "Update the card and send a billing recovery email";
     }
 
     if (
@@ -672,7 +672,7 @@ export async function GET(req: NextRequest) {
                 email: invoice.customer.email,
                 reason: `Overdue invoice for ${overdueDays} day${overdueDays === 1 ? "" : "s"
                     }`,
-                action: "Retry payment and send billing recovery email",
+                action: "Update the card and send a billing recovery email",
                 valueMinor: amountMinor,
                 confidence: clamp(78 + Math.min(overdueDays, 15) + amountBoost, 80, 96),
                 lastEventAt: invoice.dueAt.toISOString(),

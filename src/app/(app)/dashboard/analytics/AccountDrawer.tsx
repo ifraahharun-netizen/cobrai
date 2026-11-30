@@ -33,7 +33,7 @@ export default function AccountDrawer({
     account: DrawerAccount | null;
     handled: boolean;
     onClose: () => void;
-    /** Retry payment or send email, matching the table's action. */
+    /** Open the card update page or send email, matching the table's action. */
     onPrimary: () => void;
     onAsk: () => void;
     onToggleHandled: () => void;
@@ -107,7 +107,7 @@ export default function AccountDrawer({
                 <footer className={styles.drawerFoot}>
                     <button type="button" className={styles.buttonPrimary} onClick={onPrimary}>
                         {account.isPayment ? <RotateCcw size={14} strokeWidth={1.8} aria-hidden="true" /> : <Mail size={14} strokeWidth={1.8} aria-hidden="true" />}
-                        {account.isPayment ? "Retry payment" : "Send email"}
+                        {account.isPayment ? "Update card" : "Send email"}
                     </button>
                     <button type="button" className={styles.button} onClick={onAsk}>
                         <MessageCircleQuestion size={14} strokeWidth={1.8} aria-hidden="true" />

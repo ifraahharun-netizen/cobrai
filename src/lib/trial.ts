@@ -42,7 +42,7 @@ export type TrialAtStakeAccount = {
 /** Suggested next step for an at-risk account, from its risk reason. */
 export function nextStepForReason(reasonKey: string, reasonLabel: string): string {
     const text = `${reasonKey} ${reasonLabel}`.toLowerCase();
-    if (/payment|billing|invoice|past_due|unpaid|card/.test(text)) return "Retry the payment and email the billing contact";
+    if (/payment|billing|invoice|past_due|unpaid|card/.test(text)) return "Update the card and email the billing contact";
     if (/cancel/.test(text)) return "Reach out before the cancellation takes effect";
     if (/downgrad|contraction|seat/.test(text)) return "Offer a plan review call before they downgrade further";
     if (/inactiv|login|usage|engagement|adoption|quiet/.test(text)) return "Send a re-engagement email with a tailored tip";

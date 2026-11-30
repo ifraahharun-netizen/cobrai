@@ -55,9 +55,9 @@ export const actionCopy = {
     },
 
     retry_failed_payment: {
-        title: "Retry failed payment",
+        title: "Update card",
         description:
-            "Attempt to recover failed subscription payments before revenue is lost.",
+            "Open a Stripe page to update the customer's card after a failed payment.",
     },
 
     monitor_account: {

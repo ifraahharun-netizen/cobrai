@@ -988,7 +988,7 @@ function buildRiskAccountAction(customer: any) {
         flags.includes("invoice") ||
         flags.includes("failed")
     ) {
-        return "Retry failed payment and send billing recovery email";
+        return "Update the card and send a billing recovery email";
     }
 
     if (
@@ -1631,7 +1631,7 @@ const positiveMrrReasons = [
     "New subscription started",
     "Upgraded to Pro plan",
     "Upgraded to annual plan",
-    "Payment retry succeeded",
+    "Failed payment recovered",
     "Failed renewal recovered",
     "Subscription reactivated",
     "Added more paid seats",
@@ -1677,7 +1677,7 @@ function getDynamicChurnAction(row: {
         text.includes("invoice") ||
         text.includes("past due")
     ) {
-        return "Retry payment and send billing recovery email";
+        return "Update the card and send a billing recovery email";
     }
 
     if (
@@ -2019,9 +2019,9 @@ function buildDemoRecoveryRows(rows: RecoveryQueueItem[]) {
             type: "billing_recovery" as const,
             opportunity: "Billing recovery",
             reason: row.reason || "A subscription payment could not be collected.",
-            action: "Retry the failed subscription payment",
+            action: "Update the card for the failed payment",
             suggestedAction:
-                "Retry the failed subscription payment and send a billing recovery email if the retry is unsuccessful.",
+                "Open the Stripe card update page, and send a billing recovery email if the payment stays unpaid.",
         };
     });
 }
@@ -2147,8 +2147,8 @@ export default function AnalyticsPage() {
             const isPaymentAction = isBillingRecoveryRow(row);
 
             if (isPaymentAction) {
-                await handleRetryPayment(
-                    row.accountRiskId || row.id,
+                await handleCardUpdate(
+                    row.accountRiskId || undefined,
                     row.customerId || undefined
                 );
                 return;
@@ -2341,27 +2341,36 @@ export default function AnalyticsPage() {
         );
     };
 
-    const handleRetryPayment = async (
-        accountId: string,
+    const handleCardUpdate = async (
+        accountId?: string,
         customerId?: string
     ) => {
         try {
             if (!user) return;
 
-            const res = await authedPost(
-                "/api/automation/retry-payment",
-                user,
-                {
-                    accountId,
-                    customerId,
-                }
-            );
+            const token = await user.getIdToken();
+            const res = await fetch("/api/automation/retry-payment", {
+                method: "POST",
+                cache: "no-store",
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({ accountId, customerId }),
+            });
+            const json = await res.json().catch(() => null);
 
-            if (res?.url) {
-                window.open(res.url, "_blank");
+            if (!res.ok || !json?.url) {
+                throw new Error(json?.error || "Couldn’t create the card update link.");
             }
+
+            // A pop-up blocker can stop the new tab; open it here instead.
+            if (!window.open(json.url, "_blank")) window.location.href = json.url;
         } catch (e) {
             console.error(e);
+            setActionToast(
+                e instanceof Error ? e.message : "Couldn’t create the card update link."
+            );
         }
     };
 
@@ -5757,7 +5766,7 @@ export default function AnalyticsPage() {
                                             <option value="impact:low">Low priority</option>
                                         </optgroup>
                                         <optgroup label="Next step">
-                                            <option value="action:payment">Retry payment</option>
+                                            <option value="action:payment">Update card</option>
                                             <option value="action:email">Send email</option>
                                             <option value="action:check-in">Check-in</option>
                                             <option value="action:expansion">Expansion</option>
@@ -5868,7 +5877,7 @@ export default function AnalyticsPage() {
                                                                     ) : (
                                                                         <Mail size={13} strokeWidth={1.8} aria-hidden="true" />
                                                                     )}
-                                                                    {isPayment ? "Retry payment" : "Email"}
+                                                                    {isPayment ? "Update card" : "Email"}
                                                                 </button>
                                                             )}
                                                             <button

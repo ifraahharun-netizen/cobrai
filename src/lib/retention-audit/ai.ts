@@ -170,7 +170,7 @@ function fallbackNarrative(audit: DeterministicAudit): AuditNarrative {
             {
                 title: "Resolve billing exposure",
                 explanation:
-                    "Retry recoverable payments and confirm billing contacts for past-due accounts.",
+                    "Ask for updated card details and confirm billing contacts for past-due accounts.",
                 accountNames: audit.priorityAccounts
                     .filter((account) =>
                         account.reasons.some((reason) =>

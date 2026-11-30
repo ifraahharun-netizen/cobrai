@@ -101,9 +101,9 @@ const scenarioTimelineMap: Record<ScenarioType, ActivityItem[]> = {
 
         {
             type: "automation",
-            label: "Retry payment automation executed",
+            label: "Card update link created",
             description:
-                "Secure payment recovery flow launched automatically.",
+                "A Stripe page to update this customer's card was created. No card was charged.",
             at: minutesAgo(290),
             severity: "info",
             status: "completed",
