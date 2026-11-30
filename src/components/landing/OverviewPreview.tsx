@@ -91,7 +91,7 @@ export default function OverviewPreview() {
                 <span />
                 <span />
                 <span />
-                <div className={styles.windowUrl}>app.cobrai.uk/metrics</div>
+                <div className={styles.windowUrl}>cobrai.uk/metrics</div>
             </div>
 
             <div className={styles.app}>

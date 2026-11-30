@@ -5,6 +5,8 @@ import Link from "next/link";
 import { sendPasswordResetEmail } from "firebase/auth";
 import { getFirebaseAuthSafe } from "@/lib/firebase.client";
 
+const APP_URL = (process.env.NEXT_PUBLIC_APP_URL || "https://cobrai.uk").replace(/\/$/, "");
+
 export default function ForgotPasswordPage() {
     const [email, setEmail] = useState("");
     const [loading, setLoading] = useState(false);
@@ -30,7 +32,8 @@ export default function ForgotPasswordPage() {
             }
 
             await sendPasswordResetEmail(res.auth, email.trim().toLowerCase(), {
-                url: "https://app.cobrai.uk/auth/action",
+                // Where Firebase offers to continue once the password is reset.
+                url: `${APP_URL}/login`,
                 handleCodeInApp: true,
             });
 
