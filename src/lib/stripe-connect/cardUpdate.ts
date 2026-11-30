@@ -176,6 +176,10 @@ export async function getCardUpdateLoginLink(
     return { url: config.login_page.url };
 }
 
+/** Stands in for the link in demo mode, where there is no Stripe account. */
+export const DEMO_CARD_UPDATE_URL = "https://example.com/update-card";
+export const DEMO_CARD_UPDATE_NOTE = "Demo: example link. Connect Stripe to use your own.";
+
 /** Puts the card update link in an email, above the sign-off. */
 export function withCardUpdateLink(message: string, url: string) {
     if (message.includes(url)) return message;

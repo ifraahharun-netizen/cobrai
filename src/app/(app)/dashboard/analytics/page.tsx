@@ -25,7 +25,7 @@ import { getDemoRecoveryQueue } from "@/lib/demo/customers";
 import { buildDemoSeries } from "@/lib/demo/analytics";
 import { getDemoStory } from "@/lib/demo/story";
 
-import { withCardUpdateLink } from "@/lib/stripe-connect/cardUpdate";
+import { DEMO_CARD_UPDATE_NOTE, DEMO_CARD_UPDATE_URL, withCardUpdateLink } from "@/lib/stripe-connect/cardUpdate";
 import { getEmailRecommendation } from "@/lib/emailRecommendations";
 
 import {
@@ -2108,6 +2108,31 @@ export default function AnalyticsPage() {
     const [accountsTab, setAccountsTab] = useState<"open" | "handled" | "all">("open");
     const [emailSubject, setEmailSubject] = useState("");
     const [emailBody, setEmailBody] = useState("");
+    const [emailSender, setEmailSender] = useState<{ senderName?: string; companyName?: string } | null>(null);
+
+    // Who retention emails are signed by, as on the account page.
+    useEffect(() => {
+        if (!user) return;
+        let cancelled = false;
+
+        (async () => {
+            try {
+                const res = await fetch("/api/automation/send-email", {
+                    cache: "no-store",
+                    headers: { Authorization: `Bearer ${await user.getIdToken()}` },
+                });
+                const json = await res.json();
+                if (!cancelled && json?.ok && json.sender) setEmailSender(json.sender);
+            } catch {
+                // The sign-off falls back to the user's name.
+            }
+        })();
+
+        return () => {
+            cancelled = true;
+        };
+    }, [user]);
+
     const [cardLinkNote, setCardLinkNote] = useState<string | null>(null);
     // Bumped whenever the email changes, so a slow link can't land in another one.
     const emailDraftRef = useRef(0);
@@ -2168,8 +2193,8 @@ export default function AnalyticsPage() {
         const recommendation = getEmailRecommendation({
             accountName: row.name,
             reason: reasonText,
-            senderName: user?.displayName || "Team",
-            companyName: summary?.workspaceName || "Your company",
+            senderName: emailSender?.senderName || user?.displayName || "Team",
+            companyName: emailSender?.companyName || summary?.workspaceName || "Your company",
         });
 
         setEmailModalRow(row);
@@ -2184,7 +2209,13 @@ export default function AnalyticsPage() {
 
         const draft = ++emailDraftRef.current;
         setCardLinkNote(null);
-        if (isPayment && summary?.demoMode !== true) void addCardUpdateLink(draft);
+        if (!isPayment) return;
+        if (summary?.demoMode === true) {
+            setEmailBody(withCardUpdateLink(recommendation.message, DEMO_CARD_UPDATE_URL));
+            setCardLinkNote(DEMO_CARD_UPDATE_NOTE);
+            return;
+        }
+        void addCardUpdateLink(draft);
     };
 
     const addCardUpdateLink = async (draft: number) => {

@@ -10,7 +10,7 @@ import { onAuthStateChanged, type User } from "firebase/auth";
 import { getFirebaseAuth } from "@/lib/firebase.client";
 import type { PlanTier } from "@/lib/permissions";
 import { getEmailRecommendation } from "@/lib/emailRecommendations";
-import { withCardUpdateLink } from "@/lib/stripe-connect/cardUpdate";
+import { DEMO_CARD_UPDATE_NOTE, DEMO_CARD_UPDATE_URL, withCardUpdateLink } from "@/lib/stripe-connect/cardUpdate";
 import type { ActionFirstRecommendation, Insight } from "@/lib/ai/types";
 import { Inter } from "next/font/google";
 import { ChevronLeft, ChevronRight, Download} from "lucide-react";
@@ -1183,7 +1183,13 @@ export default function CustomerDetailPage() {
 
         const draft = ++emailDraftRef.current;
         setCardLinkNote(null);
-        if (kind === "billing" && !isDemoAccount(id)) void addCardUpdateLink(draft);
+        if (kind !== "billing") return;
+        if (isDemoAccount(id)) {
+            setEmailBody(withCardUpdateLink(recommendation.message, DEMO_CARD_UPDATE_URL));
+            setCardLinkNote(DEMO_CARD_UPDATE_NOTE);
+            return;
+        }
+        void addCardUpdateLink(draft);
     }
 
     async function addCardUpdateLink(draft: number) {
@@ -1605,7 +1611,7 @@ export default function CustomerDetailPage() {
                                                         >
                                                             Compose
                                                         </button>
-                                                        {action.key === "billing" ? (
+                                                        {action.key === "billing" && !isDemoAccount(id) ? (
                                                             <>
                                                                 {" "}
                                                                 <button
