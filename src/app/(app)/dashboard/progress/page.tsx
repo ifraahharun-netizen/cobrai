@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { onAuthStateChanged, type User } from "firebase/auth";
 import { getFirebaseAuth } from "@/lib/firebase.client";
@@ -484,6 +485,12 @@ export default function ProgressPage() {
         setPage(1);
     }, [outcomeFilter]);
 
+    function showAllSaves() {
+        setOutcomeFilter("success");
+        setSearchQuery("");
+        document.getElementById("breakdown")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
     function goToAccount(id?: string) {
         if (!id) return;
         router.push(`/dashboard/accounts-at-risk/${id}`);
@@ -661,6 +668,16 @@ export default function ProgressPage() {
                                 <h2 id="saves-title" className={styles.cardTitle}>Biggest saves</h2>
                                 <p className={styles.cardText}>Accounts where an action protected the most revenue.</p>
                             </div>
+                            {impact.topSaves.length ? (
+                                <button
+                                    type="button"
+                                    className={styles.viewAll}
+                                    aria-label="View all successful actions"
+                                    onClick={showAllSaves}
+                                >
+                                    View all
+                                </button>
+                            ) : null}
                         </header>
 
                         {impact.topSaves.length ? (
@@ -695,6 +712,15 @@ export default function ProgressPage() {
                                 <h2 id="next-title" className={styles.cardTitle}>Needs attention next</h2>
                                 <p className={styles.cardText}>Highest-risk accounts recommended for action.</p>
                             </div>
+                            {priorityAccounts.length ? (
+                                <Link
+                                    href="/dashboard/accounts-at-risk"
+                                    className={styles.viewAll}
+                                    aria-label="View all accounts"
+                                >
+                                    View all
+                                </Link>
+                            ) : null}
                         </header>
 
                         {priorityAccounts.length ? (
@@ -740,7 +766,7 @@ export default function ProgressPage() {
                     </section>
                 </div>
 
-                <section className={styles.tableSection} aria-labelledby="breakdown-title">
+                <section id="breakdown" className={styles.tableSection} aria-labelledby="breakdown-title">
                     <div className={styles.sectionHead}>
                         <h2 id="breakdown-title" className={styles.sectionTitle}>
                             Progress breakdown
