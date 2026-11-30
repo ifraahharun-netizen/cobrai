@@ -5987,6 +5987,9 @@ export default function AnalyticsPage() {
                                                 {emailBody.length}/2000
                                             </span>
                                         </div>
+                                        {cardLinkNote ? (
+                                            <p className={styles.emailNote} role="status">{cardLinkNote}</p>
+                                        ) : null}
                                     </div>
 
                                     <section className={styles.emailCtaCard}>
@@ -6044,8 +6047,6 @@ export default function AnalyticsPage() {
                                             </div>
                                         ) : null}
                                     </section>
-
-                                    {cardLinkNote ? <p role="status">{cardLinkNote}</p> : null}
 
                                     {sendEmailError ? (
                                         <div className={styles.emailError}>
