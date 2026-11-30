@@ -137,13 +137,13 @@ export default function FeaturesPage() {
 
                             <p className="marketingPriceDescription">
                                 Scale retention with deeper AI insights,
-                                prioritisation, and automation.
+                                prioritisation, and failed payment follow-up.
                             </p>
 
                             <ul className="marketingPriceFeatures">
                                 <li>Everything in Starter</li>
-                                <li>Unlimited AI insights</li>
-                                <li>Unlimited automation</li>
+                                <li>Claude summaries and questions (500 a month)</li>
+                                <li>Card update links for failed payments</li>
                                 <li>Advanced AI forecasts</li>
                                 <li>Retention progress tracking</li>
                             </ul>

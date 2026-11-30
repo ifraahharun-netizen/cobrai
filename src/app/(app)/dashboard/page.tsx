@@ -2191,7 +2191,7 @@ export default function DashboardPage() {
                         <div className={styles.upgradeModal}>
                             <h3>Upgrade to Pro</h3>
                             <p>
-                                Upgrade to Pro for unlimited live insights, deeper customer behaviour signals,
+                                Upgrade to Pro to see every live insight, deeper customer behaviour signals,
                                 and priority retention actions.
                             </p>
 

@@ -1905,7 +1905,7 @@ function SettingsPageContent() {
                                                     <ul className={styles.pricingFeatures}>
                                                         {[
                                                             "Everything in Starter",
-                                                            "Unlimited AI insights",
+                                                            "Claude summaries and questions (500 a month)",
                                                             "Advanced MRR forecasting",
                                                             "Churn prediction and retention signals",
                                                             "Unlimited AI retention emails",
@@ -1913,7 +1913,6 @@ function SettingsPageContent() {
                                                             "Retention execution monitoring",
                                                             "Full visibility into MRR and churn drivers",
                                                             "Critical account prioritisation",
-                                                            "Advanced retention automations",
                                                         ].map((feature) => (
                                                             <li
                                                                 key={feature}

@@ -74,7 +74,7 @@ const PLANS: Record<PaidTier, { name: string; priceMinor: number; tagline: strin
         features: [
             "Everything in Starter",
             "Card update links for failed payments",
-            "Retention automations and workflows",
+            "Retention impact tracking",
             "Revenue forecasting and drivers",
             "Claude summaries and questions (500 a month)",
         ],

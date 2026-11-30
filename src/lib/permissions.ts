@@ -195,9 +195,9 @@ export function getUpgradeMessage(feature: FeatureKey): {
                 "Filter by risk, revenue, behaviour, and more to focus on what matters.",
         },
         automations: {
-            title: "Automate retention actions",
+            title: "Know what to do next",
             description:
-                "Trigger emails and workflows automatically to prevent churn.",
+                "See a suggested next step for each at-risk account.",
         },
         "retry-payment": {
             title: "Recover failed payments",
@@ -210,9 +210,9 @@ export function getUpgradeMessage(feature: FeatureKey): {
                 "Reach customers instantly with important updates and reminders.",
         },
         workflows: {
-            title: "Build retention workflows",
+            title: "Run retention actions",
             description:
-                "Create automated flows to engage, recover, and retain customers.",
+                "Send retention emails and track what happens next.",
         },
         "retention-impact": {
             title: "Measure retention impact",

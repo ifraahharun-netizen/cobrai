@@ -16,7 +16,7 @@ export default function PricingPage() {
 
     const proFeatures = [
         "Everything in Starter",
-        "Unlimited AI insights",
+        "Claude summaries and questions (500 a month)",
         "Advanced MRR forecasting",
         "Churn prediction and retention signals",
         "Unlimited AI retention emails",
@@ -24,7 +24,6 @@ export default function PricingPage() {
         "Retention execution monitoring",
         "Full visibility into MRR and churn drivers",
         "Critical account prioritisation",
-        "Advanced retention automations",
     ];
 
     return (
@@ -328,7 +327,7 @@ export default function PricingPage() {
                                 }}
                             >
                                 For growing SaaS teams that want deeper AI intelligence,
-                                failed payment follow-up, and advanced retention workflows.
+                                failed payment follow-up, and retention tracking.
                             </p>
 
                             <div
