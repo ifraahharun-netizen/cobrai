@@ -228,7 +228,7 @@ function ActivitySlide() {
         [
             "P",
             "Peak Ops",
-            "Retry payment scheduled",
+            "Card update link",
             "Pending",
             "£160",
             "84",
@@ -258,7 +258,7 @@ function ActivitySlide() {
                 <Kpi
                     title="MRR protected"
                     value="£1,250"
-                    meta="Measure the revenue protected through emails, retries, and recovery workflows."
+                    meta="Measure the revenue protected through emails, card updates, and recovery workflows."
                 />
 
                 <Kpi
@@ -448,7 +448,7 @@ function OverviewSlide() {
                         account="Northstar AI"
                         reason="Failed payment + low engagement"
                         actions={[
-                            "Retry payment",
+                            "Update card",
                             "Recovery email",
                         ]}
                         revenue="£349"

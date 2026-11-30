@@ -58,7 +58,7 @@ export const DEMO_ACCOUNT_SIGNALS: Record<string, DemoAccountSignal> = {
         nextAction: "Send a value recap and suggest a success call.",
         tags: ["usage"],
         savedThisMonthMinor: 8400,
-        savedBy: "Failed payment retried after card update",
+        savedBy: "Payment recovered after card update",
     },
     "demo-brightdesk": {
         reasonLabel: "Reduced product activity",

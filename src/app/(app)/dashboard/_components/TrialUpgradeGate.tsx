@@ -127,7 +127,7 @@ export default function TrialUpgradeGate({ user, status, mode = "locked", onClos
 
     // Average monthly value of an at-risk account, used for "pays for itself" maths.
     const avgAccountMinor = stake.atRiskAccounts > 0 ? stake.atRiskMinor / stake.atRiskAccounts : 0;
-    /** Plain-English payback for a plan, from this customer's own numbers. Pro also counts failed payments it retries. */
+    /** Plain-English payback for a plan, from this customer's own numbers. Pro also counts failed payments it helps recover. */
     function paybackLine(tier: PaidTier): string | null {
         const price = PLANS[tier].priceMinor;
         const failed = tier === "pro" ? stake.failedPaymentsMinor : 0;
@@ -165,7 +165,7 @@ export default function TrialUpgradeGate({ user, status, mode = "locked", onClos
                 ? `${money(recoverableMinor, currency)} a month is at stake, about ${multiple >= 10 ? Math.round(multiple) : multiple.toFixed(1)}× what ${plan.name} costs`
                 : `${money(recoverableMinor, currency)} a month is at stake`;
         return stake.failedPayments > 0 && recommended === "pro"
-            ? `Pro is recommended: it retries your ${plural(stake.failedPayments, "failed payment")} automatically, and ${atStake}.`
+            ? `Pro is recommended: it helps you recover your ${plural(stake.failedPayments, "failed payment")}, and ${atStake}.`
             : `${plan.name} is recommended: ${atStake}.`;
     }, [hasData, recoverableMinor, recommended, stake.failedPayments, currency]);
 
@@ -331,7 +331,7 @@ export default function TrialUpgradeGate({ user, status, mode = "locked", onClos
                                 <strong className={styles.stakeValue}>{money(stake.failedPaymentsMinor, currency)}</strong>
                                 <span className={styles.stakeSub}>{plural(stake.failedPayments, "unpaid invoice")}</span>
                                 {stake.failedPayments > 0 ? (
-                                    <span className={styles.stakeNote}>Pro retries these for you</span>
+                                    <span className={styles.stakeNote}>Pro helps you recover these</span>
                                 ) : null}
                             </div>
                             <div className={styles.stakeCell}>

@@ -2,6 +2,12 @@ import { NextResponse } from "next/server";
 
 import { prisma } from "@/lib/prisma";
 import { getStripeClient } from "@/lib/stripe";
+import {
+    CARD_UPDATE_COOLDOWN_MS,
+    createCardUpdateSession,
+    describeCardUpdateError,
+    stripeWriteProblem,
+} from "@/lib/stripe-connect/cardUpdate";
 
 import {
     AuthError,
@@ -77,6 +83,11 @@ async function createTimelineEvent(args: {
     });
 }
 
+/**
+ * Creates a Stripe page where a customer's card can be updated. It does not
+ * charge the card or retry an invoice. The route and the "retry_payment" action
+ * type keep their old names because stored rows use them.
+ */
 export async function POST(req: Request) {
     try {
         const { workspaceId } =
@@ -91,6 +102,8 @@ export async function POST(req: Request) {
                     id: true,
                     tier: true,
                     trialEndsAt: true,
+                    stripeAccountId: true,
+                    stripeScope: true,
                 },
             });
 
@@ -111,7 +124,7 @@ export async function POST(req: Request) {
 
         if (!canUseRetryPayment) {
             return jsonError(
-                "Retry payment is available on Pro or during trial.",
+                "Card update links are available on Pro or during trial.",
                 403,
                 "PRO_FEATURE_REQUIRED"
             );
@@ -157,6 +170,11 @@ export async function POST(req: Request) {
             | null =
             customerId || null;
 
+        let accountRiskId:
+            | string
+            | null =
+            null;
+
         let companyName:
             | string
             | null =
@@ -182,27 +200,28 @@ export async function POST(req: Request) {
                     }
                 );
 
-            if (!risk) {
-                return jsonError(
-                    "Account not found",
-                    404
-                );
+            if (risk) {
+                accountRiskId = risk.id;
+
+                linkedCustomerId =
+                    risk.customerId ||
+                    risk.customer?.id ||
+                    linkedCustomerId;
+
+                companyName =
+                    risk.customer?.name ||
+                    risk.companyName ||
+                    null;
+            } else {
+                // Some lists use the customer id as the account id.
+                linkedCustomerId =
+                    linkedCustomerId || accountId;
             }
-
-            linkedCustomerId =
-                risk.customerId ||
-                risk.customer?.id ||
-                linkedCustomerId;
-
-            companyName =
-                risk.customer?.name ||
-                risk.companyName ||
-                null;
         }
 
         if (!linkedCustomerId) {
             return jsonError(
-                "No linked customer found for retry payment",
+                "No linked customer found",
                 400
             );
         }
@@ -243,17 +262,18 @@ export async function POST(req: Request) {
             );
         }
 
-        if (
-            !customer.stripeCustomerId
-        ) {
+        const writeProblem =
+            stripeWriteProblem(workspace);
+
+        if (writeProblem || !workspace.stripeAccountId) {
             return jsonError(
-                "This customer is not linked to Stripe.",
-                400,
-                "MISSING_STRIPE_CUSTOMER"
+                writeProblem?.message ?? "Stripe isn't connected.",
+                writeProblem?.status ?? 409,
+                writeProblem?.code ?? "STRIPE_NOT_CONNECTED"
             );
         }
 
-        const recentRetry =
+        const recentLink =
             await prisma.actionExecution.findFirst({
                 where: {
                     workspaceId,
@@ -264,10 +284,14 @@ export async function POST(req: Request) {
                     actionType:
                         "retry_payment",
 
+                    // The webhook logs failed payments as "retry_payment" on
+                    // the "manual" channel; those aren't links we created.
+                    channel: "stripe",
+
                     createdAt: {
                         gte: new Date(
                             Date.now() -
-                            1000 * 60 * 15
+                            CARD_UPDATE_COOLDOWN_MS
                         ),
                     },
                 },
@@ -278,11 +302,11 @@ export async function POST(req: Request) {
                 },
             });
 
-        if (recentRetry) {
+        if (recentLink) {
             return jsonError(
-                "Retry payment flow was already started recently.",
+                "A card update link was already created for this customer in the last 15 minutes.",
                 429,
-                "RETRY_ALREADY_STARTED"
+                "CARD_UPDATE_RECENTLY_CREATED"
             );
         }
 
@@ -292,29 +316,35 @@ export async function POST(req: Request) {
         const appUrl =
             getAppUrl();
 
-        const portalSession =
-            await stripe.billingPortal.sessions.create(
-                {
-                    customer:
+        let portalSession;
+
+        try {
+            portalSession =
+                await createCardUpdateSession(stripe, {
+                    stripeAccount:
+                        workspace.stripeAccountId,
+                    stripeCustomerId:
                         customer.stripeCustomerId,
+                    returnUrl: `${appUrl}/dashboard/accounts-at-risk`,
+                });
+        } catch (stripeError) {
+            const problem =
+                describeCardUpdateError(stripeError);
 
-                    return_url: `${appUrl}/dashboard/accounts-at-risk`,
+            if (!problem) throw stripeError;
 
-                    flow_data: {
-                        type:
-                            "payment_method_update",
-
-                        after_completion:
-                        {
-                            type: "redirect",
-
-                            redirect: {
-                                return_url: `${appUrl}/dashboard/accounts-at-risk`,
-                            },
-                        },
-                    },
-                }
+            console.error(
+                "CARD UPDATE LINK ERROR:",
+                problem.code,
+                stripeError
             );
+
+            return jsonError(
+                problem.message,
+                problem.status,
+                problem.code
+            );
+        }
 
         const actionExecution =
             await prisma.actionExecution.create(
@@ -325,9 +355,7 @@ export async function POST(req: Request) {
                         customerId:
                             customer.id,
 
-                        accountRiskId:
-                            accountId ||
-                            null,
+                        accountRiskId,
 
                         actionType:
                             "retry_payment",
@@ -337,14 +365,14 @@ export async function POST(req: Request) {
 
                         title:
                             companyName
-                                ? `${companyName} payment retry`
-                                : `${customer.name || "Customer"} payment retry`,
+                                ? `${companyName} card update link`
+                                : `${customer.name || "Customer"} card update link`,
 
                         subject:
-                            "Retry payment",
+                            "Card update link",
 
                         body:
-                            "Stripe payment update link created.",
+                            "Stripe card update link created. No card was charged.",
 
                         status:
                             "pending",
@@ -381,7 +409,7 @@ export async function POST(req: Request) {
                 mrrBefore: customer.mrr ?? null,
                 retainedRevenueMinor: null,
                 paymentRecovered: false,
-                outcomeLabel: "payment_retry_started",
+                outcomeLabel: "card_update_link_created",
                 metadata: {
                     stripeCustomerId: customer.stripeCustomerId,
                     portalSessionId: portalSession.id,
@@ -399,10 +427,10 @@ export async function POST(req: Request) {
                 "billing_recovery_started",
 
             title:
-                "Retry payment started",
+                "Card update link created",
 
             description:
-                "Stripe billing recovery flow was initiated by Cobrai.",
+                "Cobrai created a Stripe page to update this customer's card. No card was charged.",
 
             severity:
                 "warning",
@@ -448,7 +476,7 @@ export async function POST(req: Request) {
             ok: true,
 
             message:
-                "Stripe retry payment link created.",
+                "Stripe card update link created.",
 
             url: portalSession.url,
         });
@@ -461,7 +489,7 @@ export async function POST(req: Request) {
         }
 
         console.error(
-            "RETRY PAYMENT ERROR:",
+            "CARD UPDATE LINK ERROR:",
             e
         );
 
@@ -469,7 +497,7 @@ export async function POST(req: Request) {
             {
                 ok: false,
                 error:
-                    "Failed to process retry payment action",
+                    "Failed to create the card update link",
             },
             {
                 status: 500,

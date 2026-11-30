@@ -77,7 +77,7 @@ const progressBreakdown: DemoRetentionActivityRow[] = [
         aiReason:
             "OpenAI reasoning detected two failed renewal attempts within 48 hours while product usage remained stable. Cobrai classified the risk as billing friction rather than product dissatisfaction.",
         aiRecommendation:
-            "Retry payment, send a billing recovery email, and notify the account owner if the invoice remains unpaid.",
+            "Update the card, send a billing recovery email, and notify the account owner if the invoice remains unpaid.",
         aiSignals: [
             { label: "2 failed renewals", severity: "high" },
             { label: "Usage stable", severity: "low" },
@@ -119,11 +119,11 @@ const progressBreakdown: DemoRetentionActivityRow[] = [
         customerId: "demo-account-peak-ops",
         account: "Peak Ops",
         email: "billing@peakops.io",
-        action: "Scheduled retry payment recovery",
+        action: "Created card update link",
         aiReason:
             "OpenAI reasoning detected a failed card charge on renewal day and an expired payment method warning that was not resolved by the customer.",
         aiRecommendation:
-            "Schedule automatic retry payment recovery and send a short billing update to the finance contact.",
+            "Open the card update page and send a short billing update to the finance contact.",
         aiSignals: [
             { label: "Card failed", severity: "high" },
             { label: "Renewal due", severity: "high" },
@@ -144,11 +144,11 @@ const progressBreakdown: DemoRetentionActivityRow[] = [
         email: "billing@peakops.io",
         action: "Recovered failed renewal payment",
         aiReason:
-            "OpenAI reasoning confirmed the second retry succeeded after the billing contact opened the recovery email and updated the payment method.",
+            "OpenAI reasoning confirmed the invoice was paid after the billing contact opened the recovery email and updated the payment method.",
         aiRecommendation:
             "Mark the account as recovered and continue monitoring renewal behaviour for the next billing cycle.",
         aiSignals: [
-            { label: "Retry succeeded", severity: "low" },
+            { label: "Invoice paid", severity: "low" },
             { label: "Email opened", severity: "low" },
             { label: "Billing updated", severity: "low" },
         ],

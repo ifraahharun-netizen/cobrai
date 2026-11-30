@@ -669,8 +669,8 @@ export default function CustomerDetailPage() {
 
     const [loading, setLoading] = useState(true);
     const [err, setErr] = useState<string | null>(null);
-    const [retryingPayment, setRetryingPayment] = useState(false);
-    const [retryPaymentErr, setRetryPaymentErr] = useState<string | null>(null);
+    const [openingCardUpdate, setOpeningCardUpdate] = useState(false);
+    const [cardUpdateErr, setCardUpdateErr] = useState<string | null>(null);
     const [tier, setTier] = useState<PlanTier>("starter");
     const [emailUsageLimit, setEmailUsageLimit] = useState<number | null>(null);
     const [emailUsageRemaining, setEmailUsageRemaining] = useState<number | null>(null);
@@ -1115,11 +1115,11 @@ export default function CustomerDetailPage() {
         setNoteText("");
     }
 
-    async function handleRetryPayment() {
+    async function handleCardUpdate() {
         if (!account) return;
 
-        setRetryingPayment(true);
-        setRetryPaymentErr(null);
+        setOpeningCardUpdate(true);
+        setCardUpdateErr(null);
 
         try {
             const res = await authedPost("/api/automation/retry-payment", {
@@ -1135,7 +1135,7 @@ export default function CustomerDetailPage() {
                     return;
                 }
 
-                throw new Error(json?.error || "Failed to create retry payment link");
+                throw new Error(json?.error || "Couldn’t create the card update link.");
             }
 
             if (json?.url) {
@@ -1143,11 +1143,13 @@ export default function CustomerDetailPage() {
                 return;
             }
 
-            throw new Error("No Stripe payment link returned.");
+            throw new Error("Stripe didn’t return a card update link.");
         } catch (e: any) {
-            setRetryPaymentErr(e?.message || "Couldn’t start payment retry.");
+            setCardUpdateErr(e?.message || "Couldn’t create the card update link.");
+            // The error shows on the overview tab; the button is on every tab.
+            setDetailTab("overview");
         } finally {
-            setRetryingPayment(false);
+            setOpeningCardUpdate(false);
         }
     }
 
@@ -1343,12 +1345,12 @@ export default function CustomerDetailPage() {
     ).slice(0, 4);
 
     function actionLabel(action: RecommendedAction) {
-        if (action.key === "billing") return retryingPayment ? "Opening Stripe…" : "Retry payment";
+        if (action.key === "billing") return openingCardUpdate ? "Opening Stripe…" : "Update card in Stripe";
         return action.automationLabel || action.label;
     }
 
     function runAction(action: RecommendedAction) {
-        if (action.key === "billing") void handleRetryPayment();
+        if (action.key === "billing") void handleCardUpdate();
         else openEmailModal(action.key);
     }
 
@@ -1470,7 +1472,7 @@ export default function CustomerDetailPage() {
                                 type="button"
                                 className={ui.btnPrimary}
                                 onClick={() => runAction(primaryAction)}
-                                disabled={primaryAction.key === "billing" && retryingPayment}
+                                disabled={primaryAction.key === "billing" && openingCardUpdate}
                             >
                                 {actionLabel(primaryAction)}
                             </button>
@@ -1577,9 +1579,9 @@ export default function CustomerDetailPage() {
                                                             type="button"
                                                             className={ui.btnGhostSm}
                                                             onClick={() => runAction(action)}
-                                                            disabled={action.key === "billing" && retryingPayment}
+                                                            disabled={action.key === "billing" && openingCardUpdate}
                                                         >
-                                                            {action.key === "billing" ? "Retry" : "Compose"}
+                                                            {action.key === "billing" ? "Update card" : "Compose"}
                                                         </button>
                                                     </td>
                                                 </tr>
@@ -1588,7 +1590,7 @@ export default function CustomerDetailPage() {
                                     </table>
                                 </div>
 
-                                {retryPaymentErr ? <p className={ui.noteError}>{retryPaymentErr}</p> : null}
+                                {cardUpdateErr ? <p className={ui.noteError}>{cardUpdateErr}</p> : null}
 
                                 {!emailSender?.verified ? (
                                     <p className={ui.notice}>

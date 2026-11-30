@@ -61,7 +61,7 @@ function buildRiskAccountAction(customer: CustomerFact) {
         flags.includes("invoice") ||
         flags.includes("failed")
     ) {
-        return "Retry failed payment and send billing recovery email";
+        return "Update the card and send a billing recovery email";
     }
 
     if (
@@ -979,7 +979,7 @@ Return JSON with this exact top-level shape:
 }
   For businessNarrative.riskAccounts:
 - recommendedAction must be specific to the actual signal.
-- If billing/payment/invoice failed: use retry failed payment or billing recovery wording.
+- If billing/payment/invoice failed: use card update or billing recovery wording. Never say a payment will be retried or charged: Cobrai can't do that.
 - If usage dropped, inactive, or low engagement: use usage recovery or reactivation wording.
 - If renewal risk: use renewal check-in wording.
 - If downgrade signal: use downgrade prevention wording.
@@ -1213,7 +1213,7 @@ Return STRICT JSON.
 
                             const recommendedAction =
                                 c.recentBillingFailure
-                                    ? "Retry billing and send recovery email"
+                                    ? "Update the card and send a billing recovery email"
                                     : "Trigger re-engagement outreach";
 
                             return {

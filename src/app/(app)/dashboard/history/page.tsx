@@ -98,7 +98,7 @@ function getEventActions(type: string) {
     const t = (type || "").toLowerCase();
 
     if (t.includes("failed")) {
-        return ["Retry payment", "Send recovery email"];
+        return ["Update card", "Send recovery email"];
     }
 
     if (t.includes("trial")) {

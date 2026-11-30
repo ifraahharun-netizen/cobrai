@@ -440,7 +440,7 @@ export default function ProgressPage() {
             const won = ofKind.filter((row) => row.outcome === "success");
             return {
                 kind,
-                label: kind === "email" ? "Retention emails" : "Payment retries",
+                label: kind === "email" ? "Retention emails" : "Payment recovery",
                 total: ofKind.length,
                 successRate: done.length ? Math.round((won.length / done.length) * 100) : 0,
                 savedMinor: won.reduce((sum, row) => sum + Number(row.mrrSavedMinor || 0), 0),
