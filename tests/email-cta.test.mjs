@@ -1,10 +1,10 @@
-// The call-to-action on retention emails. Run: npm run test:metrics
+// The buttons and footer on retention emails. Run: npm run test:metrics
 // Runs the real send-email route with fakes, so no email is sent.
 import { test, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 
-import { emailWithCta, parseEmailCta } from "../src/lib/emailCta.ts";
+import { buildEmail, parseEmailButton, parseEmailExtras } from "../src/lib/emailCta.ts";
 
 const FAKES = {
     resend: `export class Resend { emails = { send: async (m) => { globalThis.__sent.push(m); return { data: { id: "em_1" } }; } }; }`,
@@ -63,70 +63,81 @@ async function send(extra = {}) {
     return { status: res.status, json: await res.json() };
 }
 
-test("email CTA: the button reaches the customer, in text and HTML, and is saved", async () => {
-    const { status } = await send({ cta: { text: "Book a call", url: "https://cal.test/x?a=1&b=2" } });
-    assert.equal(status, 200);
+const INK = "#1f1e1d";
+
+test("email extras: buttons and footer reach the customer, in text and HTML, and are saved", async () => {
+    const extras = {
+        buttons: [{ text: "Update card", url: "https://pay.test/x?a=1&b=2" }, { text: "Book a call", url: "https://cal.test/" }],
+        color: "#2563eb",
+        footer: "Us Ltd\nYou're a customer.",
+    };
+    assert.equal((await send({ extras })).status, 200);
     const [mail] = globalThis.__sent;
-    assert.ok(mail.text.startsWith("Hi,\nText"));
-    assert.ok(mail.text.endsWith("Book a call: https://cal.test/x?a=1&b=2"));
-    assert.match(mail.html, /href="https:\/\/cal\.test\/x\?a=1&amp;b=2"[^>]*>Book a call<\/a>/);
+    assert.equal(mail.text, "Hi,\nText\n\nUpdate card: https://pay.test/x?a=1&b=2\nBook a call: https://cal.test/\n\n--\nUs Ltd\nYou're a customer.");
+    assert.match(mail.html, /href="https:\/\/pay\.test\/x\?a=1&amp;b=2"[^>]*background:#2563eb[^>]*>Update card<\/a>/);
+    assert.match(mail.html, /href="https:\/\/cal\.test\/"[^>]*>Book a call<\/a>/);
+    assert.match(mail.html, /Us Ltd<br>You&#39;re a customer\./);
     assert.equal(saved[0].body, mail.text);
-    assert.deepEqual(saved[0].metadata.cta, { text: "Book a call", url: "https://cal.test/x?a=1&b=2" });
+    assert.deepEqual(saved[0].metadata.extras, extras);
 });
 
-test("email CTA: without one the email is plain text, exactly as before", async () => {
-    for (const extra of [{}, { cta: null }]) {
-        duplicate = null;
-        await send(extra);
-    }
+test("email extras: without any, the email is plain text, exactly as before", async () => {
+    for (const extra of [{}, { extras: null }, { extras: { buttons: [], footer: "  " } }]) await send(extra);
+    assert.equal(globalThis.__sent.length, 3);
     for (const mail of globalThis.__sent) {
         assert.equal(mail.text, "Hi,\nText");
         assert.ok(!("html" in mail));
     }
-    assert.equal(globalThis.__sent.length, 2);
 });
 
-test("email CTA: an unsafe link or a bad button sends nothing", async () => {
+test("email extras: a footer alone works", () => {
+    const { text, html } = buildEmail("Hi", { buttons: [], color: INK, footer: "Us Ltd" });
+    assert.equal(text, "Hi\n\n--\nUs Ltd");
+    assert.ok(html.includes("Us Ltd") && !html.includes("<a "));
+});
+
+test("email extras: an unsafe link, bad button or long footer sends nothing", async () => {
+    const button = (url, text = "x") => ({ buttons: [{ text, url }] });
     const bad = [
-        { text: "x", url: "javascript:alert(1)" },
-        { text: "x", url: "data:text/html,x" },
-        { text: "x", url: "//evil.test" },
-        { text: "x", url: "not a link" },
-        { text: "x", url: "https://bank.test@evil.test" },
-        { text: "x", url: "https://a.test/" + "a".repeat(2000) },
-        { text: "x", url: "" },
-        { text: "x" },
-        { text: "", url: "https://a.test" },
-        { text: "a".repeat(61), url: "https://a.test" },
-        "https://a.test",
+        button("javascript:alert(1)"), button("data:text/html,x"), button("//evil.test"), button("not a link"),
+        button("https://bank.test@evil.test"), button("https://a.test/" + "a".repeat(2000)), button(""), button(undefined),
+        button("https://a.test", ""), button("https://a.test", "a".repeat(61)),
+        { buttons: "https://a.test" }, { buttons: [null] },
+        { buttons: Array(3).fill({ text: "x", url: "https://a.test" }) },
+        { footer: "x".repeat(401) },
     ];
-    for (const cta of bad) {
-        const { status, json } = await send({ cta });
-        assert.equal(status, 400, JSON.stringify(cta));
-        assert.equal(json.code, "INVALID_CTA");
+    for (const extras of bad) {
+        const { status, json } = await send({ extras });
+        assert.equal(status, 400, JSON.stringify(extras).slice(0, 80));
+        assert.equal(json.code, "INVALID_EXTRAS");
     }
     assert.deepEqual(globalThis.__sent, []);
     assert.deepEqual(saved, []);
 });
 
-test("email CTA: recipient and duplicate checks still apply", async () => {
-    const cta = { text: "x", url: "https://a.test" };
-    assert.equal((await send({ cta, to: "other@acme.test" })).json.code, "RECIPIENT_MISMATCH");
+test("email extras: only listed colours are used", () => {
+    assert.equal(parseEmailExtras({ color: `red;background:url(https://evil.test)` }).value.color, INK);
+    assert.equal(parseEmailExtras({ color: "#15803d" }).value.color, "#15803d");
+});
+
+test("email extras: recipient and duplicate checks still apply", async () => {
+    const extras = { buttons: [{ text: "x", url: "https://a.test" }] };
+    assert.equal((await send({ extras, to: "other@acme.test" })).json.code, "RECIPIENT_MISMATCH");
     duplicate = { id: "old" };
-    assert.equal((await send({ cta })).json.code, "DUPLICATE_EMAIL_BLOCKED");
+    assert.equal((await send({ extras })).json.code, "DUPLICATE_EMAIL_BLOCKED");
     assert.deepEqual(globalThis.__sent, []);
 });
 
-test("email CTA: HTML in the message, button or link is escaped", () => {
-    const { cta } = parseEmailCta({ text: `<b>"Go"</b>`, url: `https://a.test/?q="><script>x</script>` });
-    const { html } = emailWithCta(`<img src=x onerror=alert(1)>\n"quoted" & more`, cta);
-    assert.ok(!/<(script|img|b)\b/i.test(html));
+test("email extras: HTML in the message, button, link or footer is escaped", () => {
+    const { value } = parseEmailButton({ text: `<b>"Go"</b>`, url: `https://a.test/?q="><script>x</script>` });
+    const { html } = buildEmail(`<img src=x onerror=alert(1)>\n"quoted" & more`, { buttons: [value], color: INK, footer: "<script>x</script>" });
+    assert.ok(!/<(script|img|b)\b(?!r)/i.test(html));
     assert.match(html, /&lt;img src=x/);
     assert.match(html, /<br>&quot;quoted&quot; &amp; more/);
 });
 
-test("email CTA: line breaks can't add lines, and message links stay clickable", () => {
-    assert.equal(parseEmailCta({ text: "Book\r\n a call", url: "https://a.test" }).cta.text, "Book a call");
-    const { html } = emailWithCta("See https://a.test/x?a=1&b=2.\nBye", { text: "Go", url: "https://b.test/" });
-    assert.ok(html.includes(`<a href="https://a.test/x?a=1&amp;b=2">https://a.test/x?a=1&amp;b=2</a>.<br>Bye`));
+test("email extras: line breaks can't add lines, and message links stay clickable", () => {
+    assert.equal(parseEmailButton({ text: "Book\r\n a call", url: "https://a.test" }).value.text, "Book a call");
+    const { html } = buildEmail("See https://a.test/x?a=1&b=2.\nBye", { buttons: [], color: INK, footer: "x" });
+    assert.ok(html.includes(`<a href="https://a.test/x?a=1&amp;b=2" style="color:${INK}">https://a.test/x?a=1&amp;b=2</a>.<br>Bye`));
 });

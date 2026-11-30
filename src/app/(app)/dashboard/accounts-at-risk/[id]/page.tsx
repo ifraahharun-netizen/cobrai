@@ -11,6 +11,8 @@ import type { PlanTier } from "@/lib/permissions";
 import { getEmailRecommendation } from "@/lib/emailRecommendations";
 import { requestEmailDraft, type ClaudeDraft } from "@/lib/emailDraftClient";
 import RetentionEmailModal from "../../_components/RetentionEmailModal";
+import { extrasToSend, useEmailExtras } from "../../_components/useEmailExtras";
+import { parseEmailExtras } from "@/lib/emailCta";
 import { DEMO_CARD_UPDATE_NOTE, DEMO_CARD_UPDATE_URL, withCardUpdateLink } from "@/lib/stripe-connect/cardUpdate";
 import type { ActionFirstRecommendation, Insight } from "@/lib/ai/types";
 import { Inter } from "next/font/google";
@@ -666,7 +668,9 @@ export default function CustomerDetailPage() {
     const [emailModal, setEmailModal] = useState<EmailModalState>({ open: false, kind: null });
     const [emailSubject, setEmailSubject] = useState("");
     const [emailBody, setEmailBody] = useState("");
-    const [emailCta, setEmailCta] = useState({ enabled: false, text: "", link: "" });
+    const { extras: emailExtras, change: changeEmailExtras, reset: resetEmailExtras } = useEmailExtras(user?.uid ?? null);
+    const emailCompanyName = emailSender?.companyName || "Your company";
+    const [cardLink, setCardLink] = useState<string | null>(null);
     // The card update link in the open email, so Claude can rewrite around it.
     const cardLinkRef = useRef<string | null>(null);
     const [sendingEmail, setSendingEmail] = useState(false);
@@ -1159,21 +1163,23 @@ export default function CustomerDetailPage() {
                 ? `${accountAiAction.actionTitle} ${accountAiAction.reason}`
                 : reasonText,
             senderName: emailSender?.senderName || user?.displayName || "Team",
-            companyName: emailSender?.companyName || "Your company",
+            companyName: emailCompanyName,
         });
 
         setEmailSubject(recommendation.subject);
         setEmailBody(recommendation.message);
-        setEmailCta({ enabled: false, text: "", link: "" });
+        resetEmailExtras();
         setSendErr(null);
         setEmailModal({ open: true, kind });
 
         const draft = ++emailDraftRef.current;
         setCardLinkNote(null);
         cardLinkRef.current = null;
+        setCardLink(null);
         if (kind !== "billing") return;
         if (isDemoAccount(id)) {
             cardLinkRef.current = DEMO_CARD_UPDATE_URL;
+            setCardLink(DEMO_CARD_UPDATE_URL);
             setEmailBody(withCardUpdateLink(recommendation.message, DEMO_CARD_UPDATE_URL));
             setCardLinkNote(DEMO_CARD_UPDATE_NOTE);
             return;
@@ -1191,6 +1197,7 @@ export default function CustomerDetailPage() {
             if (!res.ok || !json?.url) throw new Error(json?.error || "Couldn’t get the card update link.");
             if (draft === emailDraftRef.current) {
                 cardLinkRef.current = json.url;
+                setCardLink(json.url);
                 setEmailBody((body) => withCardUpdateLink(body, json.url));
             }
         } catch (e) {
@@ -1218,10 +1225,11 @@ export default function CustomerDetailPage() {
                 suggestedAction: accountAiAction?.actionTitle || account.nextAction || "",
             },
             senderName: emailSender?.senderName || user.displayName || "Team",
-            companyName: emailSender?.companyName || "Your company",
+            companyName: emailCompanyName,
             subject: emailSubject,
             message: emailBody,
             cardLink: () => cardLinkRef.current,
+            cardOnButton: emailExtras.buttons.some((button) => button.url === cardLink),
             instruction,
             earlier,
         });
@@ -1245,6 +1253,12 @@ export default function CustomerDetailPage() {
             return;
         }
 
+        const extras = parseEmailExtras(extrasToSend(emailExtras, emailCompanyName));
+        if (extras.error !== undefined) {
+            setSendErr(extras.error);
+            return;
+        }
+
         setSendingEmail(true);
         setSendErr(null);
 
@@ -1256,7 +1270,7 @@ export default function CustomerDetailPage() {
                     to: account.email,
                     subject: emailSubject,
                     body: emailBody,
-                    cta: emailCta.enabled ? { text: emailCta.text.trim(), url: emailCta.link.trim() } : null,
+                    extras: extras.value,
                     accountId: account.id,
                 }),
             });
@@ -1834,9 +1848,6 @@ export default function CustomerDetailPage() {
                     draft={{
                         subject: emailSubject,
                         message: emailBody,
-                        ctaEnabled: emailCta.enabled,
-                        ctaText: emailCta.text,
-                        ctaLink: emailCta.link,
                     }}
                     note={cardLinkNote}
                     error={sendErr}
@@ -1844,12 +1855,11 @@ export default function CustomerDetailPage() {
                     onChange={(change) => {
                         if (change.subject !== undefined) setEmailSubject(change.subject);
                         if (change.message !== undefined) setEmailBody(change.message);
-                        setEmailCta((cta) => ({
-                            enabled: change.ctaEnabled ?? cta.enabled,
-                            text: change.ctaText ?? cta.text,
-                            link: change.ctaLink ?? cta.link,
-                        }));
                     }}
+                    companyName={emailCompanyName}
+                    extras={emailExtras}
+                    cardLink={cardLink}
+                    onExtras={changeEmailExtras}
                     onWrite={writeWithClaude}
                     onClose={() => {
                         if (!sendingEmail) closeEmailModal();

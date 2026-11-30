@@ -13,6 +13,8 @@ export async function requestEmailDraft(args: {
     message: string;
     /** Read before and after: the link can arrive while Claude is writing. */
     cardLink: () => string | null;
+    /** True when the link is on a button, so it doesn't go back in the message. */
+    cardOnButton: boolean;
     instruction: string;
     earlier: string[];
 }): Promise<ClaudeDraft> {
@@ -48,7 +50,7 @@ export async function requestEmailDraft(args: {
     const linkNow = args.cardLink();
     return {
         subject: json.subject,
-        message: linkNow ? withCardUpdateLink(json.message, linkNow) : json.message,
+        message: linkNow && !args.cardOnButton ? withCardUpdateLink(json.message, linkNow) : json.message,
         note: json.note ?? "",
     };
 }

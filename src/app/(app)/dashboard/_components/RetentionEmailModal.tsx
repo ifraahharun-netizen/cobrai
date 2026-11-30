@@ -3,9 +3,20 @@
 import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { createPortal } from "react-dom";
-import { ArrowUp, Link2, Plus, Undo2, X } from "lucide-react";
+import { ArrowUp, CreditCard, Link2, Plus, Trash2, Undo2, X } from "lucide-react";
 import type { ClaudeDraft } from "@/lib/emailDraftClient";
 import ClaudeMark from "../analytics/ClaudeMark";
+import {
+    BUTTON_COLORS,
+    MAX_BUTTONS,
+    MAX_BUTTON_TEXT,
+    MAX_FOOTER,
+    defaultFooter,
+    emailHtml,
+    parseEmailButton,
+} from "@/lib/emailCta";
+import { withCardUpdateLink, withoutCardUpdateLink } from "@/lib/stripe-connect/cardUpdate";
+import { extrasToSend, type EmailExtrasState } from "./useEmailExtras";
 import styles from "./retentionEmail.module.css";
 
 const MAX_MESSAGE = 2000;
@@ -13,9 +24,6 @@ const MAX_MESSAGE = 2000;
 export type RetentionEmailDraft = {
     subject: string;
     message: string;
-    ctaEnabled: boolean;
-    ctaText: string;
-    ctaLink: string;
 };
 
 type Turn = { role: "user" | "claude" | "error"; text: string };
@@ -26,6 +34,7 @@ const STARTERS = [
     { label: "Keep it short", instruction: "Write this email in under 50 words." },
     { label: "Offer a quick call", instruction: "Write this email and offer a 15-minute call." },
 ];
+const PRESETS = ["Book a call", "View your account", "Contact us"];
 const CHANGES = ["Make it shorter", "Make it warmer", "Make it more direct", "Try another version"];
 
 /** Compose window for one retention email, with Claude. Render it only while it's open. */
@@ -36,12 +45,16 @@ export default function RetentionEmailModal({
     value,
     reason,
     from,
+    companyName,
     senderReady,
     draft,
+    extras,
+    cardLink,
     note,
     error,
     sending,
     onChange,
+    onExtras,
     onWrite,
     onClose,
     onSend,
@@ -53,13 +66,18 @@ export default function RetentionEmailModal({
     /** Why this account is in the queue. Shown to the user, never to the customer. */
     reason: string;
     from: string;
+    companyName: string;
     /** False once we know the sending domain isn't verified. */
     senderReady: boolean;
     draft: RetentionEmailDraft;
+    extras: EmailExtrasState;
+    /** The card update link, once known, on payment emails. */
+    cardLink: string | null;
     note: string | null;
     error: string | null;
     sending: boolean;
     onChange: (change: Partial<RetentionEmailDraft>) => void;
+    onExtras: (extras: EmailExtrasState) => void;
     /** Asks Claude for a new version. `earlier` are the requests already applied. */
     onWrite: (instruction: string, earlier: string[]) => Promise<ClaudeDraft>;
     onClose: () => void;
@@ -69,12 +87,15 @@ export default function RetentionEmailModal({
     const panelRef = useRef<HTMLDivElement>(null);
     const threadRef = useRef<HTMLDivElement>(null);
     const subjectRef = useRef<HTMLTextAreaElement>(null);
+    const messageRef = useRef<HTMLTextAreaElement>(null);
     const closeRef = useRef(onClose);
     const aliveRef = useRef(true);
 
     const [turns, setTurns] = useState<Turn[]>([]);
     const [prompt, setPrompt] = useState("");
     const [writing, setWriting] = useState(false);
+    const [preview, setPreview] = useState(false);
+    const nextId = useRef(1);
     const [previous, setPrevious] = useState<Array<{ subject: string; message: string }>>([]);
 
     const hasWritten = turns.some((turn) => turn.role === "claude");
@@ -127,18 +148,19 @@ export default function RetentionEmailModal({
         if (thread) thread.scrollTop = thread.scrollHeight;
     }, [turns, writing]);
 
-    // Long subjects wrap instead of being cut off.
+    // Both grow with their text: subjects wrap, and only the page scrolls.
     useEffect(() => {
-        const el = subjectRef.current;
-        if (!el) return;
         const fit = () => {
-            el.style.height = "auto";
-            el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`;
+            for (const el of [subjectRef.current, messageRef.current]) {
+                if (!el) continue;
+                el.style.height = "auto";
+                el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`;
+            }
         };
         fit();
         window.addEventListener("resize", fit);
         return () => window.removeEventListener("resize", fit);
-    }, [draft.subject]);
+    }, [draft.subject, draft.message, preview]);
 
     async function write(instruction: string) {
         const text = instruction.trim();
@@ -169,11 +191,54 @@ export default function RetentionEmailModal({
         }
     }
 
+    function addButton(text: string) {
+        if (extras.buttons.length >= MAX_BUTTONS) return;
+        onExtras({ ...extras, buttons: [...extras.buttons, { id: nextId.current++, text, url: "" }] });
+    }
+
+    const cardButton = cardLink ? extras.buttons.find((button) => button.url === cardLink) : undefined;
+
+    /** Moves the card link out of the message and onto a button, first in line. */
+    function addCardButton() {
+        if (!cardLink || cardButton || extras.buttons.length >= MAX_BUTTONS) return;
+        onExtras({
+            ...extras,
+            buttons: [{ id: nextId.current++, text: "Update your card", url: cardLink }, ...extras.buttons],
+        });
+        onChange({ message: withoutCardUpdateLink(draft.message, cardLink) });
+    }
+
+    function removeButton(buttonId: number) {
+        const removed = extras.buttons.find((button) => button.id === buttonId);
+        onExtras({ ...extras, buttons: extras.buttons.filter((button) => button.id !== buttonId) });
+        // The customer still needs a way to update their card.
+        if (cardLink && removed?.url === cardLink) onChange({ message: withCardUpdateLink(draft.message, cardLink) });
+    }
+
+    function editButton(buttonId: number, change: { text?: string; url?: string }) {
+        onExtras({
+            ...extras,
+            buttons: extras.buttons.map((button) => (button.id === buttonId ? { ...button, ...change } : button)),
+        });
+    }
+
+    const footerText = extras.footerText ?? defaultFooter(companyName);
+
+    /** Exactly what is sent. Buttons still missing a link are shown without one. */
+    function previewHtml() {
+        const toSend = extrasToSend(extras, companyName);
+        const buttons = toSend.buttons
+            .filter((button) => button.text)
+            .map((button) => parseEmailButton(button).value ?? { text: button.text, url: "#" });
+        return emailHtml(draft.message, { ...toSend, buttons });
+    }
+
     function undo() {
         const last = previous[previous.length - 1];
         if (!last) return;
         setPrevious((all) => all.slice(0, -1));
-        onChange(last);
+        // With a card button, the link stays off the message.
+        onChange(cardButton && cardLink ? { ...last, message: withoutCardUpdateLink(last.message, cardLink) } : last);
     }
 
     return createPortal(
@@ -296,46 +361,140 @@ export default function RetentionEmailModal({
                                 maxLength={180}
                             />
 
-                            <textarea
-                                className={`${styles.message} ${writing ? styles.messageWriting : ""}`}
-                                aria-label="Message"
-                                placeholder="Write your message, or ask Claude."
-                                value={draft.message}
-                                onChange={(event) => onChange({ message: event.target.value })}
-                                disabled={busy}
-                                maxLength={MAX_MESSAGE}
-                            />
+                            {preview ? (
+                                <iframe
+                                    className={styles.preview}
+                                    title="Email preview"
+                                    sandbox=""
+                                    srcDoc={`<!doctype html><meta charset="utf-8"><body style="margin:0;padding:18px 0">${previewHtml()}</body>`}
+                                />
+                            ) : (
+                                <>
+                                    <textarea
+                                        ref={messageRef}
+                                        className={`${styles.message} ${writing ? styles.messageWriting : ""}`}
+                                        aria-label="Message"
+                                        placeholder="Write your message, or ask Claude."
+                                        value={draft.message}
+                                        onChange={(event) => onChange({ message: event.target.value })}
+                                        disabled={busy}
+                                        maxLength={MAX_MESSAGE}
+                                    />
 
-                            {draft.ctaEnabled ? (
-                                <div className={styles.cta}>
-                                    <input
-                                        autoFocus
-                                        aria-label="Button label"
-                                        value={draft.ctaText}
-                                        onChange={(event) => onChange({ ctaText: event.target.value })}
-                                        placeholder="Button label"
-                                        maxLength={60}
-                                        disabled={busy}
-                                    />
-                                    <input
-                                        type="url"
-                                        aria-label="Button link"
-                                        value={draft.ctaLink}
-                                        onChange={(event) => onChange({ ctaLink: event.target.value })}
-                                        placeholder="https://"
-                                        disabled={busy}
-                                    />
-                                    <button
-                                        type="button"
-                                        className={styles.quiet}
-                                        onClick={() => onChange({ ctaEnabled: false })}
-                                        disabled={busy}
-                                        aria-label="Remove button"
-                                    >
-                                        <X size={14} strokeWidth={1.8} aria-hidden="true" />
-                                    </button>
-                                </div>
-                            ) : null}
+                                    <section className={styles.block} aria-label="Buttons">
+                                        <div className={styles.blockHead}>
+                                            <h3>Buttons</h3>
+                                            {extras.buttons.length ? (
+                                                <div className={styles.swatches} role="radiogroup" aria-label="Button colour">
+                                                    {BUTTON_COLORS.map((option) => (
+                                                        <button
+                                                            key={option.value}
+                                                            type="button"
+                                                            role="radio"
+                                                            aria-checked={extras.color === option.value}
+                                                            aria-label={option.name}
+                                                            title={option.name}
+                                                            style={{ background: option.value }}
+                                                            onClick={() => onExtras({ ...extras, color: option.value })}
+                                                            disabled={busy}
+                                                        />
+                                                    ))}
+                                                </div>
+                                            ) : null}
+                                        </div>
+
+                                        {extras.buttons.map((button, index) => (
+                                            <div key={button.id} className={styles.buttonRow}>
+                                                <input
+                                                    className={styles.buttonLabel}
+                                                    style={
+                                                        index === 0
+                                                            ? { background: extras.color, borderColor: extras.color, color: "#ffffff" }
+                                                            : { borderColor: extras.color, color: extras.color }
+                                                    }
+                                                    aria-label="Button label"
+                                                    value={button.text}
+                                                    onChange={(event) => editButton(button.id, { text: event.target.value })}
+                                                    maxLength={MAX_BUTTON_TEXT}
+                                                    disabled={busy}
+                                                />
+                                                {button.url && button.url === cardLink ? (
+                                                    <span className={styles.buttonFixed}>
+                                                        <CreditCard size={13} strokeWidth={1.8} aria-hidden="true" />
+                                                        Card update page
+                                                    </span>
+                                                ) : (
+                                                    <input
+                                                        className={styles.buttonLink}
+                                                        type="url"
+                                                        autoFocus
+                                                        aria-label={`Link for ${button.text || "button"}`}
+                                                        placeholder="https://"
+                                                        value={button.url}
+                                                        onChange={(event) => editButton(button.id, { url: event.target.value })}
+                                                        disabled={busy}
+                                                    />
+                                                )}
+                                                <button
+                                                    type="button"
+                                                    className={styles.quiet}
+                                                    onClick={() => removeButton(button.id)}
+                                                    disabled={busy}
+                                                    aria-label={`Remove ${button.text || "button"}`}
+                                                >
+                                                    <Trash2 size={14} strokeWidth={1.8} aria-hidden="true" />
+                                                </button>
+                                            </div>
+                                        ))}
+
+                                        {extras.buttons.length < MAX_BUTTONS ? (
+                                            <div className={styles.add}>
+                                                {cardLink && !cardButton ? (
+                                                    <button type="button" onClick={addCardButton} disabled={busy}>
+                                                        <Plus size={13} strokeWidth={1.8} aria-hidden="true" />
+                                                        Update your card
+                                                    </button>
+                                                ) : null}
+                                                {PRESETS.filter((text) => !extras.buttons.some((button) => button.text === text)).map(
+                                                    (text) => (
+                                                        <button key={text} type="button" onClick={() => addButton(text)} disabled={busy}>
+                                                            <Plus size={13} strokeWidth={1.8} aria-hidden="true" />
+                                                            {text}
+                                                        </button>
+                                                    )
+                                                )}
+                                            </div>
+                                        ) : null}
+                                    </section>
+
+                                    <section className={styles.block} aria-label="Footer">
+                                        <div className={styles.blockHead}>
+                                            <h3>Footer</h3>
+                                            <button
+                                                type="button"
+                                                role="switch"
+                                                aria-checked={extras.footerOn}
+                                                aria-label="Show footer"
+                                                className={styles.switch}
+                                                onClick={() => onExtras({ ...extras, footerOn: !extras.footerOn })}
+                                                disabled={busy}
+                                            />
+                                        </div>
+                                        {extras.footerOn ? (
+                                            <textarea
+                                                className={styles.footer}
+                                                aria-label="Footer text"
+                                                placeholder="Company name, address, why they're getting this"
+                                                rows={3}
+                                                value={footerText}
+                                                onChange={(event) => onExtras({ ...extras, footerText: event.target.value })}
+                                                maxLength={MAX_FOOTER}
+                                                disabled={busy}
+                                            />
+                                        ) : null}
+                                    </section>
+                                </>
+                            )}
                         </div>
 
                         <div className={styles.bar}>
@@ -358,17 +517,14 @@ export default function RetentionEmailModal({
                             ) : null}
 
                             <div className={styles.actions}>
-                                {!draft.ctaEnabled ? (
-                                    <button
-                                        type="button"
-                                        className={styles.quiet}
-                                        onClick={() => onChange({ ctaEnabled: true })}
-                                        disabled={busy}
-                                    >
-                                        <Plus size={14} strokeWidth={1.8} aria-hidden="true" />
-                                        Button
+                                <div className={styles.modes} role="group" aria-label="View">
+                                    <button type="button" aria-pressed={!preview} onClick={() => setPreview(false)}>
+                                        Edit
                                     </button>
-                                ) : null}
+                                    <button type="button" aria-pressed={preview} onClick={() => setPreview(true)}>
+                                        Preview
+                                    </button>
+                                </div>
                                 {previous.length ? (
                                     <button type="button" className={styles.quiet} onClick={undo} disabled={busy}>
                                         <Undo2 size={14} strokeWidth={1.8} aria-hidden="true" />
