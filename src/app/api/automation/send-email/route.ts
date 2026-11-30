@@ -493,7 +493,7 @@ export async function POST(req: Request) {
 
                 description:
                     getActionType(subject) === "billing_recovery_email"
-                        ? "Automated billing recovery outreach was sent successfully."
+                        ? "Billing recovery email was sent successfully."
                         : getActionType(subject) === "reengagement_email"
                             ? "Customer inactivity outreach was sent successfully."
                             : "Retention check-in email was sent successfully.",

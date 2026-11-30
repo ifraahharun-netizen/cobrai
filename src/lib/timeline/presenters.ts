@@ -54,7 +54,7 @@ export function getTimelinePresentation(
                 title: "Retention email sent",
 
                 description:
-                    "A billing recovery email was automatically sent after a failed payment attempt was detected.",
+                    "A billing recovery email was sent after a failed payment.",
 
                 severity: "info",
                 category: "automation",
