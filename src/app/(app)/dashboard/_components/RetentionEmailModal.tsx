@@ -37,7 +37,7 @@ const STARTERS = [
 const PRESETS = ["Book a call", "View your account", "Contact us"];
 const CHANGES = ["Make it shorter", "Make it warmer", "Make it more direct", "Try another version"];
 
-/** Compose window for one retention email, with Claude. Render it only while it's open. */
+/** Side panel for one retention email, with Claude. Render it only while it's open. */
 export default function RetentionEmailModal({
     name,
     to,
@@ -85,7 +85,6 @@ export default function RetentionEmailModal({
 }) {
     const id = useId();
     const panelRef = useRef<HTMLDivElement>(null);
-    const threadRef = useRef<HTMLDivElement>(null);
     const subjectRef = useRef<HTMLTextAreaElement>(null);
     const closeRef = useRef(onClose);
     const aliveRef = useRef(true);
@@ -159,11 +158,6 @@ export default function RetentionEmailModal({
             before?.focus?.();
         };
     }, []);
-
-    useEffect(() => {
-        const thread = threadRef.current;
-        if (thread) thread.scrollTop = thread.scrollHeight;
-    }, [turns, writing]);
 
     // Subjects wrap instead of being cut off.
     useEffect(() => {
@@ -262,6 +256,7 @@ export default function RetentionEmailModal({
     }
 
     const openButton = typeof pop === "number" ? extras.buttons.find((button) => button.id === pop) : undefined;
+    const lastTurn = turns[turns.length - 1];
 
     return createPortal(
         <div className={styles.overlay} onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
@@ -275,39 +270,310 @@ export default function RetentionEmailModal({
             >
                 <header className={styles.head}>
                     <div className={styles.titles}>
-                        <h2 id={`${id}-title`}>Email {name}</h2>
-                        <span className={styles.pill}>{opportunity}</span>
-                        <span className={styles.value}>{value}</span>
+                        <h2 id={`${id}-title`}>{name}</h2>
+                        <p>
+                            {opportunity} <span aria-hidden="true">·</span> {value}
+                        </p>
                     </div>
-                    <div className={styles.headActions}>
+                    <div className={styles.modes} role="group" aria-label="View">
+                        <button type="button" aria-pressed={!preview} onClick={() => setPreview(false)}>
+                            Edit
+                        </button>
+                        <button
+                            type="button"
+                            aria-pressed={preview}
+                            onClick={() => {
+                                setPop(null);
+                                setPreview(true);
+                            }}
+                        >
+                            Preview
+                        </button>
+                    </div>
+                    <button type="button" className={styles.icon} onClick={onClose} disabled={sending} aria-label="Close">
+                        <X size={17} strokeWidth={1.7} aria-hidden="true" />
+                    </button>
+                </header>
+
+                <section className={styles.letter} aria-label="Email" aria-busy={writing}>
+                    <dl className={styles.addresses}>
+                        <div>
+                            <dt>To</dt>
+                            <dd>{to || "No email on this account"}</dd>
+                        </div>
+                        <div>
+                            <dt>From</dt>
+                            <dd>{from}</dd>
+                        </div>
+                    </dl>
+
+                    <textarea
+                        ref={subjectRef}
+                        className={styles.subject}
+                        aria-label="Subject"
+                        placeholder="Subject"
+                        rows={1}
+                        value={draft.subject}
+                        onChange={(event) => onChange({ subject: event.target.value.replace(/[\r\n]+/g, " ") })}
+                        onKeyDown={(event) => {
+                            if (event.key === "Enter") event.preventDefault();
+                        }}
+                        disabled={busy}
+                        maxLength={180}
+                    />
+
+                    {preview ? (
+                        <iframe
+                            className={styles.preview}
+                            title="Email preview"
+                            sandbox=""
+                            srcDoc={`<!doctype html><meta charset="utf-8"><body style="margin:0;padding:14px 0">${previewHtml()}</body>`}
+                        />
+                    ) : (
+                        <textarea
+                            className={`${styles.message} ${writing ? styles.messageWriting : ""}`}
+                            aria-label="Message"
+                            placeholder="Write your message, or ask Claude."
+                            value={draft.message}
+                            onChange={(event) => onChange({ message: event.target.value })}
+                            disabled={busy}
+                            maxLength={MAX_MESSAGE}
+                        />
+                    )}
+
+                    {!preview ? (
+                        <div className={styles.dock}>
+                            {pop === "add" ? (
+                                <div className={styles.pop} ref={popRef} role="dialog" aria-label="Add a button">
+                                    <p className={styles.popTitle}>Add a button</p>
+                                    <div className={styles.popList}>
+                                        {cardLink && !cardButton ? (
+                                            <button type="button" onClick={addCardButton}>
+                                                <CreditCard size={14} strokeWidth={1.7} aria-hidden="true" />
+                                                Update your card
+                                            </button>
+                                        ) : null}
+                                        {PRESETS.filter((text) => !extras.buttons.some((button) => button.text === text)).map((text) => (
+                                            <button key={text} type="button" onClick={() => addButton(text)}>
+                                                <Link2 size={14} strokeWidth={1.7} aria-hidden="true" />
+                                                {text}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                            ) : null}
+
+                            {openButton ? (
+                                <div className={styles.pop} ref={popRef} role="dialog" aria-label="Edit button">
+                                    <label className={styles.field}>
+                                        <span>Label</span>
+                                        <input
+                                            value={openButton.text}
+                                            onChange={(event) => editButton(openButton.id, { text: event.target.value })}
+                                            maxLength={MAX_BUTTON_TEXT}
+                                        />
+                                    </label>
+                                    {openButton.url && openButton.url === cardLink ? (
+                                        <p className={styles.fixed}>
+                                            <CreditCard size={13} strokeWidth={1.8} aria-hidden="true" />
+                                            Opens the card update page
+                                        </p>
+                                    ) : (
+                                        <label className={styles.field}>
+                                            <span>Link</span>
+                                            <input
+                                                key={openButton.id}
+                                                type="url"
+                                                autoFocus
+                                                placeholder="https://"
+                                                value={openButton.url}
+                                                onChange={(event) => editButton(openButton.id, { url: event.target.value })}
+                                                onKeyDown={(event) => {
+                                                    if (event.key === "Enter") setPop(null);
+                                                }}
+                                            />
+                                        </label>
+                                    )}
+                                    <div className={styles.popFoot}>
+                                        <div className={styles.swatches} role="radiogroup" aria-label="Button colour">
+                                            {BUTTON_COLORS.map((option) => (
+                                                <button
+                                                    key={option.value}
+                                                    type="button"
+                                                    role="radio"
+                                                    aria-checked={extras.color === option.value}
+                                                    aria-label={option.name}
+                                                    title={option.name}
+                                                    style={{ background: option.value }}
+                                                    onClick={() => onExtras({ ...extras, color: option.value })}
+                                                />
+                                            ))}
+                                        </div>
+                                        <span className={styles.space} />
+                                        <button type="button" className={styles.text} onClick={() => removeButton(openButton.id)}>
+                                            Remove
+                                        </button>
+                                        <button type="button" className={styles.done} onClick={() => setPop(null)}>
+                                            Done
+                                        </button>
+                                    </div>
+                                </div>
+                            ) : null}
+
+                            {pop === "footer" ? (
+                                <div className={styles.pop} ref={popRef} role="dialog" aria-label="Edit footer">
+                                    <label className={styles.field}>
+                                        <span>Footer</span>
+                                        <textarea
+                                            autoFocus
+                                            rows={3}
+                                            placeholder="Company name, address, why they're getting this"
+                                            value={footerText}
+                                            onChange={(event) => onExtras({ ...extras, footerText: event.target.value })}
+                                            maxLength={MAX_FOOTER}
+                                        />
+                                    </label>
+                                    <div className={styles.popFoot}>
+                                        <span className={styles.space} />
+                                        <button
+                                            type="button"
+                                            className={styles.text}
+                                            onClick={() => {
+                                                onExtras({ ...extras, footerOn: false });
+                                                setPop(null);
+                                            }}
+                                        >
+                                            Remove
+                                        </button>
+                                        <button type="button" className={styles.done} onClick={() => setPop(null)}>
+                                            Done
+                                        </button>
+                                    </div>
+                                </div>
+                            ) : null}
+
+                            <div className={styles.tools}>
+                                {extras.buttons.map((button, index) => (
+                                    <button
+                                        key={button.id}
+                                        type="button"
+                                        data-pop
+                                        className={styles.cta}
+                                        style={
+                                            index === 0
+                                                ? { background: extras.color, borderColor: extras.color, color: "#ffffff" }
+                                                : { borderColor: extras.color, color: extras.color }
+                                        }
+                                        onClick={() => setPop(pop === button.id ? null : button.id)}
+                                        disabled={busy}
+                                        aria-label={`Edit button ${button.text}${button.url ? "" : ", link missing"}`}
+                                    >
+                                        {button.text || "Button"}
+                                        {!button.url ? <span className={styles.missing}>add link</span> : null}
+                                    </button>
+                                ))}
+                                {extras.buttons.length < MAX_BUTTONS ? (
+                                    <button
+                                        type="button"
+                                        data-pop
+                                        className={styles.tool}
+                                        onClick={() => setPop(pop === "add" ? null : "add")}
+                                        disabled={busy}
+                                        aria-expanded={pop === "add"}
+                                    >
+                                        <Plus size={14} strokeWidth={1.8} aria-hidden="true" />
+                                        Button
+                                    </button>
+                                ) : null}
+                                <button
+                                    type="button"
+                                    data-pop
+                                    className={styles.tool}
+                                    onClick={() => {
+                                        if (!extras.footerOn) onExtras({ ...extras, footerOn: true });
+                                        setPop(pop === "footer" ? null : "footer");
+                                    }}
+                                    disabled={busy}
+                                    aria-expanded={pop === "footer"}
+                                >
+                                    {extras.footerOn ? (
+                                        <Check size={14} strokeWidth={2} aria-hidden="true" />
+                                    ) : (
+                                        <Plus size={14} strokeWidth={1.8} aria-hidden="true" />
+                                    )}
+                                    Footer
+                                </button>
+                                <span className={styles.space} />
+                                {draft.message.length > MAX_MESSAGE * 0.8 ? (
+                                    <span className={styles.count}>
+                                        {draft.message.length} / {MAX_MESSAGE}
+                                    </span>
+                                ) : null}
+                            </div>
+                        </div>
+                    ) : null}
+
+                </section>
+
+                <section className={styles.claude} aria-label="Claude">
+                    <div className={styles.reply} aria-live="polite">
+                        <ClaudeMark size={16} className={writing ? styles.spin : undefined} />
+                        <p className={lastTurn?.role === "error" ? styles.replyError : undefined}>
+                            {writing
+                                ? "Writing…"
+                                : lastTurn && lastTurn.role !== "user"
+                                  ? lastTurn.text
+                                  : reason || "Tell me what you'd like to say."}
+                        </p>
                         {previous.length ? (
-                            <button type="button" className={styles.icon} onClick={undo} disabled={busy} aria-label="Undo" title="Undo">
-                                <Undo2 size={16} strokeWidth={1.7} aria-hidden="true" />
+                            <button type="button" className={styles.undo} onClick={undo} disabled={busy}>
+                                <Undo2 size={13} strokeWidth={1.8} aria-hidden="true" />
+                                Undo
                             </button>
                         ) : null}
-                        <div className={styles.modes} role="group" aria-label="View">
-                            <button type="button" aria-pressed={!preview} onClick={() => setPreview(false)}>
-                                Edit
-                            </button>
-                            <button
-                                type="button"
-                                aria-pressed={preview}
-                                onClick={() => {
-                                    setPop(null);
-                                    setPreview(true);
-                                }}
-                            >
-                                Preview
-                            </button>
-                        </div>
-                        <button type="button" className={styles.send} onClick={onSend} disabled={busy || !to}>
-                            {sending ? "Sending…" : "Send email"}
-                        </button>
-                        <button type="button" className={styles.icon} onClick={onClose} disabled={sending} aria-label="Close">
-                            <X size={17} strokeWidth={1.7} aria-hidden="true" />
-                        </button>
                     </div>
-                </header>
+
+                    <div className={styles.chips}>
+                        {hasWritten
+                            ? CHANGES.map((label) => (
+                                  <button key={label} type="button" onClick={() => void write(label)} disabled={busy}>
+                                      {label}
+                                  </button>
+                              ))
+                            : STARTERS.map(({ label, instruction }) => (
+                                  <button key={label} type="button" onClick={() => void write(instruction)} disabled={busy}>
+                                      {label}
+                                  </button>
+                              ))}
+                    </div>
+
+                    <form
+                        className={styles.composer}
+                        onSubmit={(event) => {
+                            event.preventDefault();
+                            void write(prompt);
+                        }}
+                    >
+                        <textarea
+                            value={prompt}
+                            onChange={(event) => setPrompt(event.target.value)}
+                            onKeyDown={(event) => {
+                                if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+                                    event.preventDefault();
+                                    void write(prompt);
+                                }
+                            }}
+                            placeholder={hasWritten ? "Ask for a change…" : "Tell Claude what to say…"}
+                            aria-label="Message to Claude"
+                            rows={1}
+                            maxLength={500}
+                            disabled={busy}
+                        />
+                        <button type="submit" disabled={!prompt.trim() || busy} aria-label="Ask Claude">
+                            <ArrowUp size={16} strokeWidth={2.2} aria-hidden="true" />
+                        </button>
+                    </form>
+                </section>
 
                 {error ? (
                     <p className={styles.error} role="alert">
@@ -315,303 +581,20 @@ export default function RetentionEmailModal({
                     </p>
                 ) : null}
 
-                <div className={styles.columns}>
-                    <aside className={styles.claude} aria-label="Claude">
-                        <div className={styles.thread} ref={threadRef} aria-live="polite">
-                            <div className={styles.intro}>
-                                <ClaudeMark size={18} />
-                                <p>{reason || "Tell me what you'd like to say."}</p>
-                            </div>
-                            {turns.map((turn, index) => (
-                                <p key={index} className={styles[`turn_${turn.role}`]}>
-                                    {turn.text}
-                                </p>
-                            ))}
-                            {writing ? (
-                                <p className={styles.thinking}>
-                                    <ClaudeMark size={14} className={styles.spin} />
-                                    Writing…
-                                </p>
-                            ) : null}
-                        </div>
-
-                        <div className={styles.ask}>
-                            {!writing ? (
-                                <div className={styles.chips}>
-                                    {hasWritten
-                                        ? CHANGES.map((label) => (
-                                              <button key={label} type="button" onClick={() => void write(label)} disabled={busy}>
-                                                  {label}
-                                              </button>
-                                          ))
-                                        : STARTERS.map(({ label, instruction }) => (
-                                              <button key={label} type="button" onClick={() => void write(instruction)} disabled={busy}>
-                                                  {label}
-                                              </button>
-                                          ))}
-                                </div>
-                            ) : null}
-
-                            <form
-                                className={styles.composer}
-                                onSubmit={(event) => {
-                                    event.preventDefault();
-                                    void write(prompt);
-                                }}
-                            >
-                                <textarea
-                                    value={prompt}
-                                    onChange={(event) => setPrompt(event.target.value)}
-                                    onKeyDown={(event) => {
-                                        if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-                                            event.preventDefault();
-                                            void write(prompt);
-                                        }
-                                    }}
-                                    placeholder={hasWritten ? "Ask for a change…" : "Tell Claude what to say…"}
-                                    aria-label="Message to Claude"
-                                    rows={2}
-                                    maxLength={500}
-                                    disabled={busy}
-                                />
-                                <button type="submit" disabled={!prompt.trim() || busy} aria-label="Ask Claude">
-                                    <ArrowUp size={16} strokeWidth={2.2} aria-hidden="true" />
-                                </button>
-                            </form>
-                            <p className={styles.disclaimer}>Claude can make mistakes. Check before sending.</p>
-                        </div>
-                    </aside>
-
-                    <section className={styles.letter} aria-label="Email" aria-busy={writing}>
-                        <dl className={styles.addresses}>
-                            <div>
-                                <dt>To</dt>
-                                <dd>{to || "No email on this account"}</dd>
-                            </div>
-                            <div>
-                                <dt>From</dt>
-                                <dd>{from}</dd>
-                            </div>
-                        </dl>
-
-                        <textarea
-                            ref={subjectRef}
-                            className={styles.subject}
-                            aria-label="Subject"
-                            placeholder="Subject"
-                            rows={1}
-                            value={draft.subject}
-                            onChange={(event) => onChange({ subject: event.target.value.replace(/[\r\n]+/g, " ") })}
-                            onKeyDown={(event) => {
-                                if (event.key === "Enter") event.preventDefault();
-                            }}
-                            disabled={busy}
-                            maxLength={180}
-                        />
-
-                        {preview ? (
-                            <iframe
-                                className={styles.preview}
-                                title="Email preview"
-                                sandbox=""
-                                srcDoc={`<!doctype html><meta charset="utf-8"><body style="margin:0;padding:14px 0">${previewHtml()}</body>`}
-                            />
-                        ) : (
-                            <textarea
-                                className={`${styles.message} ${writing ? styles.messageWriting : ""}`}
-                                aria-label="Message"
-                                placeholder="Write your message, or ask Claude."
-                                value={draft.message}
-                                onChange={(event) => onChange({ message: event.target.value })}
-                                disabled={busy}
-                                maxLength={MAX_MESSAGE}
-                            />
-                        )}
-
-                        {!preview ? (
-                            <div className={styles.dock}>
-                                {pop === "add" ? (
-                                    <div className={styles.pop} ref={popRef} role="dialog" aria-label="Add a button">
-                                        <p className={styles.popTitle}>Add a button</p>
-                                        <div className={styles.popList}>
-                                            {cardLink && !cardButton ? (
-                                                <button type="button" onClick={addCardButton}>
-                                                    <CreditCard size={14} strokeWidth={1.7} aria-hidden="true" />
-                                                    Update your card
-                                                </button>
-                                            ) : null}
-                                            {PRESETS.filter((text) => !extras.buttons.some((button) => button.text === text)).map((text) => (
-                                                <button key={text} type="button" onClick={() => addButton(text)}>
-                                                    <Link2 size={14} strokeWidth={1.7} aria-hidden="true" />
-                                                    {text}
-                                                </button>
-                                            ))}
-                                        </div>
-                                    </div>
-                                ) : null}
-
-                                {openButton ? (
-                                    <div className={styles.pop} ref={popRef} role="dialog" aria-label="Edit button">
-                                        <label className={styles.field}>
-                                            <span>Label</span>
-                                            <input
-                                                value={openButton.text}
-                                                onChange={(event) => editButton(openButton.id, { text: event.target.value })}
-                                                maxLength={MAX_BUTTON_TEXT}
-                                            />
-                                        </label>
-                                        {openButton.url && openButton.url === cardLink ? (
-                                            <p className={styles.fixed}>
-                                                <CreditCard size={13} strokeWidth={1.8} aria-hidden="true" />
-                                                Opens the card update page
-                                            </p>
-                                        ) : (
-                                            <label className={styles.field}>
-                                                <span>Link</span>
-                                                <input
-                                                    key={openButton.id}
-                                                    type="url"
-                                                    autoFocus
-                                                    placeholder="https://"
-                                                    value={openButton.url}
-                                                    onChange={(event) => editButton(openButton.id, { url: event.target.value })}
-                                                    onKeyDown={(event) => {
-                                                        if (event.key === "Enter") setPop(null);
-                                                    }}
-                                                />
-                                            </label>
-                                        )}
-                                        <div className={styles.popFoot}>
-                                            <div className={styles.swatches} role="radiogroup" aria-label="Button colour">
-                                                {BUTTON_COLORS.map((option) => (
-                                                    <button
-                                                        key={option.value}
-                                                        type="button"
-                                                        role="radio"
-                                                        aria-checked={extras.color === option.value}
-                                                        aria-label={option.name}
-                                                        title={option.name}
-                                                        style={{ background: option.value }}
-                                                        onClick={() => onExtras({ ...extras, color: option.value })}
-                                                    />
-                                                ))}
-                                            </div>
-                                            <span className={styles.space} />
-                                            <button type="button" className={styles.text} onClick={() => removeButton(openButton.id)}>
-                                                Remove
-                                            </button>
-                                            <button type="button" className={styles.done} onClick={() => setPop(null)}>
-                                                Done
-                                            </button>
-                                        </div>
-                                    </div>
-                                ) : null}
-
-                                {pop === "footer" ? (
-                                    <div className={styles.pop} ref={popRef} role="dialog" aria-label="Edit footer">
-                                        <label className={styles.field}>
-                                            <span>Footer</span>
-                                            <textarea
-                                                autoFocus
-                                                rows={3}
-                                                placeholder="Company name, address, why they're getting this"
-                                                value={footerText}
-                                                onChange={(event) => onExtras({ ...extras, footerText: event.target.value })}
-                                                maxLength={MAX_FOOTER}
-                                            />
-                                        </label>
-                                        <div className={styles.popFoot}>
-                                            <span className={styles.space} />
-                                            <button
-                                                type="button"
-                                                className={styles.text}
-                                                onClick={() => {
-                                                    onExtras({ ...extras, footerOn: false });
-                                                    setPop(null);
-                                                }}
-                                            >
-                                                Remove
-                                            </button>
-                                            <button type="button" className={styles.done} onClick={() => setPop(null)}>
-                                                Done
-                                            </button>
-                                        </div>
-                                    </div>
-                                ) : null}
-
-                                <div className={styles.tools}>
-                                    {extras.buttons.map((button, index) => (
-                                        <button
-                                            key={button.id}
-                                            type="button"
-                                            data-pop
-                                            className={styles.cta}
-                                            style={
-                                                index === 0
-                                                    ? { background: extras.color, borderColor: extras.color, color: "#ffffff" }
-                                                    : { borderColor: extras.color, color: extras.color }
-                                            }
-                                            onClick={() => setPop(pop === button.id ? null : button.id)}
-                                            disabled={busy}
-                                            aria-label={`Edit button ${button.text}${button.url ? "" : ", link missing"}`}
-                                        >
-                                            {button.text || "Button"}
-                                            {!button.url ? <span className={styles.missing}>add link</span> : null}
-                                        </button>
-                                    ))}
-                                    {extras.buttons.length < MAX_BUTTONS ? (
-                                        <button
-                                            type="button"
-                                            data-pop
-                                            className={styles.tool}
-                                            onClick={() => setPop(pop === "add" ? null : "add")}
-                                            disabled={busy}
-                                            aria-expanded={pop === "add"}
-                                        >
-                                            <Plus size={14} strokeWidth={1.8} aria-hidden="true" />
-                                            Button
-                                        </button>
-                                    ) : null}
-                                    <button
-                                        type="button"
-                                        data-pop
-                                        className={styles.tool}
-                                        onClick={() => {
-                                            if (!extras.footerOn) onExtras({ ...extras, footerOn: true });
-                                            setPop(pop === "footer" ? null : "footer");
-                                        }}
-                                        disabled={busy}
-                                        aria-expanded={pop === "footer"}
-                                    >
-                                        {extras.footerOn ? (
-                                            <Check size={14} strokeWidth={2} aria-hidden="true" />
-                                        ) : (
-                                            <Plus size={14} strokeWidth={1.8} aria-hidden="true" />
-                                        )}
-                                        Footer
-                                    </button>
-                                    <span className={styles.space} />
-                                    {draft.message.length > MAX_MESSAGE * 0.8 ? (
-                                        <span className={styles.count}>
-                                            {draft.message.length} / {MAX_MESSAGE}
-                                        </span>
-                                    ) : null}
-                                </div>
-                            </div>
+                <footer className={styles.foot}>
+                    <p className={styles.status}>
+                        {!senderReady ? (
+                            <span className={styles.warn}>
+                                Sending domain not verified. <Link href="/dashboard/settings?tab=Integration">Verify</Link>
+                            </span>
                         ) : null}
-
-                        {note || !senderReady ? (
-                            <p className={styles.status}>
-                                {note ? <span role="status">{note}</span> : null}
-                                {!senderReady ? (
-                                    <span className={styles.warn}>
-                                        Sending domain not verified. <Link href="/dashboard/settings?tab=Integration">Verify</Link>
-                                    </span>
-                                ) : null}
-                            </p>
-                        ) : null}
-                    </section>
-                </div>
+                        {note ? <span role="status">{note}</span> : null}
+                        {senderReady && !note ? <span>Claude can make mistakes. Check before sending.</span> : null}
+                    </p>
+                    <button type="button" className={styles.send} onClick={onSend} disabled={busy || !to}>
+                        {sending ? "Sending…" : "Send email"}
+                    </button>
+                </footer>
             </div>
         </div>,
         document.body
