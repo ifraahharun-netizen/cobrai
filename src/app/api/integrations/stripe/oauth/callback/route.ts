@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { encrypt } from "@/lib/crypto";
+import { clearStripeStateCookie, consumeStripeOAuthState } from "@/lib/stripe-connect/oauthState";
 import { syncStripeAfterConnect } from "@/lib/stripe-connect/afterConnect";
 
 export const dynamic = "force-dynamic";
@@ -22,23 +23,16 @@ function encryptToken(token: unknown) {
     return typeof token === "string" && token ? encrypt(token) : null;
 }
 
-async function getWorkspaceForUid(uid: string) {
-    return prisma.user.findUnique({
-        where: { firebaseUid: uid },
-        select: { workspaceId: true },
-    });
+export async function GET(req: NextRequest) {
+    return clearStripeStateCookie(await handleCallback(req));
 }
 
-export async function GET(req: NextRequest) {
+async function handleCallback(req: NextRequest) {
     const appBaseUrl = getAppBaseUrl(req);
 
     const code = req.nextUrl.searchParams.get("code");
-    const state = req.nextUrl.searchParams.get("state");
     const error = req.nextUrl.searchParams.get("error");
     const errorDescription = req.nextUrl.searchParams.get("error_description");
-
-    const cookieUid = req.cookies.get("stripe_uid")?.value || "";
-    const uid = cookieUid || state || "";
 
     if (error) {
         return NextResponse.redirect(
@@ -57,17 +51,8 @@ export async function GET(req: NextRequest) {
         );
     }
 
-    if (!uid) {
-        return NextResponse.redirect(
-            new URL("/dashboard/settings?error=missing_uid", appBaseUrl)
-        );
-    }
-
     const clientSecret = process.env.STRIPE_SECRET_KEY;
     const clientId = process.env.STRIPE_CONNECT_CLIENT_ID;
-    const redirectUri =
-        process.env.STRIPE_CONNECT_REDIRECT_URI ||
-        `${appBaseUrl}/api/integrations/stripe/oauth/callback`;
 
     if (!clientSecret || !clientId) {
         return NextResponse.redirect(
@@ -76,6 +61,16 @@ export async function GET(req: NextRequest) {
     }
 
     try {
+        const owner = await consumeStripeOAuthState(req);
+
+        if (!owner) {
+            return NextResponse.redirect(
+                new URL("/dashboard/settings?error=invalid_oauth_state", appBaseUrl)
+            );
+        }
+
+        const { workspaceId } = owner;
+
         const tokenRes = await fetch("https://connect.stripe.com/oauth/token", {
             method: "POST",
             headers: {
@@ -117,21 +112,13 @@ export async function GET(req: NextRequest) {
             );
         }
 
-        const user = await getWorkspaceForUid(uid);
-
-        if (!user?.workspaceId) {
-            return NextResponse.redirect(
-                new URL("/dashboard/settings?error=no_workspace", appBaseUrl)
-            );
-        }
-
         // Encrypted before any write, so a missing key can't leave a half-saved
         // connection or fall back to plain text.
         const accessTokenEnc = encryptToken(tokenData.access_token);
         const refreshTokenEnc = encryptToken(tokenData.refresh_token);
 
         await prisma.workspace.update({
-            where: { id: user.workspaceId },
+            where: { id: workspaceId },
             data: {
                 stripeAccountId,
                 stripeConnectedAt: new Date(),
@@ -146,12 +133,12 @@ export async function GET(req: NextRequest) {
         await prisma.integration.upsert({
             where: {
                 workspaceId_provider: {
-                    workspaceId: user.workspaceId,
+                    workspaceId,
                     provider: "stripe",
                 },
             },
             create: {
-                workspaceId: user.workspaceId,
+                workspaceId,
                 provider: "stripe",
                 status: "connected",
                 accessTokenEnc,
@@ -204,21 +191,11 @@ export async function GET(req: NextRequest) {
             },
         });
 
-        syncStripeAfterConnect(user.workspaceId);
+        syncStripeAfterConnect(workspaceId);
 
-        const response = NextResponse.redirect(
+        return NextResponse.redirect(
             new URL("/dashboard/settings?stripe=connected", appBaseUrl)
         );
-
-        response.cookies.set("stripe_uid", "", {
-            httpOnly: true,
-            secure: process.env.NODE_ENV === "production",
-            sameSite: "lax",
-            path: "/",
-            maxAge: 0,
-        });
-
-        return response;
     } catch (error) {
         console.error("[Stripe Callback] error:", error);
 
