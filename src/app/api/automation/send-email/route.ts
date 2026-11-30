@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { AuthError, getWorkspaceFromRequest } from "@/lib/auth/getWorkspaceFromRequest";
 import { ratelimit } from "@/lib/rateLimit";
 import { replyToAddressFor } from "@/lib/replyDomain";
+import { emailWithCta, parseEmailCta } from "@/lib/emailCta";
 export const runtime = "nodejs";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
@@ -164,6 +165,17 @@ export async function POST(req: Request) {
                 400
             );
         }
+
+        const parsedCta = parseEmailCta((raw as { cta?: unknown }).cta);
+
+        if (parsedCta.error !== undefined) {
+            return jsonError(parsedCta.error, 400, "INVALID_CTA");
+        }
+
+        const cta = parsedCta.cta;
+        const message: { text: string; html?: string } = cta
+            ? emailWithCta(body, cta)
+            : { text: body };
 
         let customerId: string | null = null;
         let riskScoreBefore: number | null = null;
@@ -359,12 +371,13 @@ export async function POST(req: Request) {
                 to: string;
                 subject: string;
                 text: string;
+                html?: string;
                 replyTo?: string;
             } = {
                 from: `${senderName} <${senderEmail}>`,
                 to,
                 subject,
-                text: body,
+                ...message,
             };
 
             if (replyTo) {
@@ -419,7 +432,7 @@ export async function POST(req: Request) {
 
                 subject,
 
-                body,
+                body: message.text,
 
                 status: "sent",
 
@@ -453,6 +466,8 @@ export async function POST(req: Request) {
 
                     dryRun:
                         !deliveryEnabled,
+
+                    cta,
 
                     tier,
                 } as any,
