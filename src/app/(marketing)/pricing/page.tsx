@@ -20,7 +20,7 @@ export default function PricingPage() {
         "Advanced MRR forecasting",
         "Churn prediction and retention signals",
         "Unlimited AI retention emails",
-        "Automated failed payment recovery",
+        "Card update links for failed payments",
         "Retention execution monitoring",
         "Full visibility into MRR and churn drivers",
         "Critical account prioritisation",
@@ -316,7 +316,7 @@ export default function PricingPage() {
                                     marginBottom: "14px",
                                 }}
                             >
-                                Forecast revenue risk, automate recovery, and scale retention.
+                                Forecast risk, recover failed payments, and scale retention.
                             </h3>
 
                             <p
@@ -328,7 +328,7 @@ export default function PricingPage() {
                                 }}
                             >
                                 For growing SaaS teams that want deeper AI intelligence,
-                                automated recovery, and advanced retention workflows.
+                                failed payment follow-up, and advanced retention workflows.
                             </p>
 
                             <div

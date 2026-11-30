@@ -1583,7 +1583,7 @@ function getRiskAccountRows(
                     automation:
                         row.recommendedAction ||
                         (row.risk >= 85
-                            ? "Send check-in + billing recovery automation"
+                            ? "Send a check-in and a billing recovery email"
                             : row.risk >= 70
                                 ? "Trigger re-engagement sequence"
                                 : "Monitor activity and schedule follow-up"),

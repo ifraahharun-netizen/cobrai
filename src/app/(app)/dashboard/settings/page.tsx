@@ -1882,7 +1882,7 @@ function SettingsPageContent() {
                                                             letterSpacing: "-0.06em",
                                                         }}
                                                     >
-                                                        Forecast revenue risk, automate recovery, and scale retention.
+                                                        Forecast risk, recover failed payments, and scale retention.
                                                     </div>
 
                                                     <div
@@ -1892,7 +1892,7 @@ function SettingsPageContent() {
                                                             lineHeight: 1.5,
                                                         }}
                                                     >
-                                                        For growing SaaS teams that want deeper AI intelligence, full driver visibility, and automated revenue protection.
+                                                        For growing SaaS teams that want deeper AI intelligence, full driver visibility, and failed payment follow-up.
                                                     </div>
 
                                                     <div className={styles.pricingRow}>
@@ -1909,7 +1909,7 @@ function SettingsPageContent() {
                                                             "Advanced MRR forecasting",
                                                             "Churn prediction and retention signals",
                                                             "Unlimited AI retention emails",
-                                                            "Automated failed payment recovery",
+                                                            "Card update links for failed payments",
                                                             "Retention execution monitoring",
                                                             "Full visibility into MRR and churn drivers",
                                                             "Critical account prioritisation",

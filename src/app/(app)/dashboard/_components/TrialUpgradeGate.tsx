@@ -70,10 +70,10 @@ const PLANS: Record<PaidTier, { name: string; priceMinor: number; tagline: strin
     pro: {
         name: "Pro",
         priceMinor: 29900,
-        tagline: "Recover revenue automatically and forecast what's next.",
+        tagline: "Recover failed payments and forecast what's next.",
         features: [
             "Everything in Starter",
-            "Automatic failed-payment recovery",
+            "Card update links for failed payments",
             "Retention automations and workflows",
             "Revenue forecasting and drivers",
             "Claude summaries and questions (500 a month)",
@@ -148,14 +148,14 @@ export default function TrialUpgradeGate({ user, status, mode = "locked", onClos
         impact.customersRetained > 0 ? plural(impact.customersRetained, "customer") + " kept" : null,
     ].filter(Boolean) as string[];
 
-    // Pro when there's money to recover automatically or more at risk than Pro costs.
+    // Pro when there's failed payments to recover or more at risk than Pro costs.
     const recommended: PaidTier =
         stake.failedPayments > 0 || recoverableMinor >= PLANS.pro.priceMinor ? "pro" : "starter";
 
     const recommendation = useMemo(() => {
         if (!hasData || recoverableMinor <= 0) {
             return recommended === "pro"
-                ? "Pro adds automatic payment recovery and forecasting."
+                ? "Pro adds card update links for failed payments, and forecasting."
                 : "Starter covers the essentials while you grow.";
         }
         const plan = PLANS[recommended];
