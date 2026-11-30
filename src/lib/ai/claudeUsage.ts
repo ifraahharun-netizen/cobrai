@@ -8,7 +8,7 @@ import {
     monthStartUtc,
 } from "@/lib/ai/claudeUsageRules";
 
-export type ClaudeUsageType = "metrics_read" | "metrics_ask" | "customer_behaviour";
+export type ClaudeUsageType = "metrics_read" | "metrics_ask" | "customer_behaviour" | "email_draft";
 
 /**
  * Checks the workspace's monthly Claude allowance. Returns a 429 response when

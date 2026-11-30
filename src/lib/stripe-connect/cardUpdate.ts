@@ -180,12 +180,19 @@ export async function getCardUpdateLoginLink(
 export const DEMO_CARD_UPDATE_URL = "https://example.com/update-card";
 export const DEMO_CARD_UPDATE_NOTE = "Demo: example link. Connect Stripe to use your own.";
 
+const cardUpdateBlock = (url: string) => `You can update your card here. Sign in with your billing email:\n${url}`;
+
 /** Puts the card update link in an email, above the sign-off. */
 export function withCardUpdateLink(message: string, url: string) {
     if (message.includes(url)) return message;
-    const block = `You can update your card here. Sign in with your billing email:\n${url}`;
+    const block = cardUpdateBlock(url);
     const signOff = message.lastIndexOf("\n\nBest,");
     return signOff === -1
         ? `${message.trimEnd()}\n\n${block}`
         : `${message.slice(0, signOff)}\n\n${block}${message.slice(signOff)}`;
+}
+
+/** The email without the block withCardUpdateLink added. */
+export function withoutCardUpdateLink(message: string, url: string) {
+    return message.replace(`\n\n${cardUpdateBlock(url)}`, "");
 }
