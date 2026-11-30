@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import ui from "./accountDetail.module.css";
@@ -10,6 +9,8 @@ import { onAuthStateChanged, type User } from "firebase/auth";
 import { getFirebaseAuth } from "@/lib/firebase.client";
 import type { PlanTier } from "@/lib/permissions";
 import { getEmailRecommendation } from "@/lib/emailRecommendations";
+import { requestEmailDraft, type ClaudeDraft } from "@/lib/emailDraftClient";
+import RetentionEmailModal from "../../_components/RetentionEmailModal";
 import { DEMO_CARD_UPDATE_NOTE, DEMO_CARD_UPDATE_URL, withCardUpdateLink } from "@/lib/stripe-connect/cardUpdate";
 import type { ActionFirstRecommendation, Insight } from "@/lib/ai/types";
 import { Inter } from "next/font/google";
@@ -640,24 +641,6 @@ function getRecommendedActions(account: RiskRow, details: RiskDetails | null): R
     ];
 }
 
-function EmailModalPortal({
-    open,
-    children,
-}: {
-    open: boolean;
-    children: React.ReactNode;
-}) {
-    const [mounted, setMounted] = useState(false);
-
-    useEffect(() => {
-        setMounted(true);
-        return () => setMounted(false);
-    }, []);
-
-    if (!mounted || !open) return null;
-    return createPortal(children, document.body);
-}
-
 export default function CustomerDetailPage() {
     const router = useRouter();
     const params = useParams();
@@ -683,6 +666,9 @@ export default function CustomerDetailPage() {
     const [emailModal, setEmailModal] = useState<EmailModalState>({ open: false, kind: null });
     const [emailSubject, setEmailSubject] = useState("");
     const [emailBody, setEmailBody] = useState("");
+    const [emailCta, setEmailCta] = useState({ enabled: false, text: "", link: "" });
+    // The card update link in the open email, so Claude can rewrite around it.
+    const cardLinkRef = useRef<string | null>(null);
     const [sendingEmail, setSendingEmail] = useState(false);
     const [sendErr, setSendErr] = useState<string | null>(null);
     const [showUpgradeModal, setShowUpgradeModal] = useState(false);
@@ -1178,13 +1164,16 @@ export default function CustomerDetailPage() {
 
         setEmailSubject(recommendation.subject);
         setEmailBody(recommendation.message);
+        setEmailCta({ enabled: false, text: "", link: "" });
         setSendErr(null);
         setEmailModal({ open: true, kind });
 
         const draft = ++emailDraftRef.current;
         setCardLinkNote(null);
+        cardLinkRef.current = null;
         if (kind !== "billing") return;
         if (isDemoAccount(id)) {
+            cardLinkRef.current = DEMO_CARD_UPDATE_URL;
             setEmailBody(withCardUpdateLink(recommendation.message, DEMO_CARD_UPDATE_URL));
             setCardLinkNote(DEMO_CARD_UPDATE_NOTE);
             return;
@@ -1200,11 +1189,42 @@ export default function CustomerDetailPage() {
             const res = await authedFetch("/api/automation/card-update-link");
             const json = await res.json().catch(() => null);
             if (!res.ok || !json?.url) throw new Error(json?.error || "Couldn’t get the card update link.");
-            if (draft === emailDraftRef.current) setEmailBody((body) => withCardUpdateLink(body, json.url));
+            if (draft === emailDraftRef.current) {
+                cardLinkRef.current = json.url;
+                setEmailBody((body) => withCardUpdateLink(body, json.url));
+            }
         } catch (e) {
             note = `Card update link not added. ${e instanceof Error ? e.message : ""}`.trim();
         }
         if (draft === emailDraftRef.current) setCardLinkNote(note);
+    }
+
+    /** What the window says this email is about. */
+    function emailOpportunity() {
+        if (emailModal.kind === "billing") return "Billing recovery";
+        if (emailModal.kind === "inactive") return "Re-engagement";
+        return "Check-in";
+    }
+
+    async function writeWithClaude(instruction: string, earlier: string[]): Promise<ClaudeDraft> {
+        if (!user || !account) throw new Error("Sign in again to use Claude.");
+
+        return requestEmailDraft({
+            token: await user.getIdToken(),
+            account: {
+                name: account.companyName,
+                opportunity: emailOpportunity(),
+                reason: accountAiAction?.reason || account.reasonLabel || "",
+                suggestedAction: accountAiAction?.actionTitle || account.nextAction || "",
+            },
+            senderName: emailSender?.senderName || user.displayName || "Team",
+            companyName: emailSender?.companyName || "Your company",
+            subject: emailSubject,
+            message: emailBody,
+            cardLink: () => cardLinkRef.current,
+            instruction,
+            earlier,
+        });
     }
 
     function closeEmailModal() {
@@ -1221,7 +1241,7 @@ export default function CustomerDetailPage() {
         }
 
         if (!emailSender?.verified) {
-            setSendErr("Your sending domain is not verified yet. Check Settings → Support & Compliance.");
+            setSendErr("Verify your sending domain before sending.");
             return;
         }
 
@@ -1236,6 +1256,7 @@ export default function CustomerDetailPage() {
                     to: account.email,
                     subject: emailSubject,
                     body: emailBody,
+                    cta: emailCta.enabled ? { text: emailCta.text.trim(), url: emailCta.link.trim() } : null,
                     accountId: account.id,
                 }),
             });
@@ -1303,15 +1324,14 @@ export default function CustomerDetailPage() {
     }
 
     useEffect(() => {
-        if (!emailModal.open && !showUpgradeModal) return;
+        if (!showUpgradeModal) return;
         const onKey = (event: KeyboardEvent) => {
             if (event.key !== "Escape") return;
-            if (emailModal.open && !sendingEmail) closeEmailModal();
             setShowUpgradeModal(false);
         };
         window.addEventListener("keydown", onKey);
         return () => window.removeEventListener("keydown", onKey);
-    }, [emailModal.open, showUpgradeModal, sendingEmail]);
+    }, [showUpgradeModal]);
 
     if (loading) {
         return (
@@ -1795,68 +1815,48 @@ export default function CustomerDetailPage() {
                 ) : null}
             </div>
 
-            <EmailModalPortal open={emailModal.open}>
-                <div className={`${ui.modalOverlay} ${inter.className}`} onClick={closeEmailModal}>
-                    <div className={ui.emailModal} role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
-                        <div className={ui.emailModalHeader}>
-                            <div>
-
-                                <div className={ui.emailModalTitle}>Email {account.companyName}</div>
-                                <div className={ui.emailModalSub}>Sent from your verified domain. Replies land in your Inbox.</div>
-
-                            </div>
-
-                            <button className={ui.emailCloseBtn} onClick={closeEmailModal} type="button" aria-label="Close">
-                                ×
-                            </button>
-                        </div>
-
-                        <div className={ui.emailShell}>
-                            <div className={ui.emailField}>
-                                <label className={ui.emailLabel} htmlFor="email-to">To</label>
-                                <input id="email-to" className={ui.emailInput} value={account.email || ""} readOnly />
-                            </div>
-
-                            <div className={ui.emailField}>
-                                <label className={ui.emailLabel} htmlFor="email-subject">Subject</label>
-                                <input
-                                    id="email-subject"
-                                    className={ui.emailInput}
-                                    value={emailSubject}
-                                    onChange={(e) => setEmailSubject(e.target.value)}
-                                />
-                            </div>
-
-                            <div className={ui.emailField}>
-                                <label className={ui.emailLabel} htmlFor="email-body">Message</label>
-                                <textarea
-                                    id="email-body"
-                                    className={ui.emailTextarea}
-                                    value={emailBody}
-                                    onChange={(e) => setEmailBody(e.target.value)}
-                                />
-                            </div>
-
-                            {cardLinkNote ? <p className={ui.notice} role="status">{cardLinkNote}</p> : null}
-                            {sendErr ? <div className={ui.emailError}>{sendErr}</div> : null}
-
-                            <div className={ui.emailModalActions}>
-                                <button className={ui.emailCancelBtn} type="button" onClick={closeEmailModal}>
-                                    Cancel
-                                </button>
-                                <button
-                                    className={ui.emailSendBtn}
-                                    type="button"
-                                    onClick={sendEmail}
-                                    disabled={sendingEmail}
-                                >
-                                    {sendingEmail ? "Sending..." : "Send email"}
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </EmailModalPortal>
+            {emailModal.open ? (
+                <RetentionEmailModal
+                    key={emailModal.kind}
+                    name={account.companyName}
+                    to={account.email || null}
+                    opportunity={emailOpportunity()}
+                    value={`${formatMoney(account.mrr)} MRR`}
+                    reason={accountAiAction?.reason || account.reasonLabel || ""}
+                    from={
+                        emailSender?.senderEmail
+                            ? `${emailSender.senderName} <${emailSender.senderEmail}>`
+                            : [emailSender?.senderName || user?.displayName || "Team", emailSender?.companyName]
+                                .filter(Boolean)
+                                .join(", ")
+                    }
+                    senderReady={emailSender?.verified !== false}
+                    draft={{
+                        subject: emailSubject,
+                        message: emailBody,
+                        ctaEnabled: emailCta.enabled,
+                        ctaText: emailCta.text,
+                        ctaLink: emailCta.link,
+                    }}
+                    note={cardLinkNote}
+                    error={sendErr}
+                    sending={sendingEmail}
+                    onChange={(change) => {
+                        if (change.subject !== undefined) setEmailSubject(change.subject);
+                        if (change.message !== undefined) setEmailBody(change.message);
+                        setEmailCta((cta) => ({
+                            enabled: change.ctaEnabled ?? cta.enabled,
+                            text: change.ctaText ?? cta.text,
+                            link: change.ctaLink ?? cta.link,
+                        }));
+                    }}
+                    onWrite={writeWithClaude}
+                    onClose={() => {
+                        if (!sendingEmail) closeEmailModal();
+                    }}
+                    onSend={sendEmail}
+                />
+            ) : null}
 
             {showUpgradeModal ? (
                 <div className={`${ui.modalOverlay} ${inter.className}`} onClick={() => setShowUpgradeModal(false)}>

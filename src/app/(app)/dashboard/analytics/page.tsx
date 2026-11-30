@@ -28,7 +28,6 @@ import {
     DEMO_CARD_UPDATE_NOTE,
     DEMO_CARD_UPDATE_URL,
     withCardUpdateLink,
-    withoutCardUpdateLink,
 } from "@/lib/stripe-connect/cardUpdate";
 import { getEmailRecommendation } from "@/lib/emailRecommendations";
 
@@ -67,7 +66,8 @@ import type { ActionFirstRecommendation, Insight } from "@/lib/ai/types";
 import styles from "./analytics.module.css";
 import ClaudeMetricsRead from "./ClaudeMetricsRead";
 import AskClaudePanel, { type AskRequest } from "./AskClaudePanel";
-import RetentionEmailModal, { type ClaudeDraft } from "./RetentionEmailModal";
+import RetentionEmailModal from "../_components/RetentionEmailModal";
+import { requestEmailDraft, type ClaudeDraft } from "@/lib/emailDraftClient";
 import metricStyles from "./metrics.module.css";
 import type { MetricsSnapshot } from "@/lib/ai/claudeMetricsRead";
 import type { AskAccount } from "@/lib/ai/claudeMetricsAsk";
@@ -2238,44 +2238,22 @@ export default function AnalyticsPage() {
     const writeWithClaude = async (instruction: string, earlier: string[]): Promise<ClaudeDraft> => {
         if (!user || !emailModalRow) throw new Error("Sign in again to use Claude.");
 
-        // Claude never sees or writes the card link: it's taken out, then put back.
-        const link = cardLinkRef.current;
-        const res = await fetch("/api/dashboard/ai/email-draft", {
-            method: "POST",
-            cache: "no-store",
-            headers: {
-                Authorization: `Bearer ${await user.getIdToken()}`,
-                "Content-Type": "application/json",
+        return requestEmailDraft({
+            token: await user.getIdToken(),
+            account: {
+                name: emailModalRow.name,
+                opportunity: emailModalRow.opportunity || formatQueueType(emailModalRow.type),
+                reason: emailModalRow.whyNow || emailModalRow.reason || "",
+                suggestedAction: emailModalRow.suggestedAction || emailModalRow.action || "",
             },
-            body: JSON.stringify({
-                account: {
-                    name: emailModalRow.name.slice(0, 120),
-                    opportunity: (emailModalRow.opportunity || formatQueueType(emailModalRow.type)).slice(0, 60),
-                    reason: (emailModalRow.whyNow || emailModalRow.reason || "").slice(0, 400),
-                    suggestedAction: (emailModalRow.suggestedAction || emailModalRow.action || "").slice(0, 400),
-                },
-                senderName: (emailSender?.senderName || user.displayName || "Team").slice(0, 80),
-                companyName: (emailSender?.companyName || summary?.workspaceName || "Your company").slice(0, 120),
-                subject: emailSubject,
-                message: link ? withoutCardUpdateLink(emailBody, link) : emailBody,
-                cardLink: Boolean(link),
-                instruction,
-                earlier,
-            }),
+            senderName: emailSender?.senderName || user.displayName || "Team",
+            companyName: emailSender?.companyName || summary?.workspaceName || "Your company",
+            subject: emailSubject,
+            message: emailBody,
+            cardLink: () => cardLinkRef.current,
+            instruction,
+            earlier,
         });
-        const json = await res.json().catch(() => null);
-
-        if (!res.ok || !json?.subject || !json?.message) {
-            throw new Error(json?.error || "Claude could not write that right now. Please try again.");
-        }
-
-        // It may have arrived while Claude was writing.
-        const linkNow = cardLinkRef.current;
-        return {
-            subject: json.subject,
-            message: linkNow ? withCardUpdateLink(json.message, linkNow) : json.message,
-            note: json.note ?? "",
-        };
     };
 
     const closeRecoveryEmailModal = () => {

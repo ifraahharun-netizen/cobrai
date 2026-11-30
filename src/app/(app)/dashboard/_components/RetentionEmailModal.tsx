@@ -4,7 +4,8 @@ import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { createPortal } from "react-dom";
 import { ArrowUp, Link2, Plus, Undo2, X } from "lucide-react";
-import ClaudeMark from "./ClaudeMark";
+import type { ClaudeDraft } from "@/lib/emailDraftClient";
+import ClaudeMark from "../analytics/ClaudeMark";
 import styles from "./retentionEmail.module.css";
 
 const MAX_MESSAGE = 2000;
@@ -16,8 +17,6 @@ export type RetentionEmailDraft = {
     ctaText: string;
     ctaLink: string;
 };
-
-export type ClaudeDraft = { subject: string; message: string; note: string };
 
 type Turn = { role: "user" | "claude" | "error"; text: string };
 
@@ -69,6 +68,7 @@ export default function RetentionEmailModal({
     const id = useId();
     const panelRef = useRef<HTMLDivElement>(null);
     const threadRef = useRef<HTMLDivElement>(null);
+    const subjectRef = useRef<HTMLTextAreaElement>(null);
     const closeRef = useRef(onClose);
     const aliveRef = useRef(true);
 
@@ -126,6 +126,19 @@ export default function RetentionEmailModal({
         const thread = threadRef.current;
         if (thread) thread.scrollTop = thread.scrollHeight;
     }, [turns, writing]);
+
+    // Long subjects wrap instead of being cut off.
+    useEffect(() => {
+        const el = subjectRef.current;
+        if (!el) return;
+        const fit = () => {
+            el.style.height = "auto";
+            el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`;
+        };
+        fit();
+        window.addEventListener("resize", fit);
+        return () => window.removeEventListener("resize", fit);
+    }, [draft.subject]);
 
     async function write(instruction: string) {
         const text = instruction.trim();
@@ -268,12 +281,17 @@ export default function RetentionEmailModal({
                                 </div>
                             </dl>
 
-                            <input
+                            <textarea
+                                ref={subjectRef}
                                 className={styles.subject}
                                 aria-label="Subject"
                                 placeholder="Subject"
+                                rows={1}
                                 value={draft.subject}
-                                onChange={(event) => onChange({ subject: event.target.value })}
+                                onChange={(event) => onChange({ subject: event.target.value.replace(/[\r\n]+/g, " ") })}
+                                onKeyDown={(event) => {
+                                    if (event.key === "Enter") event.preventDefault();
+                                }}
                                 disabled={busy}
                                 maxLength={180}
                             />

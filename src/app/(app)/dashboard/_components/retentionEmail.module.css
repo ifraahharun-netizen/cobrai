@@ -318,7 +318,11 @@
 }
 
 .subject {
+    display: block;
     flex: 0 0 auto;
+    box-sizing: border-box;
+    overflow: hidden;
+    resize: none;
     width: 100%;
     margin-top: 18px;
     padding: 0 0 14px;
