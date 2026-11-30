@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { getDemoProgress } from "@/lib/demo/progress";
 import { getLiveProgress } from "@/lib/live/progress";
-import { refreshRecentActionOutcomes } from "@/lib/live/refreshActionOutcomes";
 import { getWorkspaceDataMode } from "@/lib/workspace/getWorkspaceDataMode";
 import { canAccessFeature, type PlanTier } from "@/lib/permissions";
 import { verifyFirebaseIdToken } from "@/lib/firebaseAdmin";
@@ -85,7 +84,9 @@ type ProgressResponseShape = {
     monthlyProtected?: { month: string; valueMinor: number }[];
     recentMrrSaved?: {
         id: string;
+        customerId?: string;
         account: string;
+        action?: string;
         mrrSavedMinor: number;
         date?: string;
     }[];
@@ -633,8 +634,6 @@ export async function GET(req: Request) {
         // LIVE MODE
         // -------------------------------------------------
 
-        await refreshRecentActionOutcomes(workspaceId);
-
         const liveData = (await getLiveProgress(
             workspaceId,
             workspaceTier,
@@ -643,51 +642,6 @@ export async function GET(req: Request) {
 
         const normalizedLiveData =
             normalizeProgressResponse(liveData);
-
-        // -------------------------------------------------
-        // CRITICAL LIVE DATA CHECK
-        // -------------------------------------------------
-
-        const hasLiveProgressBreakdown =
-            Array.isArray(
-                normalizedLiveData.progressBreakdown
-            ) &&
-            normalizedLiveData.progressBreakdown.length > 0;
-
-        // -------------------------------------------------
-        // NO LIVE RETENTION ACTIVITY YET
-        // SHOW DEMO CONTENT INSTEAD
-        // -------------------------------------------------
-
-        if (!hasLiveProgressBreakdown) {
-            return NextResponse.json(
-                buildFinalResponse({
-                    data: {
-                        kpis: {
-                            mrrProtectedMinor: 0,
-                            accountsSaved: 0,
-                            actionsExecuted: 0,
-                            successRate: 0,
-                            mrrProtectedPct: 0,
-                            accountsSavedPct: 0,
-                            actionsExecutedPct: 0,
-                            successRatePct: 0,
-                        },
-                        monthlyProtected: normalizedLiveData.monthlyProtected,
-                        recentMrrSaved: [],
-                        nextPriorityAccounts: [],
-                        progressBreakdown: [],
-                        actionPerformance: [],
-                    },
-                    mode: "live",
-                    workspaceTier,
-                    trialEndsAt,
-                    connectedIntegrations,
-                    applyStarterLimit: workspaceTier.toLowerCase() === "starter",
-                }),
-                { status: 200 }
-            );
-        }
 
         // -------------------------------------------------
         // LIVE RESPONSE

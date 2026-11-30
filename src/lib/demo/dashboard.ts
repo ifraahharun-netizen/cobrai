@@ -199,7 +199,9 @@ export function getDemoDashboardData(userLocale: string) {
             }),
             recentMrrSaved: savedRows.map(({ account, minor, date }) => ({
                 id: `demo-saved-${account.id}`,
+                customerId: account.id,
                 account: account.name,
+                action: account.signal.savedBy ?? "Retention check-in",
                 mrrSavedMinor: minor,
                 date,
             })),

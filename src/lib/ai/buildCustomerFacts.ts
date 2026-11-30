@@ -1,5 +1,6 @@
 // lib/ai/buildCustomerFacts.ts
 
+import { minorToMajor } from "../money";
 import type {
     CustomerFact,
     DataSource,
@@ -206,7 +207,7 @@ export function buildCustomerFacts(args: {
             };
 
         current.count += 1;
-        current.totalAmount += Number(invoice.amount || 0);
+        current.totalAmount += minorToMajor(invoice.amount);
 
         failedByCustomer.set(customerId, current);
     }
@@ -246,7 +247,7 @@ export function buildCustomerFacts(args: {
             inferRecentLoginCount(inactiveDays);
 
         const teamSeats = inferTeamSeats(
-            Number(customer.mrr || 0)
+            minorToMajor(customer.mrr)
         );
 
         const supportTicketCount =
@@ -277,7 +278,8 @@ export function buildCustomerFacts(args: {
 
             name: customer.name,
 
-            mrr: Number(customer.mrr || 0),
+            // MAJOR units, like every money value the models are given.
+            mrr: minorToMajor(customer.mrr),
 
             churnRisk,
 

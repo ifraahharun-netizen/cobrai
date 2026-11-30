@@ -96,6 +96,14 @@ type ApiResponse = {
         nextBestAction: string;
         topDriver?: string;
     };
+    recentMrrSaved?: {
+        id: string;
+        customerId?: string;
+        account: string;
+        action?: string;
+        mrrSavedMinor: number;
+        date?: string;
+    }[];
     monthlyProtected?: { month: string; valueMinor: number }[];
     nextPriorityAccounts?: {
         id: string;
@@ -447,14 +455,13 @@ export default function ProgressPage() {
             };
         });
 
-        const wins = rows.filter((row) => row.outcome === "success");
-
-        const topSaves = [...wins]
+        // Biggest amounts actually recovered this month.
+        const topSaves = [...(data?.recentMrrSaved ?? [])]
             .sort((a, b) => Number(b.mrrSavedMinor || 0) - Number(a.mrrSavedMinor || 0))
             .slice(0, 4);
 
         return { total: rows.length, counts, byKind, topSaves };
-    }, [data?.progressBreakdown]);
+    }, [data?.progressBreakdown, data?.recentMrrSaved]);
 
     const mrrTrend = trendLabel(
         Number(kpis?.mrrProtectedMinor || 0),
@@ -687,13 +694,13 @@ export default function ProgressPage() {
                                         <button
                                             type="button"
                                             className={styles.listRow}
-                                            onClick={() => goToAccount(row.customerId || row.accountId)}
+                                            onClick={() => goToAccount(row.customerId)}
                                         >
                                             <span className={styles.avatar}>{row.account?.charAt(0)}</span>
                                             <span className={styles.listMain}>
                                                 <strong>{row.account}</strong>
                                                 <span>
-                                                    {row.action} · {formatDate(row.date)}
+                                                    {[row.action, formatDate(row.date)].filter(Boolean).join(" · ")}
                                                 </span>
                                             </span>
                                             <span className={styles.saved}>+{formatMoney(row.mrrSavedMinor, currency)}</span>
@@ -702,7 +709,7 @@ export default function ProgressPage() {
                                 ))}
                             </ul>
                         ) : (
-                            <p className={styles.cardEmpty}>No successful actions yet.</p>
+                            <p className={styles.cardEmpty}>No revenue recovered this month yet.</p>
                         )}
                     </section>
 

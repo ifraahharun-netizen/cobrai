@@ -4,35 +4,8 @@ import { Resend } from "resend";
 import { prisma } from "@/lib/prisma";
 import { fileReceivedEmail, verifyResendWebhook } from "@/lib/resendWebhook";
 
-async function reduceCustomerRisk(customerId: string, amount = 0.08) {
-    const customer = await prisma.customer.findUnique({
-        where: { id: customerId },
-        select: {
-            churnRisk: true,
-        },
-    });
-
-    if (!customer) return null;
-
-    const before = Math.round(Number(customer.churnRisk || 0) * 100);
-
-    const reduced = Math.max(
-        0.05,
-        Number(customer.churnRisk || 0) - amount
-    );
-
-    await prisma.customer.update({
-        where: { id: customerId },
-        data: {
-            churnRisk: reduced,
-        },
-    });
-
-    return {
-        before,
-        after: Math.round(reduced * 100),
-    };
-}
+/** Results that a late delivery or open event must not overwrite. */
+const SETTLED = new Set(["recovered", "retained", "replied", "bounced", "complained", "failed"]);
 
 export async function POST(req: NextRequest) {
     try {
@@ -145,19 +118,15 @@ export async function POST(req: NextRequest) {
                 },
                 data: {
                     openedAt: new Date(),
-                    status: "opened",
+                    ...(SETTLED.has(execution.status) ? {} : { status: "opened" }),
                 },
             });
-
-            const riskDelta = await reduceCustomerRisk(customerId, 0.08);
 
             await prisma.actionOutcomeSnapshot.create({
                 data: {
                     workspaceId,
                     actionExecutionId: execution.id,
                     wasOpened: true,
-                    riskScoreBefore: riskDelta?.before ?? null,
-                    riskScoreAfter: riskDelta?.after ?? null,
                     outcomeLabel: "email_opened",
                     metadata: {
                         providerEventId,
@@ -191,19 +160,15 @@ export async function POST(req: NextRequest) {
                 },
                 data: {
                     clickedAt: new Date(),
-                    status: "clicked",
+                    ...(SETTLED.has(execution.status) ? {} : { status: "clicked" }),
                 },
             });
-
-            const riskDelta = await reduceCustomerRisk(customerId, 0.12);
 
             await prisma.actionOutcomeSnapshot.create({
                 data: {
                     workspaceId,
                     actionExecutionId: execution.id,
                     wasClicked: true,
-                    riskScoreBefore: riskDelta?.before ?? null,
-                    riskScoreAfter: riskDelta?.after ?? null,
                     outcomeLabel: "email_clicked",
                     metadata: {
                         providerEventId,
@@ -230,7 +195,8 @@ export async function POST(req: NextRequest) {
             });
         }
 
-        if (eventType === "email.delivered") {
+        // Events can arrive out of order: never step back from opened or clicked.
+        if (eventType === "email.delivered" && execution.status === "sent") {
             await prisma.actionExecution.update({
                 where: {
                     id: execution.id,

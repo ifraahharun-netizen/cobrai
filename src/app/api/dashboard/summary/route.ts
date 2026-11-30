@@ -1,3 +1,5 @@
+import { loadRecoveredRevenue } from "@/lib/retention/recoveredRevenue";
+import { recoveredByMonth } from "@/lib/retention/outcomeRules";
 import { AT_RISK_THRESHOLD } from "@/lib/risk/thresholds";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
@@ -1099,19 +1101,17 @@ export async function GET(req: Request) {
       previousFlaggedAccounts.reduce((sum, row) => sum + Number(row.mrrMinor || 0), 0) / 100
     );
 
-    const mrrByMonth = new Map<string, number>();
-    for (const month of months) {
-      mrrByMonth.set(month, 0);
-    }
-
-    for (const row of chartRows) {
-      if (!row.active) continue;
-      mrrByMonth.set(row.month, (mrrByMonth.get(row.month) || 0) + Number(row.mrrMinor || 0));
-    }
+    // Revenue actually recovered each month (same rule as Metrics and
+    // Retention impact), in MAJOR units.
+    const { recoveries } = await loadRecoveredRevenue(
+      workspaceId,
+      new Date(`${months[0]}-01T00:00:00.000Z`)
+    );
+    const protectedByMonth = recoveredByMonth(recoveries, months);
 
     const liveMrrProtectedChart = {
       months: months.map(monthLabel),
-      values: months.map((m) => Math.round((mrrByMonth.get(m) || 0) / 100)),
+      values: protectedByMonth.map((m) => Math.round(m.valueMinor / 100)),
     };
 
     const activeCustomersByMonth = new Map<string, Set<string>>();
@@ -1204,17 +1204,8 @@ export async function GET(req: Request) {
       });
     }
 
-    const currentMonthProtectedMrr = Math.round(
-      eventsCurrentMonth
-        .filter((e) => isProtectedRevenueEvent(e.type))
-        .reduce((sum, e) => sum + Number(e.value || 0), 0)
-    );
-
-    const previousMonthProtectedMrr = Math.round(
-      eventsPreviousMonth
-        .filter((e) => isProtectedRevenueEvent(e.type))
-        .reduce((sum, e) => sum + Number(e.value || 0), 0)
-    );
+    const currentMonthProtectedMrr = liveMrrProtectedChart.values.at(-1) ?? 0;
+    const previousMonthProtectedMrr = liveMrrProtectedChart.values.at(-2) ?? 0;
 
     const liveNewTrials = subscriptionsLast30Days.filter((s) => s.status === "trialing").length;
     const liveNewSubscriptions = subscriptionsLast30Days.filter((s) => s.status !== "trialing").length;

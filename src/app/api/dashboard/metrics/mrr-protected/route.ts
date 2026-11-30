@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { verifyFirebaseIdToken } from "@/lib/firebaseAdmin";
+import { loadRecoveredRevenue } from "@/lib/retention/recoveredRevenue";
 import { paymentRequiredResponse } from "@/lib/billing/access";
 
 export const runtime = "nodejs";
@@ -46,50 +47,17 @@ export async function GET(req: Request) {
         if (locked) return locked;
 
 
-        /*
-         * "Revenue saved" = revenue actually recovered in the last 30 days
-         * (MINOR units of the workspace currency):
-         *   - invoices that failed and were later paid (amount collected)
-         *   - cancellations that were scheduled and then withdrawn (that
-         *     subscription's MRR, recorded by the Connect webhook)
-         * It used to be the MRR of every customer with riskScore < 65.
-         */
+        // "Revenue saved" in the last 30 days (MINOR units of the workspace
+        // currency). See loadRecoveredRevenue for what counts.
         const since = new Date(Date.now() - WINDOW_DAYS * 24 * 60 * 60 * 1000);
+        const { currency, recoveries } = await loadRecoveredRevenue(workspaceId, since);
 
-        const workspace = await prisma.workspace.findUnique({
-            where: { id: workspaceId },
-            select: { currency: true },
-        });
-        const currency = (workspace?.currency || "GBP").toUpperCase();
+        const payments = recoveries.filter((r) => r.kind === "payment");
+        const reversals = recoveries.filter((r) => r.kind === "cancellation");
+        const sum = (rows: typeof recoveries) => rows.reduce((total, r) => total + r.amountMinor, 0);
 
-        const [recoveredInvoices, reversals] = await Promise.all([
-            prisma.invoice.aggregate({
-                where: {
-                    workspaceId,
-                    status: "paid",
-                    failedAt: { not: null },
-                    paidAt: { gte: since },
-                    isDemo: false,
-                    OR: [{ currency: null }, { currency }],
-                },
-                _sum: { amount: true },
-                _count: { _all: true },
-            }),
-            prisma.event.aggregate({
-                where: {
-                    workspaceId,
-                    type: "cancellation_reversed",
-                    occurredAt: { gte: since },
-                    isDemo: false,
-                },
-                _sum: { value: true },
-                _count: { _all: true },
-            }),
-        ]);
-
-        const recoveredInvoicesMinor = Number(recoveredInvoices._sum.amount || 0);
-        // Event.value is MAJOR units.
-        const reversedCancellationsMinor = Math.round(Number(reversals._sum.value || 0) * 100);
+        const recoveredInvoicesMinor = sum(payments);
+        const reversedCancellationsMinor = sum(reversals);
 
         return NextResponse.json({
             ok: true,
@@ -98,9 +66,9 @@ export async function GET(req: Request) {
             windowDays: WINDOW_DAYS,
             breakdown: {
                 recoveredInvoicesMinor,
-                recoveredInvoices: recoveredInvoices._count._all,
+                recoveredInvoices: payments.length,
                 reversedCancellationsMinor,
-                reversedCancellations: reversals._count._all,
+                reversedCancellations: reversals.length,
             },
         });
     } catch (e: any) {

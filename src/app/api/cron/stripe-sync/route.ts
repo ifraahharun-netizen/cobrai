@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { timingSafeEqual } from "crypto";
 import { prisma } from "@/lib/prisma";
+import { outcomeHistoryStart, refreshActionOutcomes } from "@/lib/live/refreshActionOutcomes";
 import { syncConnectedStripeWorkspace } from "@/lib/stripe-connect/sync";
 
 export const runtime = "nodejs";
@@ -45,6 +46,10 @@ export async function GET(req: Request) {
         if (Date.now() - started > TIME_BUDGET_MS) break;
         try {
             const r = await syncConnectedStripeWorkspace(ws.id);
+            // Outcomes follow billing. A problem here must not mark the sync as failed.
+            await refreshActionOutcomes(ws.id, outcomeHistoryStart(new Date())).catch((error) =>
+                console.error(`[cron/stripe-sync] outcomes for ${ws.id} failed:`, error)
+            );
             results.push({ workspaceId: ws.id, ok: true, totalMrrMinor: r.totalMrrMinor });
         } catch (error) {
             const message = error instanceof Error ? error.message : String(error);

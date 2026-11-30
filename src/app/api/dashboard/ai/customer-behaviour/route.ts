@@ -1,3 +1,4 @@
+import { minorToMajor } from "@/lib/money";
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getWorkspaceFromRequest } from "@/lib/auth/getWorkspaceFromRequest";
@@ -25,12 +26,6 @@ function daysSince(date: Date | string | null | undefined) {
     const time = new Date(date).getTime();
     if (Number.isNaN(time)) return null;
     return Math.max(0, Math.floor((Date.now() - time) / 86_400_000));
-}
-
-/** Customer.mrr is stored in minor units for large values (same rule as the insights engine). */
-function toMajor(value: number) {
-    if (!Number.isFinite(value) || value <= 0) return 0;
-    return value >= 10000 ? Math.round(value) / 100 : value;
 }
 
 function demoCustomers(): BehaviourCustomerInput[] {
@@ -109,7 +104,7 @@ async function liveCustomers(workspaceId: string): Promise<BehaviourCustomerInpu
         if (!id) continue;
         const current = failed.get(id) ?? { count: 0, amount: 0 };
         current.count += 1;
-        current.amount += toMajor(Number(invoice.amount || 0));
+        current.amount += minorToMajor(Number(invoice.amount || 0));
         failed.set(id, current);
     }
 
@@ -121,7 +116,7 @@ async function liveCustomers(workspaceId: string): Promise<BehaviourCustomerInpu
             name: customer.name,
             plan: customer.plan ?? null,
             seats: customer.seats ?? null,
-            mrr: toMajor(Number(customer.mrr || 0)),
+            mrr: minorToMajor(Number(customer.mrr || 0)),
             // Stored as 0-1 or 0-100; send 0-100.
             churnRisk: Math.round(risk <= 1 ? risk * 100 : risk),
             healthScore: customer.healthScore ?? null,
