@@ -7,7 +7,9 @@ import Stripe from "stripe";
 import {
     createCardUpdateSession,
     describeCardUpdateError,
+    getCardUpdateLoginLink,
     stripeWriteProblem,
+    withCardUpdateLink,
 } from "../src/lib/stripe-connect/cardUpdate.ts";
 
 function fakeStripe(status, body) {
@@ -104,4 +106,43 @@ test("missing customers, other rejections and outages", async () => {
 test("errors that aren't Stripe's are left for the caller", () => {
     assert.equal(describeCardUpdateError(new Error("db down")), null);
     assert.equal(describeCardUpdateError(null), null);
+});
+
+const portal = (over = {}) => ({
+    object: "list",
+    has_more: false,
+    data: [{
+        id: "bpc_1",
+        features: { payment_method_update: { enabled: true } },
+        login_page: { enabled: true, url: "https://billing.test/p/login/x" },
+        ...over,
+    }],
+});
+
+test("the emailable link is read from the connected account, without changing anything", async () => {
+    const { stripe, calls } = fakeStripe(200, portal());
+    assert.deepEqual(await getCardUpdateLoginLink(stripe, "acct_connected"), { url: "https://billing.test/p/login/x" });
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].method, "GET");
+    assert.match(calls[0].url, /billing_portal\/configurations\?/);
+    assert.equal(calls[0].headers.get("stripe-account"), "acct_connected");
+    await assert.rejects(() => getCardUpdateLoginLink(stripe, ""));
+    assert.equal(calls.length, 1);
+});
+
+test("no emailable link: portal missing, card updates off, or link off", async () => {
+    const code = async (body) => (await getCardUpdateLoginLink(fakeStripe(200, body).stripe, "acct_1")).problem?.code;
+    assert.equal(await code({ object: "list", has_more: false, data: [] }), "STRIPE_PORTAL_NOT_CONFIGURED");
+    assert.equal(await code(portal({ features: { payment_method_update: { enabled: false } } })), "STRIPE_PORTAL_NOT_CONFIGURED");
+    assert.equal(await code(portal({ login_page: { enabled: false, url: null } })), "STRIPE_PORTAL_LINK_OFF");
+    assert.equal(await code(portal({ login_page: { enabled: true, url: null } })), "STRIPE_PORTAL_LINK_OFF");
+});
+
+test("the link goes above the sign-off, once", () => {
+    const url = "https://billing.test/p/login/x";
+    const out = withCardUpdateLink("Hi,\n\nText.\n\nBest,\nSam", url);
+    assert.ok(out.indexOf(url) < out.indexOf("Best,"));
+    assert.ok(out.endsWith("\n\nBest,\nSam"));
+    assert.equal(withCardUpdateLink(out, url), out);
+    assert.ok(withCardUpdateLink("No sign-off", url).endsWith(url));
 });

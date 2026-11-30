@@ -255,11 +255,11 @@ export function getDemoRecoveryQueue() {
                     name: customer.name,
                     email: customer.email,
                     reason: DEMO_ACCOUNT_SIGNALS[customer.id].reason,
-                    action: "Update the card for the failed payment",
+                    action: "Email a card update link",
                     opportunity: "Billing recovery",
                     whyNow: DEMO_ACCOUNT_SIGNALS[customer.id].reason,
                     suggestedAction:
-                        "Open the Stripe card update page, and send a billing recovery email if the payment stays unpaid.",
+                        "Email the customer a link to update their card, and follow up if the payment stays unpaid.",
                     valueMinor: failedPaymentMinor,
                     confidence: 92,
                     lastEventAt: customer.lastActiveAt,
