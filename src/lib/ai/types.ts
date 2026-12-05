@@ -147,6 +147,7 @@ export type CustomerFact = {
 
     name: string;
 
+    /** MINOR units (pence), like Customer.mrr. */
     mrr: number;
 
     churnRisk: number;
@@ -165,17 +166,16 @@ export type CustomerFact = {
 
     reasonFlags: string[];
 
-    usageTrend?: "up" | "down" | "flat";
-
-    engagementScore?: number;
-
-    recentLoginCount?: number;
-
+    /** Unknown when missing. */
     supportTicketCount?: number;
 
-    lastPaymentStatus?: string;
+    /** Days with product activity in the last 30. Unknown when missing. */
+    activeDays30d?: number;
 
-    teamSeats?: number;
+    /** Product events, last 14 days against the 14 before. Unknown when missing. */
+    usageChangePct?: number;
+
+    lastPaymentStatus?: string;
 
     plan?: string | null;
 
@@ -275,8 +275,6 @@ export type AiBusinessNarrative = {
     mrrDrivers?: AiMrrDriver[];
 
     riskAccounts?: AiRiskAccount[];
-
-    engagementScore?: number;
 };
 
 export type ExecutiveSummary = {

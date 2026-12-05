@@ -1,11 +1,13 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuthenticatedUser } from "@/lib/apiAuth";
-import { syncHubSpotWorkspace } from "@/lib/hubspot/sync";
-import { getHubSpotAccessToken, HubSpotReconnectError } from "@/lib/hubspot/tokens";
+import { runHubSpotSync } from "@/lib/hubspot/runSync";
+import { HubSpotPermissionError } from "@/lib/hubspot/sync";
+import { HubSpotReconnectError } from "@/lib/hubspot/tokens";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 300;
 
 export async function POST(req: Request) {
     try {
@@ -48,33 +50,14 @@ export async function POST(req: Request) {
             );
         }
 
-        // Decrypts the stored token, refreshing it first if it has expired.
-        const accessToken = await getHubSpotAccessToken(user.workspaceId);
-
-        const result = await syncHubSpotWorkspace({
-            workspaceId: user.workspaceId,
-            accessToken,
-        });
-
-        await prisma.integration.update({
-            where: {
-                workspaceId_provider: {
-                    workspaceId: user.workspaceId,
-                    provider: "hubspot",
-                },
-            },
-            data: {
-                lastSyncedAt: new Date(),
-                lastSyncError: null,
-            },
-        });
+        const result = await runHubSpotSync(user.workspaceId);
 
         return NextResponse.json({
             ok: true,
             result,
         });
     } catch (e) {
-        if (e instanceof HubSpotReconnectError) {
+        if (e instanceof HubSpotReconnectError || e instanceof HubSpotPermissionError) {
             return NextResponse.json({ ok: false, error: e.message }, { status: 409 });
         }
         console.error("hubspot sync POST failed:", e);

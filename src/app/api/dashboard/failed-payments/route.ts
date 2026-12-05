@@ -18,10 +18,10 @@ export type FailedPaymentItem = {
     failedAt: string;
 };
 
-/** Invoice.amount is stored in minor units for large values (same rule as the insights engine). */
+/** Invoice.amount is MINOR units (pence). */
 function toMajor(value: number) {
     if (!Number.isFinite(value) || value <= 0) return 0;
-    return value >= 10000 ? Math.round(value) / 100 : value;
+    return Math.round(value) / 100;
 }
 
 function demoItems(): FailedPaymentItem[] {

@@ -1,3 +1,5 @@
+import { getUsage } from "@/lib/usage/current";
+import { getOpenTickets } from "@/lib/support/openTickets";
 import { NextRequest, NextResponse } from "next/server";
 import OpenAI from "openai";
 import { prisma } from "@/lib/prisma";
@@ -79,77 +81,6 @@ function normaliseRisk(value: number) {
     if (!Number.isFinite(value)) return 0;
     if (value > 1) return clamp(value, 0, 100) / 100;
     return clamp(value, 0, 1);
-}
-
-function inferUsageTrend(args: {
-    churnRisk: number;
-    daysInactive: number | null;
-    healthScore: number | null;
-}) {
-    if (
-        (args.daysInactive ?? 0) >= 14 ||
-        args.churnRisk >= 0.7 ||
-        (args.healthScore ?? 100) < 45
-    ) {
-        return "down";
-    }
-
-    if (args.churnRisk <= 0.3 && (args.healthScore ?? 0) >= 75) {
-        return "up";
-    }
-
-    return "flat";
-}
-
-function inferEngagementScore(args: {
-    daysInactive: number | null;
-    healthScore: number | null;
-    churnRisk: number;
-}) {
-    const inactivePenalty = Math.min(40, (args.daysInactive ?? 0) * 1.5);
-    const churnPenalty = args.churnRisk * 35;
-    const healthBoost = (args.healthScore ?? 50) * 0.45;
-
-    return clamp(
-        Math.round(100 - inactivePenalty - churnPenalty + healthBoost),
-        0,
-        100
-    );
-}
-
-function inferRecentLoginCount(daysInactive: number | null) {
-    if (daysInactive === null) return 0;
-    if (daysInactive <= 2) return 14;
-    if (daysInactive <= 5) return 9;
-    if (daysInactive <= 10) return 5;
-    if (daysInactive <= 20) return 2;
-    return 0;
-}
-
-function buildReasonFlags(args: {
-    churnRisk: number;
-    healthScore: number | null;
-    daysInactive: number | null;
-    failedInvoiceCount: number;
-    usageTrend: "up" | "down" | "flat";
-    engagementScore: number;
-    recentLoginCount: number;
-    supportTicketCount: number;
-}) {
-    const flags: string[] = [];
-
-    if (args.churnRisk >= 0.8) flags.push("high_churn");
-    if ((args.healthScore ?? 100) < 40) flags.push("low_health");
-    if ((args.daysInactive ?? 0) >= 14) flags.push("inactive_14d");
-    if ((args.daysInactive ?? 0) >= 21) flags.push("inactive_21d");
-    if ((args.daysInactive ?? 0) >= 30) flags.push("inactive_30d");
-    if (args.failedInvoiceCount > 0) flags.push("billing_failed_recent");
-    if (args.usageTrend === "down") flags.push("usage_declining");
-    if (args.engagementScore <= 35) flags.push("low_engagement");
-    if (args.recentLoginCount <= 1) flags.push("minimal_logins");
-    if (args.supportTicketCount >= 3) flags.push("support_friction");
-
-    return flags;
 }
 
 function buildRiskAction(reason: string, riskScore: number) {
@@ -413,7 +344,6 @@ export async function GET(req: NextRequest) {
                             status: true,
                             updatedAt: true,
                             plan: true,
-                            seats: true,
                         },
                     },
                 },
@@ -468,7 +398,6 @@ export async function GET(req: NextRequest) {
                     status: true,
                     updatedAt: true,
                     plan: true,
-                    seats: true,
                 },
                 orderBy: { mrr: "desc" },
                 take: 50,
@@ -493,7 +422,6 @@ export async function GET(req: NextRequest) {
                     lastActiveAt: true,
                     updatedAt: true,
                     plan: true,
-                    seats: true,
                 },
                 orderBy: [{ healthScore: "desc" }, { mrr: "desc" }],
                 take: 50,
@@ -586,24 +514,15 @@ export async function GET(req: NextRequest) {
             }
         }
 
+        const [openTickets, usage] = await Promise.all([getOpenTickets(workspace.id), getUsage(workspace.id)]);
+
         for (const risk of accountRisks) {
             const riskScore = clamp(Number(risk.riskScore || 0), 1, 99);
             const churnRisk = normaliseRisk(Number(risk.customer?.churnRisk || 0));
             const healthScore = risk.customer?.healthScore ?? null;
             const daysInactive = daysSince(risk.customer?.lastActiveAt);
-            const usageTrend = inferUsageTrend({
-                churnRisk,
-                daysInactive,
-                healthScore,
-            });
-            const engagementScore = inferEngagementScore({
-                churnRisk,
-                daysInactive,
-                healthScore,
-            });
-            const recentLoginCount = inferRecentLoginCount(daysInactive);
-            const supportTicketCount =
-                churnRisk >= 0.75 || (healthScore ?? 100) < 45 ? 2 : 0;
+            // Undefined = unknown (no support tool, or no matched tickets), not zero.
+            const supportTicketCount = risk.customerId ? openTickets.get(risk.customerId) : undefined;
 
             const reason =
                 risk.reasonLabel ||
@@ -636,13 +555,12 @@ export async function GET(req: NextRequest) {
                     churnRisk,
                     healthScore,
                     daysInactive,
-                    usageTrend,
-                    engagementScore,
-                    recentLoginCount,
                     supportTicketCount,
+                    // Missing = unknown.
+                    activeDays30d: usage.get(risk.customerId ?? "")?.activeDays30d,
+                    usageChangePct: usage.get(risk.customerId ?? "")?.changePct ?? undefined,
                     status: risk.customer?.status,
                     plan: risk.customer?.plan,
-                    seats: risk.customer?.seats,
                     customerMrrMinor: Number(risk.customer?.mrr || 0),
                 },
             });
@@ -692,17 +610,6 @@ export async function GET(req: NextRequest) {
             const churnRisk = normaliseRisk(Number(customer.churnRisk || 50));
             const healthScore = customer.healthScore ?? null;
             const daysInactive = daysSince(customer.lastActiveAt);
-            const usageTrend = inferUsageTrend({
-                churnRisk,
-                daysInactive,
-                healthScore,
-            });
-            const engagementScore = inferEngagementScore({
-                churnRisk,
-                daysInactive,
-                healthScore,
-            });
-            const recentLoginCount = inferRecentLoginCount(daysInactive);
 
             addRow({
                 id: customer.id,
@@ -725,12 +632,8 @@ export async function GET(req: NextRequest) {
                     churnRisk,
                     healthScore,
                     daysInactive,
-                    usageTrend,
-                    engagementScore,
-                    recentLoginCount,
                     status: customer.status,
                     plan: customer.plan,
-                    seats: customer.seats,
                     customerMrrMinor: valueMinor,
                 },
             });
@@ -741,16 +644,6 @@ export async function GET(req: NextRequest) {
             const healthScore = Number(customer.healthScore || 70);
             const churnRisk = normaliseRisk(Number(customer.churnRisk || 0));
             const daysInactive = daysSince(customer.lastActiveAt);
-            const usageTrend = inferUsageTrend({
-                churnRisk,
-                daysInactive,
-                healthScore,
-            });
-            const engagementScore = inferEngagementScore({
-                churnRisk,
-                daysInactive,
-                healthScore,
-            });
 
             const upsideMultiplier = clamp(healthScore / 100, 0.7, 0.95) * 0.3;
             const valueMinor = Math.round(baseMrrMinor * upsideMultiplier);
@@ -773,11 +666,8 @@ export async function GET(req: NextRequest) {
                     healthScore,
                     churnRisk,
                     daysInactive,
-                    usageTrend,
-                    engagementScore,
                     status: "active",
                     plan: customer.plan,
-                    seats: customer.seats,
                     customerMrrMinor: baseMrrMinor,
                     estimatedExpansionMinor: valueMinor,
                 },
@@ -864,12 +754,7 @@ export async function GET(req: NextRequest) {
                             healthScore: true,
                             churnRisk: true,
                             mrrMinor: true,
-                            engagementScore: true,
-                            productUsageScore: true,
                             billingScore: true,
-                            supportScore: true,
-                            activeDays7d: true,
-                            activeDays30d: true,
                         },
                     }),
 
@@ -951,12 +836,7 @@ export async function GET(req: NextRequest) {
                             healthScore: latestHealth.healthScore,
                             churnRisk: latestHealth.churnRisk,
                             mrrMinor: latestHealth.mrrMinor,
-                            engagementScore: latestHealth.engagementScore,
-                            productUsageScore: latestHealth.productUsageScore,
                             billingScore: latestHealth.billingScore,
-                            supportScore: latestHealth.supportScore,
-                            activeDays7d: latestHealth.activeDays7d,
-                            activeDays30d: latestHealth.activeDays30d,
                         }
                         : null,
                     previousHealthSnapshot: previousHealth
@@ -965,12 +845,7 @@ export async function GET(req: NextRequest) {
                             healthScore: previousHealth.healthScore,
                             churnRisk: previousHealth.churnRisk,
                             mrrMinor: previousHealth.mrrMinor,
-                            engagementScore: previousHealth.engagementScore,
-                            productUsageScore: previousHealth.productUsageScore,
                             billingScore: previousHealth.billingScore,
-                            supportScore: previousHealth.supportScore,
-                            activeDays7d: previousHealth.activeDays7d,
-                            activeDays30d: previousHealth.activeDays30d,
                         }
                         : null,
                     recentEvents: events.slice(0, 5).map((event) => ({

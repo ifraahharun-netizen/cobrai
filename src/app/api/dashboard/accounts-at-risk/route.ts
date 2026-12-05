@@ -3,11 +3,13 @@ export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { getUsage } from "@/lib/usage/current";
+import { getOpenTickets } from "@/lib/support/openTickets";
 import { verifyFirebaseIdToken } from "@/lib/firebaseAdmin";
 
 import { buildAccountRisk } from "@/lib/risk/buildAccountRisk";
 import { buildRiskForecast } from "@/lib/risk/buildRiskForecast";
-import { billingRiskInputs } from "@/lib/risk/billingRisk";
+import { billingRiskInputs, usageDropPct } from "@/lib/risk/billingRisk";
 import { paymentRequiredFromError } from "@/lib/billing/access";
 
 type RiskLevel =
@@ -611,6 +613,8 @@ export async function GET(
             stripeInvoicesByCustomer.set(inv.customerId, list);
         }
 
+        const [openTickets, usage] = await Promise.all([getOpenTickets(workspace.id), getUsage(workspace.id)]);
+
         const computed: RiskRow[] =
             [];
 
@@ -648,6 +652,10 @@ export async function GET(
                         previousSnapshot?.riskScore ??
                         null,
 
+                    supportTicketsOpen: openTickets.get(c.id) ?? 0,
+
+                    usageDropPct: usageDropPct(usage.get(c.id)),
+
                     ...(c.stripeCustomerId
                         ? billingRiskInputs({
                             mrrMinor: Number(c.mrr || 0),
@@ -656,6 +664,8 @@ export async function GET(
                             subscriptionStatus: c.status || "",
                             cancelAtPeriodEnd: cancelScheduled.has(c.stripeCustomerId),
                             invoices: stripeInvoicesByCustomer.get(c.id) ?? [],
+                            supportTicketsOpen: openTickets.get(c.id) ?? 0,
+                            usage: usage.get(c.id),
                         })
                         : {}),
                 });

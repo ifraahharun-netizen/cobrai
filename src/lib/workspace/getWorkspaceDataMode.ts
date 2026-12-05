@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { isDataProvider } from "@/lib/integrations/providers";
 
 export type WorkspaceDataMode = {
     workspaceId: string;
@@ -40,7 +41,7 @@ export async function getWorkspaceDataMode(
     }
 
     const connectedIntegrations = workspace.integrations
-        .filter((integration) => integration.status === "connected")
+        .filter((integration) => integration.status === "connected" && isDataProvider(integration.provider))
         .map((integration) => integration.provider);
 
     const hasLiveCustomers = workspace.customers.length > 0;

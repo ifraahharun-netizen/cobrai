@@ -16,6 +16,11 @@ import type Stripe from "stripe";
 import { prisma } from "@/lib/prisma";
 import { getStripeClient } from "@/lib/stripe";
 import { buildAccountRisk } from "@/lib/risk/buildAccountRisk";
+import { getOpenTickets } from "@/lib/support/openTickets";
+import { getUsage } from "@/lib/usage/current";
+import type { CustomerUsage } from "@/lib/usage/summary";
+import { endDemoMode } from "@/lib/demo/endDemoMode";
+import { sendRiskAlerts } from "@/lib/integrations/riskAlerts";
 import { runWorkspaceAnalyticsPipeline } from "@/lib/analytics/runWorkspaceAnalyticsPipeline";
 import {
     PAYING_STATUSES,
@@ -246,6 +251,10 @@ export async function applyCustomerState(args: {
     previousMonthMrrMinor: number | null;
     /** Pre-loaded invoices; read from the database when omitted. */
     invoices?: CustomerInvoiceRow[];
+    /** Pre-loaded unresolved tickets per customer; read when omitted. */
+    openTickets?: Map<string, number>;
+    /** Pre-loaded product usage per customer; read when omitted. */
+    usage?: Map<string, CustomerUsage>;
 }) {
     const { workspaceId, stripeCustomer, subscriptions } = args;
     const current = customerMrr(subscriptions, { coupons: args.coupons });
@@ -279,6 +288,9 @@ export async function applyCustomerState(args: {
             take: 20,
         }));
 
+    const openTickets = args.openTickets ?? (await getOpenTickets(workspaceId));
+    const usage = args.usage ?? (await getUsage(workspaceId));
+
     await applyBillingRisk({
         workspaceId,
         customerId: customer.id,
@@ -290,6 +302,8 @@ export async function applyCustomerState(args: {
         subscriptionStatus: status,
         cancelAtPeriodEnd: hasScheduledCancellation(subscriptions),
         invoices,
+        supportTicketsOpen: openTickets.get(customer.id) ?? 0,
+        usage: usage.get(customer.id),
     });
 
     return customer.id;
@@ -306,6 +320,8 @@ async function applyBillingRisk(args: {
     subscriptionStatus: string;
     cancelAtPeriodEnd: boolean;
     invoices: CustomerInvoiceRow[];
+    supportTicketsOpen: number;
+    usage?: CustomerUsage;
 }) {
     const risk = args.canceled
         ? null
@@ -604,6 +620,7 @@ export async function syncConnectedStripeWorkspace(
         invoicesByCustomer.set(i.customerId, list);
     }
 
+    const [openTickets, usage] = await Promise.all([getOpenTickets(workspaceId), getUsage(workspaceId)]);
     for (const [stripeCustomerId, subs] of subsByCustomer) {
         const stripeCustomer = customerById.get(stripeCustomerId)!;
         const cobraiId = cobraiIdByStripeId.get(stripeCustomerId);
@@ -615,6 +632,8 @@ export async function syncConnectedStripeWorkspace(
             previousMonthMrrMinor: prevMrr.get(stripeCustomerId) ?? null,
             // Same window as the accounts-at-risk route: latest 20 invoices.
             invoices: cobraiId ? (invoicesByCustomer.get(cobraiId) ?? []).slice(0, 20) : [],
+            openTickets,
+            usage,
         });
     }
 
@@ -648,9 +667,14 @@ export async function syncConnectedStripeWorkspace(
         },
     });
 
+    // Before the analytics and alerts below, so they see only real data.
+    await endDemoMode(workspaceId);
+
     if (options.runPipeline !== false) {
         await runWorkspaceAnalyticsPipeline(workspaceId);
     }
+
+    await sendRiskAlerts(workspaceId);
 
     let totalMrrMinor = 0;
     let trialMrrMinor = 0;

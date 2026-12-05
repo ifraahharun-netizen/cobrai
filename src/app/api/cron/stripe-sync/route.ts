@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { timingSafeEqual } from "crypto";
 import { prisma } from "@/lib/prisma";
+import { runHubSpotSync } from "@/lib/hubspot/runSync";
+import { runDataSync, type DataTool } from "@/lib/support/sync";
+import { SUPPORT_TOOLS } from "@/lib/support/tools";
+import { USAGE_TOOLS } from "@/lib/usage/tools";
 import { syncConnectedStripeWorkspace } from "@/lib/stripe-connect/sync";
 
 export const runtime = "nodejs";
@@ -23,7 +27,7 @@ function isAuthorised(req: Request) {
 }
 
 /*
- * Daily re-sync of every connected Stripe account (Vercel Cron, see
+ * Daily re-sync of every connected Stripe account, then HubSpot (Vercel Cron, see
  * vercel.json). Gives every month an MRR snapshot even when no webhook
  * events arrive.
  */
@@ -33,8 +37,30 @@ export async function GET(req: Request) {
     }
 
     const started = Date.now();
+
+    // Support tickets and product usage first, so the Stripe and HubSpot syncs below score with
+    // today's data. Limited to a third of the run.
+    const tools = { total: 0, synced: 0, failed: 0 };
+    const toolRows = await prisma.integration.findMany({
+        where: { provider: { in: [...SUPPORT_TOOLS, ...USAGE_TOOLS] }, status: "connected", workspace: { demoMode: false } },
+        select: { workspaceId: true, provider: true },
+        orderBy: { lastSyncedAt: { sort: "asc", nulls: "first" } },
+    });
+    tools.total = toolRows.length;
+    for (const row of toolRows) {
+        if (Date.now() - started > TIME_BUDGET_MS / 3) break;
+        try {
+            await runDataSync(row.workspaceId, row.provider as DataTool);
+            tools.synced += 1;
+        } catch (error) {
+            console.error(`[cron/stripe-sync] ${row.provider} for workspace ${row.workspaceId} failed:`, error);
+            tools.failed += 1;
+        }
+    }
+
     const workspaces = await prisma.workspace.findMany({
-        where: { stripeAccountId: { not: null }, demoMode: false },
+        // Includes demo workspaces whose first sync failed; a good one ends demo mode.
+        where: { stripeAccountId: { not: null } },
         select: { id: true },
         orderBy: { stripeLastSyncedAt: { sort: "asc", nulls: "first" } },
     });
@@ -59,8 +85,30 @@ export async function GET(req: Request) {
         }
     }
 
+    // HubSpot shares this run (and what's left of its time) so it needs no cron
+    // of its own. Never-synced and least recently synced first.
+    const hubspot = { total: 0, synced: 0, failed: 0 };
+    const hubspotRows = await prisma.integration.findMany({
+        where: { provider: "hubspot", status: "connected" },
+        select: { workspaceId: true },
+        orderBy: { lastSyncedAt: { sort: "asc", nulls: "first" } },
+    });
+    hubspot.total = hubspotRows.length;
+    for (const row of hubspotRows) {
+        if (Date.now() - started > TIME_BUDGET_MS) break;
+        try {
+            await runHubSpotSync(row.workspaceId);
+            hubspot.synced += 1;
+        } catch (error) {
+            console.error(`[cron/stripe-sync] HubSpot for workspace ${row.workspaceId} failed:`, error);
+            hubspot.failed += 1;
+        }
+    }
+
     return NextResponse.json({
         ok: true,
+        tools,
+        hubspot,
         total: workspaces.length,
         synced: results.filter((r) => r.ok).length,
         failed: results.filter((r) => !r.ok).length,

@@ -409,9 +409,8 @@ function normalizeDashboardChurnPct(value: unknown) {
     const num = Number(value ?? 0);
 
     if (!Number.isFinite(num)) return 0;
-    if (num > 20) return Number((num / 10).toFixed(1));
 
-    return Number(num.toFixed(1));
+    return Number(Math.min(100, Math.max(0, num)).toFixed(1));
 }
 
 function accountDateTime(value?: string) {
@@ -783,7 +782,7 @@ export default function DashboardPage() {
         apiDemoMode === false &&
         churnMonths.length >= 6 &&
         churnPct.length >= 6 &&
-        churnPct.every((v) => Number.isFinite(v) && v > 0 && v <= 20);
+        churnPct.every((v) => Number.isFinite(v) && v >= 0 && v <= 100);
 
     const hasLiveMrr =
         apiDemoMode === false &&
@@ -831,29 +830,11 @@ export default function DashboardPage() {
         !isTrialActive &&
         effectivePlan === "starter";
 
-    const activeChurnMonths = isDemoMode
-        ? demoChurnMonths
-        : hasLiveChurn
-            ? churnMonths
-            : demoChurnMonths;
-
-    const activeChurnPct = isDemoMode
-        ? demoChurnPct
-        : hasLiveChurn
-            ? churnPct
-            : demoChurnPct;
-
-    const activeMrrMonths = isDemoMode
-        ? demoMrrMonths
-        : hasLiveMrr
-            ? mrrNames
-            : demoMrrMonths;
-
-    const activeMrrVals = isDemoMode
-        ? demoMrrVals
-        : hasLiveMrr
-            ? mrrVals
-            : demoMrrVals;
+    // Never demo figures on a live workspace, even when the real one is zero.
+    const activeChurnMonths = isDemoMode ? demoChurnMonths : churnMonths;
+    const activeChurnPct = isDemoMode ? demoChurnPct : churnPct;
+    const activeMrrMonths = isDemoMode ? demoMrrMonths : mrrNames;
+    const activeMrrVals = isDemoMode ? demoMrrVals : mrrVals;
 
     const activeRiskAccounts = isDemoMode ? demoRiskAccounts : riskAccounts;
     const activeOpportunityAccounts = isDemoMode ? demoOpportunities : opportunityAccounts;

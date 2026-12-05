@@ -1,5 +1,7 @@
 // lib/ai/generateWorkspaceInsights.ts
 
+import { getUsage } from "@/lib/usage/current";
+import { getOpenTickets } from "@/lib/support/openTickets";
 import OpenAI from "openai";
 import { Prisma } from "@prisma/client";
 import prisma from "@/lib/prisma";
@@ -350,7 +352,7 @@ export async function generateWorkspaceInsights(args: {
                     churnPrediction: "No major churn acceleration detected.",
 
                     engagementAnalysis:
-                        "Customer engagement trends remain relatively consistent.",
+                        "Engagement isn't known yet.",
 
                     revenueForecast:
                         "Revenue is expected to remain stable if current trends continue.",
@@ -481,15 +483,11 @@ export async function generateWorkspaceInsights(args: {
         customers: topCustomers,
         failedInvoices,
         source: sourceMode,
+        openTickets: await getOpenTickets(args.workspaceId),
+        usage: await getUsage(args.workspaceId),
     });
-    function toMinorAmount(value: number) {
-        if (!Number.isFinite(value) || value <= 0) return 0;
-
-        return value >= 10000 ? Math.round(value) : Math.round(value * 100);
-    }
-
     const customerMrrMinor = customerFacts.reduce(
-        (sum, c) => sum + toMinorAmount(Number(c.mrr || 0)),
+        (sum, c) => sum + Number(c.mrr || 0),
         0
     );
 
@@ -500,7 +498,8 @@ export async function generateWorkspaceInsights(args: {
 
     const analyticsSnapshotMrrMinor =
         typeof latestWorkspaceSnapshot?.totalMrr === "number"
-            ? toMinorAmount(latestWorkspaceSnapshot.totalMrr)
+            // WorkspaceAnalyticsSnapshot money is MAJOR units.
+            ? Math.round(latestWorkspaceSnapshot.totalMrr * 100)
             : 0;
 
     const totalMrr = Math.max(
@@ -525,11 +524,19 @@ export async function generateWorkspaceInsights(args: {
         (c) => Number(c.daysInactive || 0) >= 7
     );
 
+    // Last activity is the only engagement data there is, and only some tools supply it.
+    const activityKnown = customerFacts.some((c) => c.daysInactive !== null);
+    const engagementSummary = !activityKnown
+        ? "Engagement isn't known yet. Connect a tool with customer activity to see it."
+        : inactiveCustomers.length > 0
+            ? `${inactiveCustomers.length} account${inactiveCustomers.length === 1 ? " has" : "s have"} had no recorded activity for a week or more.`
+            : "No account with recorded activity has been inactive for a week or more.";
+
     const failedBillingCustomers = customerFacts.filter(
         (c) => c.recentBillingFailure
     );
 
-    const engagementScore = Math.max(
+    const retentionHealthScore = Math.max(
         0,
         Math.min(
             100,
@@ -558,7 +565,7 @@ export async function generateWorkspaceInsights(args: {
                 -15,
                 Math.min(
                     30,
-                    Number((((engagementScore - 50) / 5) - projectedChurnPct).toFixed(1))
+                    Number((((retentionHealthScore - 50) / 5) - projectedChurnPct).toFixed(1))
                 )
             )
             : 0;
@@ -574,7 +581,7 @@ export async function generateWorkspaceInsights(args: {
 
         businessMetrics: {
             totalMrr,
-            engagementScore,
+            retentionHealthScore,
             projectedChurnPct,
             projectedGrowthPct,
             nextMonthMrr,
@@ -607,6 +614,9 @@ export async function generateWorkspaceInsights(args: {
 
             grounding:
                 "Use only facts explicitly present in customerFacts or workspaceAnalytics. Do not infer unsupported product usage or customer behavior.",
+
+            moneyUnits:
+                "customerFacts and businessMetrics money is in minor units (pence or cents): divide by 100 before writing an amount. workspaceAnalytics money is already in major units.",
 
             wording:
                 "Keep every insight concise, executive-level, intelligent, and operationally useful.",
@@ -700,9 +710,9 @@ export async function generateWorkspaceInsights(args: {
 
             businessNarrative: {
                 headline:
-                    engagementScore >= 75
+                    retentionHealthScore >= 75
                         ? "Customer retention remains stable despite early churn signals."
-                        : engagementScore >= 55
+                        : retentionHealthScore >= 55
                             ? "Retention is stable, but early churn signals need attention."
                             : "Retention risk is rising across vulnerable accounts.",
 
@@ -712,7 +722,7 @@ export async function generateWorkspaceInsights(args: {
                         : "Cobrai did not detect broad retention instability this period.",
 
                 businessHealth:
-                    engagementScore >= 75
+                    retentionHealthScore >= 75
                         ? "Overall customer health remains steady, with isolated risk signals being monitored."
                         : "Customer health needs attention due to churn exposure, inactivity, or unresolved risk signals.",
 
@@ -720,9 +730,7 @@ export async function generateWorkspaceInsights(args: {
                     `${projectedChurnPct.toFixed(1)}% projected churn next month based on current risk patterns and account health.`,
 
                 engagementAnalysis:
-                    inactiveCustomers.length > 0
-                        ? `${inactiveCustomers.length} account${inactiveCustomers.length === 1 ? "" : "s"} show weaker engagement and should be reviewed before risk increases.`
-                        : "Engagement remains stable with no major inactivity cluster detected this period.",
+                    engagementSummary,
 
                 revenueForecast:
                     `Next-month MRR is projected at ${formatCurrencyFromMinor(
@@ -730,7 +738,7 @@ export async function generateWorkspaceInsights(args: {
                         workspaceCurrency
                     )}, a ${projectedGrowthPct >= 0 ? "+" : ""}${projectedGrowthPct.toFixed(
                         1
-                    )}% movement based on current MRR, churn exposure, engagement health, and billing-risk signals.`,
+                    )}% movement based on current MRR, churn exposure, account health, and billing-risk signals.`,
 
                 forecastExplanation: {
                     mrr:
@@ -739,19 +747,19 @@ export async function generateWorkspaceInsights(args: {
                         "Churn is expected to remain controlled because no major churn acceleration was detected.",
                 },
                 health: {
-                    overallScore: engagementScore,
+                    overallScore: retentionHealthScore,
                     label:
-                        engagementScore >= 80
+                        retentionHealthScore >= 80
                             ? "Strong"
-                            : engagementScore >= 65
+                            : retentionHealthScore >= 65
                                 ? "Healthy"
-                                : engagementScore >= 45
+                                : retentionHealthScore >= 45
                                     ? "Watch"
                                     : "At Risk",
                     summary:
-                        engagementScore >= 75
+                        retentionHealthScore >= 75
                             ? "Retention health is stable with manageable churn exposure."
-                            : "Retention health needs attention due to weak engagement and elevated customer risk.",
+                            : "Retention health needs attention due to elevated customer risk.",
                 },
 
                 forecast: {
@@ -759,20 +767,20 @@ export async function generateWorkspaceInsights(args: {
                     projectedGrowthPct,
                     predictedChurnPct: projectedChurnPct,
                     confidence:
-                        engagementScore >= 75
+                        retentionHealthScore >= 75
                             ? "High"
-                            : engagementScore >= 55
+                            : retentionHealthScore >= 55
                                 ? "Medium"
                                 : "Low",
                 },
 
                 mrrDrivers: [
                     {
-                        label: "Engagement health",
-                        impact: engagementScore,
-                        direction: engagementScore >= 60 ? "positive" : "negative",
+                        label: "Retention health",
+                        impact: retentionHealthScore,
+                        direction: retentionHealthScore >= 60 ? "positive" : "negative",
                         explanation:
-                            "Engagement health is influencing the next-month revenue outlook and retention stability.",
+                            "Account health is influencing the next-month revenue outlook and retention stability.",
                     },
                     {
                         label: "Churn exposure",
@@ -783,7 +791,6 @@ export async function generateWorkspaceInsights(args: {
                     },
                 ],
 
-                engagementScore,
             },
 
             cached: false,
@@ -879,7 +886,7 @@ You analyze:
 - revenue movement
 - expansion opportunities
 - billing instability
-- customer engagement
+- customer activity, where daysInactive is known
 - operational inefficiencies
 
 You think like:
@@ -904,7 +911,6 @@ Always explain:
 - what action should happen now
 - which revenue drivers influenced growth
 - which accounts represent the biggest churn exposure
-- whether engagement health is improving or deteriorating
 - how billing instability affects retention
 - what the next-month revenue outlook looks like
 
@@ -919,24 +925,25 @@ Return:
 - operational recommendations
 - churn predictions
 - revenue forecasting
-- engagement health analysis
 - key MRR drivers
 - highest-risk accounts
 - concise but intelligent summaries
 
 Never hallucinate metrics.
 For businessNarrative.forecastExplanation:
-- mrr must explain why the next MRR forecast is likely, using current MRR, engagement health, churn exposure, failed billing, expansion signals, and customer risk.
+- mrr must explain why the next MRR forecast is likely, using current MRR, retention health, churn exposure, failed billing, expansion signals, and customer risk.
 - churn must explain why the churn forecast is likely, using high-risk accounts, inactivity, billing issues, customer health, and retention progress.
 - Keep each explanation under 22 words.
 - Do not say “based on the last 6 months” unless monthly history is explicitly supplied.
 - Do not invent causes that are not present in the payload.
 Only use supplied analytics data.
+Product usage is only activeDays30d and usageChangePct, on the customers that have them. Never describe logins, seats, feature use or any other usage, and never describe usage for a customer without them.
+engagementAnalysis may only describe daysInactive, activeDays30d and usageChangePct. A null or missing value means unknown, not inactive; if none are known, say engagement isn't known yet.
+A missing supportTicketCount means unknown, not zero.
 
 Focus heavily on:
 - revenue risk
 - churn acceleration
-- engagement deterioration
 - billing instability
 - expansion likelihood
 - retention leverage opportunities
@@ -972,15 +979,14 @@ Return JSON with this exact top-level shape:
       "confidence": "Low" | "Medium" | "High"
     },
     "mrrDrivers": [],
-    "riskAccounts": [],
-    "engagementScore": number
+    "riskAccounts": []
   },
   "executiveSummary": {}
 }
   For businessNarrative.riskAccounts:
 - recommendedAction must be specific to the actual signal.
 - If billing/payment/invoice failed: use card update or billing recovery wording. Never say a payment will be retried or charged: Cobrai can't do that.
-- If usage dropped, inactive, or low engagement: use usage recovery or reactivation wording.
+- If inactive: use usage recovery or reactivation wording.
 - If renewal risk: use renewal check-in wording.
 - If downgrade signal: use downgrade prevention wording.
 - Do NOT repeat "Trigger retention follow-up" for every account.
@@ -1112,23 +1118,23 @@ Return STRICT JSON.
         const businessNarrative =
             parsed?.businessNarrative ?? {
                 headline:
-                    engagementScore >= 70
+                    retentionHealthScore >= 70
                         ? "Business retention health is stable."
                         : "Retention risk signals require attention.",
 
                 summary:
-                    "Cobrai identified key retention, engagement, and revenue signals impacting overall business health.",
+                    "Cobrai identified key retention and revenue signals impacting overall business health.",
 
                 businessHealth:
-                    engagementScore >= 70
-                        ? "Customer engagement and retention remain relatively healthy."
+                    retentionHealthScore >= 70
+                        ? "Customer retention remains relatively healthy."
                         : "Churn exposure and inactivity trends weakened overall health.",
 
                 churnPrediction:
-                    `Projected churn is approximately ${projectedChurnPct.toFixed(1)}% next month based on engagement and risk trends.`,
+                    `Projected churn is approximately ${projectedChurnPct.toFixed(1)}% next month based on risk trends.`,
 
                 engagementAnalysis:
-                    `${inactiveCustomers.length} accounts show low engagement patterns contributing to retention risk.`,
+                    engagementSummary,
 
                 revenueForecast:
                     `Projected next month MRR is ${formatCurrencyFromMinor(
@@ -1143,20 +1149,20 @@ Return STRICT JSON.
                         "Churn is expected to remain controlled because no major churn acceleration was detected.",
                 },
                 health: {
-                    overallScore: engagementScore,
+                    overallScore: retentionHealthScore,
 
                     label:
-                        engagementScore >= 80
+                        retentionHealthScore >= 80
                             ? "Strong"
-                            : engagementScore >= 65
+                            : retentionHealthScore >= 65
                                 ? "Healthy"
-                                : engagementScore >= 45
+                                : retentionHealthScore >= 45
                                     ? "Watch"
                                     : "At Risk",
 
                     summary:
-                        engagementScore >= 70
-                            ? "Engagement and retention metrics are stable."
+                        retentionHealthScore >= 70
+                            ? "Retention metrics are stable."
                             : "Business health weakened due to churn and inactivity.",
                 },
 
@@ -1169,40 +1175,14 @@ Return STRICT JSON.
                         projectedChurnPct,
 
                     confidence:
-                        engagementScore >= 75
+                        retentionHealthScore >= 75
                             ? "High"
-                            : engagementScore >= 55
+                            : retentionHealthScore >= 55
                                 ? "Medium"
                                 : "Low",
                 },
 
-                mrrDrivers: [
-                    {
-                        label:
-                            "Expansion revenue",
-
-                        impact: 24,
-
-                        direction:
-                            "positive",
-
-                        explanation:
-                            "Expansion activity from retained customers increased MRR.",
-                    },
-
-                    {
-                        label:
-                            "Customer inactivity",
-
-                        impact: 16,
-
-                        direction:
-                            "negative",
-
-                        explanation:
-                            "Reduced engagement increased churn exposure.",
-                    },
-                ],
+                mrrDrivers: [],
                 riskAccounts:
                     highRiskCustomers
                         .slice(0, 5)
@@ -1220,7 +1200,7 @@ Return STRICT JSON.
                                 customerId: c.id,
                                 customerName: c.name,
                                 churnRisk: c.churnRisk,
-                                mrrAtRiskMinor: Math.round(c.mrr * 100),
+                                mrrAtRiskMinor: Math.round(c.mrr),
                                 reason,
                                 recommendedAction,
                                 opportunity: "Retention recovery",
@@ -1228,7 +1208,6 @@ Return STRICT JSON.
                                 suggestedAction: recommendedAction,
                             };
                         }),
-                engagementScore,
             };
 
 
@@ -1239,21 +1218,21 @@ Return STRICT JSON.
                 overallScore:
                     businessNarrative?.health?.overallScore && businessNarrative.health.overallScore > 0
                         ? businessNarrative.health.overallScore
-                        : engagementScore,
+                        : retentionHealthScore,
 
                 label:
                     businessNarrative?.health?.label ||
-                    (engagementScore >= 80
+                    (retentionHealthScore >= 80
                         ? "Strong"
-                        : engagementScore >= 65
+                        : retentionHealthScore >= 65
                             ? "Healthy"
-                            : engagementScore >= 45
+                            : retentionHealthScore >= 45
                                 ? "Watch"
                                 : "At Risk"),
 
                 summary:
                     businessNarrative?.health?.summary ||
-                    "Business health calculated from engagement, churn exposure and customer activity.",
+                    "Business health calculated from account health, churn exposure and customer activity.",
             },
 
             forecast: {
@@ -1275,32 +1254,26 @@ Return STRICT JSON.
 
                 confidence:
                     businessNarrative?.forecast?.confidence ||
-                    (engagementScore >= 75
+                    (retentionHealthScore >= 75
                         ? "High"
-                        : engagementScore >= 55
+                        : retentionHealthScore >= 55
                             ? "Medium"
                             : "Low"),
             },
-
-            engagementScore:
-                businessNarrative?.engagementScore &&
-                    businessNarrative.engagementScore > 0
-                    ? businessNarrative.engagementScore
-                    : engagementScore,
 
             mrrDrivers:
                 businessNarrative?.mrrDrivers?.length
                     ? businessNarrative.mrrDrivers
                     : [
                         {
-                            label: "Engagement health",
-                            impact: engagementScore,
+                            label: "Retention health",
+                            impact: retentionHealthScore,
                             direction:
-                                engagementScore >= 60
+                                retentionHealthScore >= 60
                                     ? ("positive" as const)
                                     : ("negative" as const),
                             explanation:
-                                "Customer engagement trends directly influence retention stability and projected revenue movement.",
+                                "Account health is influencing retention stability and projected revenue movement.",
                         },
                         {
                             label: "Churn exposure",

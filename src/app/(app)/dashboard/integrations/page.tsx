@@ -1,87 +1,19 @@
 "use client";
 
-import { startIntegrationConnect } from "@/lib/integrations/startConnect.client";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { onAuthStateChanged, type User } from "firebase/auth";
 import { useRouter } from "next/navigation";
-import { RefreshCw, RotateCcw } from "lucide-react";
-import type { IconType } from "react-icons";
-import {
-    SiGmail,
-    SiGoogleanalytics,
-    SiHubspot,
-    SiIntercom,
-    SiMixpanel,
-    SiPaddle,
-    SiPosthog,
-    SiQuickbooks,
-    SiResend,
-    SiSalesforce,
-    SiSlack,
-    SiStripe,
-    SiZapier,
-    SiZendesk,
-} from "react-icons/si";
+import { Plus, Search } from "lucide-react";
 import { getFirebaseAuth } from "@/lib/firebase.client";
+import { startIntegrationConnect } from "@/lib/integrations/startConnect.client";
+import { HEADER_LOGOS } from "./headerLogos";
+import { RequestToolDialog } from "./RequestToolDialog";
+import { Modal } from "./Modal";
+import { ToolCard } from "./ToolCard";
+import { CATEGORIES, TOOLS as ALL_TOOLS, connectErrorMessage, type ToolInfo, type ToolStatus } from "./tools";
 import styles from "./integrations.module.css";
 
-type ToolStatus = "connected" | "not_connected" | "coming_soon";
-type ToolStatusOrSetup = ToolStatus | "setup";
-type ProviderKey =
-    | "stripe"
-    | "paddle"
-    | "quickbooks"
-    | "hubspot"
-    | "salesforce"
-    | "posthog"
-    | "mixpanel"
-    | "ga4"
-    | "intercom"
-    | "zendesk"
-    | "resend"
-    | "gmail"
-    | "slack"
-    | "zapier";
-
-type ToolCategory = "Billing & revenue" | "CRM" | "Product usage" | "Support" | "Email & alerts" | "Automation";
-
-const CATEGORY_ORDER: Array<{ name: ToolCategory; text: string }> = [
-    { name: "Billing & revenue", text: "MRR, renewals and failed payments." },
-    { name: "CRM", text: "Account owners, lifecycle stage and deal activity." },
-    { name: "Product usage", text: "Logins, feature use and engagement drops, the earliest churn signals." },
-    { name: "Support", text: "Ticket volume and sentiment, which often spike before churn." },
-    { name: "Email & alerts", text: "Send retention emails and get notified about at-risk accounts." },
-    { name: "Automation", text: "Trigger workflows in your other tools." },
-];
-
-/** Tools Cobrai can't connect to yet; shown as "Coming soon". */
-const UPCOMING: Array<Omit<Tool, "status">> = [
-    { key: "paddle", name: "Paddle", category: "Billing & revenue", Icon: SiPaddle, colour: "#c79400", desc: "Subscriptions and payments for software businesses", signals: ["MRR", "Renewals", "Dunning"] },
-    { key: "quickbooks", name: "QuickBooks", category: "Billing & revenue", Icon: SiQuickbooks, colour: "#2ca01c", desc: "Invoices and accounts receivable", signals: ["Invoices", "Overdue payments"] },
-    { key: "salesforce", name: "Salesforce", category: "CRM", Icon: SiSalesforce, colour: "#00a1e0", desc: "Enterprise CRM signals", signals: ["Opportunities", "Accounts", "Renewals"] },
-    { key: "posthog", name: "PostHog", category: "Product usage", Icon: SiPosthog, colour: "#f54e00", desc: "Product analytics and feature usage", signals: ["Active users", "Feature use", "Drop-offs"] },
-    { key: "mixpanel", name: "Mixpanel", category: "Product usage", Icon: SiMixpanel, colour: "#7856ff", desc: "Event-based product analytics", signals: ["Events", "Retention cohorts", "Funnels"] },
-    { key: "ga4", name: "Google Analytics 4", category: "Product usage", Icon: SiGoogleanalytics, colour: "#e37400", desc: "Website and product usage signals", signals: ["Sessions", "Funnels", "Events"] },
-    { key: "intercom", name: "Intercom", category: "Support", Icon: SiIntercom, colour: "#286efa", desc: "Conversations and support tickets", signals: ["Ticket volume", "Response times", "CSAT"] },
-    { key: "zendesk", name: "Zendesk", category: "Support", Icon: SiZendesk, colour: "#03363d", desc: "Support tickets and satisfaction", signals: ["Tickets", "Escalations", "CSAT"] },
-    { key: "gmail", name: "Gmail", category: "Email & alerts", Icon: SiGmail, colour: "#ea4335", desc: "Send retention emails from your team inbox", signals: ["Sent emails", "Replies"] },
-    { key: "slack", name: "Slack", category: "Email & alerts", Icon: SiSlack, colour: "#4a154b", desc: "At-risk account alerts in your channels", signals: ["Risk alerts", "Daily digest"] },
-    { key: "zapier", name: "Zapier", category: "Automation", Icon: SiZapier, colour: "#ff4f00", desc: "Connect Cobrai to thousands of apps", signals: ["Triggers", "Actions"] },
-];
-
-type Tool = {
-    key: ProviderKey;
-    name: string;
-    desc: string;
-    status: ToolStatusOrSetup;
-    signals: string[];
-    category: ToolCategory;
-    Icon: IconType;
-    colour: string;
-    lastSyncedAt?: string | null;
-    lastSyncError?: string | null;
-    externalAccountId?: string | null;
-};
+const RESEND_SETTINGS = "/dashboard/settings?tab=Integration&section=resend";
 
 type IntegrationRow = {
     provider: string;
@@ -89,485 +21,364 @@ type IntegrationRow = {
     lastSyncedAt?: string | null;
     lastSyncError?: string | null;
     externalAccountId?: string | null;
-    metadata?: unknown;
+    externalAccountName?: string | null;
 };
 
-type IntegrationStatusRes = {
-    ok: boolean;
-    integrations?: IntegrationRow[];
-    error?: string;
-};
+type Action = "connect" | "disconnect" | "sync" | "test";
+
+type View = "all" | "connected" | "disconnected";
+
+const messageOf = (e: unknown, fallback: string) => (e instanceof Error && e.message ? e.message : fallback);
 
 export default function IntegrationsPage() {
     const router = useRouter();
-    const [toast, setToast] = useState<string | null>(null);
     const [user, setUser] = useState<User | null>(null);
-    const [syncingHubSpot, setSyncingHubSpot] = useState(false);
-    const [syncingStripe, setSyncingStripe] = useState(false);
-    const [loadingStatus, setLoadingStatus] = useState(true);
-    const [busyKey, setBusyKey] = useState<string | null>(null);
-    const [integrationRows, setIntegrationRows] = useState<IntegrationRow[]>([]);
-    const [view, setView] = useState<"all" | "connected" | "disconnected">("all");
-    const [openDetails, setOpenDetails] = useState<string | null>(null);
+    const [rows, setRows] = useState<IntegrationRow[]>([]);
+    const [unavailable, setUnavailable] = useState<string[]>([]);
+    const [loaded, setLoaded] = useState(false);
+    const [view, setView] = useState<View>("all");
+    const [query, setQuery] = useState("");
+    const [toast, setToast] = useState<string | null>(null);
+    const [requesting, setRequesting] = useState<string | null>(null);
+    const [picking, setPicking] = useState(false);
+    const [panel, setPanel] = useState<{ key: string; mode: "connect" | "disconnect" } | null>(null);
+    const [working, setWorking] = useState<{ key: string; action: Action } | null>(null);
+    const [cardError, setCardError] = useState<{ key: string; message: string } | null>(null);
+    const [sending, setSending] = useState(false);
+    const [requestError, setRequestError] = useState<string | null>(null);
 
-    useEffect(() => {
-        const auth = getFirebaseAuth();
-        const unsub = onAuthStateChanged(auth, (u) => setUser(u));
-        return () => unsub();
-    }, []);
-
-    const loadStatus = useCallback(async () => {
+    const loadStatus = useCallback(async (user: User) => {
         try {
-            if (!user) {
-                setIntegrationRows([]);
-                setLoadingStatus(false);
-                return;
-            }
-
-            setLoadingStatus(true);
-
-            const token = await user.getIdToken(true);
-
+            const token = await user.getIdToken();
             const res = await fetch("/api/integrations/status", {
-                method: "GET",
-                headers: {
-                    Authorization: `Bearer ${token}`,
-                },
+                headers: { Authorization: `Bearer ${token}` },
                 cache: "no-store",
             });
-
-            const data = (await res.json()) as IntegrationStatusRes;
-
-            if (!res.ok || !data?.ok) {
-                throw new Error(data?.error || "Failed to load integration status");
-            }
-
-            setIntegrationRows(Array.isArray(data.integrations) ? data.integrations : []);
-        } catch (e: any) {
-            setIntegrationRows([]);
-            setToast(e?.message || "Failed to load integration status");
-        } finally {
-            setLoadingStatus(false);
+            const data = await res.json().catch(() => null);
+            if (!res.ok || !data?.ok) throw new Error(data?.error);
+            setRows(Array.isArray(data.integrations) ? data.integrations : []);
+            setUnavailable(Array.isArray(data.unavailable) ? data.unavailable : []);
+            setLoaded(true);
+        } catch (e) {
+            setToast(messageOf(e, "Couldn't load your connections. Refresh the page."));
         }
-    }, [user]);
+    }, []);
 
+    // Back from Stripe or HubSpot: say how it went, then tidy the address.
+    const showConnectResult = useCallback(() => {
+        const params = new URLSearchParams(window.location.search);
+        const tool = ALL_TOOLS.find((t) => t.method === "oauth" && params.has(t.key));
+        const name = tool?.name;
+        const result = tool ? params.get(tool.key) : null;
+        const error = params.get("error");
+        if (!name && !error) return;
+
+        if (error) setToast(connectErrorMessage(error));
+        else if (result === "connected") setToast(`${name} connected. The first sync is running.`);
+        else setToast(`${name} didn't complete the connection. Try again.`);
+        window.history.replaceState(null, "", window.location.pathname);
+    }, []);
+
+    useEffect(
+        () =>
+            onAuthStateChanged(getFirebaseAuth(), (signedIn) => {
+                setUser(signedIn);
+                if (!signedIn) return;
+                showConnectResult();
+                loadStatus(signedIn);
+            }),
+        [showConnectResult, loadStatus]
+    );
+
+    // While a first sync runs in the background, keep checking for its result.
+    const firstSyncRunning = rows.some(
+        (r) =>
+            ["stripe", "hubspot", "zendesk", "intercom", "mixpanel"].includes(r.provider) &&
+            r.status === "connected" &&
+            !r.lastSyncedAt &&
+            !r.lastSyncError
+    );
     useEffect(() => {
-        loadStatus();
-    }, [loadStatus]);
+        if (!firstSyncRunning || !user) return;
+        const timer = window.setInterval(() => loadStatus(user), 15_000);
+        return () => window.clearInterval(timer);
+    }, [firstSyncRunning, user, loadStatus]);
 
-    const tools: Tool[] = useMemo(() => {
-        const byProvider = new Map(
-            integrationRows.map((row) => [row.provider.toLowerCase(), row])
-        );
-
-        const stripe = byProvider.get("stripe");
-        const hubspot = byProvider.get("hubspot");
-
-        return [
-            {
-                key: "stripe",
-                name: "Stripe",
-                category: "Billing & revenue",
-                Icon: SiStripe,
-                colour: "#635bff",
-                desc: "Billing, MRR, failed payments and renewals",
-                status: stripe?.status === "connected" ? "connected" : "not_connected",
-                signals: ["Revenue", "Payment failures", "Plan changes"],
-                lastSyncedAt: stripe?.lastSyncedAt || null,
-                lastSyncError: stripe?.lastSyncError || null,
-                externalAccountId: stripe?.externalAccountId || null,
-            },
-            {
-                key: "hubspot",
-                name: "HubSpot",
-                category: "CRM",
-                Icon: SiHubspot,
-                colour: "#ff7a59",
-                desc: "Lifecycle stage, CRM activity and company signals",
-                status: hubspot?.status === "connected" ? "connected" : "not_connected",
-                signals: ["Companies", "Lifecycle", "Engagement"],
-                lastSyncedAt: hubspot?.lastSyncedAt || null,
-                lastSyncError: hubspot?.lastSyncError || null,
-                externalAccountId: hubspot?.externalAccountId || null,
-            },
-            {
-                key: "resend",
-                name: "Resend",
-                category: "Email & alerts",
-                Icon: SiResend,
-                colour: "#000000",
-                desc: "Send retention emails from your own domain",
-                status: "setup",
-                signals: ["Sending domain", "Delivery", "Opens"],
-            },
-            ...UPCOMING.map((tool) => ({ ...tool, status: "coming_soon" as const })),
-        ];
-    }, [integrationRows]);
-
-    function formatWhen(iso?: string | null) {
-        if (!iso) return "—";
-        const d = new Date(iso);
-        if (Number.isNaN(d.getTime())) return "—";
-
-        return d.toLocaleString("en-GB", {
-            day: "2-digit",
-            month: "short",
-            hour: "2-digit",
-            minute: "2-digit",
-        });
-    }
-
-    async function onConnect(tool: Tool) {
-        if (!user) {
-            setToast("Please sign in first.");
-            return;
-        }
-
-        if (tool.status === "coming_soon") {
-            setToast(`${tool.name} is coming soon.`);
-            return;
-        }
-
-        if (tool.status === "connected") {
-            setToast(`${tool.name} is already connected.`);
-            return;
-        }
-
-
-        if (tool.key === "hubspot") {
-            try {
-                await startIntegrationConnect(user, "hubspot");
-            } catch (error) {
-                setToast(error instanceof Error ? error.message : "Failed to start HubSpot connect.");
-            }
-            return;
-        }
-
-        if (tool.key === "resend") {
-            router.push("/dashboard/settings?tab=Integration&section=resend");
-            return;
-        }
-
-        if (tool.key === "stripe") {
-            try {
-                await startIntegrationConnect(user, "stripe");
-            } catch (error) {
-                setToast(error instanceof Error ? error.message : "Failed to start Stripe connect.");
-            }
-            return;
-        }
-    }
-
-    async function onDisconnect(tool: Tool) {
-        try {
-            if (!user) {
-                setToast("Please sign in first.");
-                return;
-            }
-
-            if (tool.status !== "connected") {
-                setToast(`${tool.name} is not connected.`);
-                return;
-            }
-
-            if (
-                !window.confirm(
-                    `Disconnect ${tool.name}? You may need to reconfigure its settings if you reconnect later.`
-                )
-            ) {
-                return;
-            }
-
-            setBusyKey(tool.key);
-
-            const token = await user.getIdToken(true);
-
-            const res = await fetch(`/api/integrations/${tool.key}/disconnect`, {
-                method: "POST",
-                headers: {
-                    Authorization: `Bearer ${token}`,
-                },
-            });
-
-            const data = await res.json().catch(() => null);
-
-            if (!res.ok || !data?.ok) {
-                throw new Error(data?.error || `Failed to disconnect ${tool.name}`);
-            }
-
-            setToast(`${tool.name} disconnected.`);
-            await loadStatus();
-        } catch (e: any) {
-            setToast(e?.message || `Failed to disconnect ${tool.name}`);
-        } finally {
-            setBusyKey(null);
-        }
-    }
-
-    async function runHubSpotSync() {
-        try {
-            if (!user) {
-                setToast("Please sign in first.");
-                return;
-            }
-
-            setSyncingHubSpot(true);
-
-            const token = await user.getIdToken(true);
-
-            const res = await fetch("/api/integrations/hubspot/sync", {
-                method: "POST",
-                headers: {
-                    Authorization: `Bearer ${token}`,
-                },
-            });
-
-            const data = await res.json();
-
-            if (!res.ok || !data?.ok) {
-                throw new Error(data?.error || "HubSpot sync failed");
-            }
-
-            setToast(`HubSpot sync complete • ${data.synced ?? 0} companies processed`);
-            await loadStatus();
-        } catch (e: any) {
-            setToast(e?.message || "HubSpot sync failed");
-        } finally {
-            setSyncingHubSpot(false);
-        }
-    }
-
-    async function runStripeSync() {
-        try {
-            if (!user) {
-                setToast("Please sign in first.");
-                return;
-            }
-
-            setSyncingStripe(true);
-            const token = await user.getIdToken(true);
-            const res = await fetch("/api/integrations/stripe/sync", {
-                method: "POST",
-                headers: { Authorization: `Bearer ${token}` },
-            });
-            const data = await res.json().catch(() => null);
-
-            if (!res.ok || !data?.ok) {
-                throw new Error(data?.error || "Stripe sync failed");
-            }
-
-            const customers = Number(data.synced?.customers ?? 0);
-            setToast(`Stripe sync complete • ${customers} ${customers === 1 ? "customer" : "customers"} updated`);
-            await loadStatus();
-        } catch (e: any) {
-            setToast(e?.message || "Stripe sync failed");
-        } finally {
-            setSyncingStripe(false);
-        }
-    }
-
-    const stripeConnected = tools.some((t) => t.key === "stripe" && t.status === "connected");
-    const connectedCount = tools.filter((t) => t.status === "connected").length;
-
-    // Toasts disappear after a few seconds.
     useEffect(() => {
         if (!toast) return;
-        const timer = window.setTimeout(() => setToast(null), 4000);
+        const timer = window.setTimeout(() => setToast(null), 8000);
         return () => window.clearTimeout(timer);
     }, [toast]);
 
-    const visibleTools = tools.filter((tool) =>
-        view === "connected"
-            ? tool.status === "connected"
-            : view === "disconnected"
-                ? tool.status !== "connected"
-                : true
+    const TOOLS = useMemo(
+        () => ALL_TOOLS.map((tool) => (unavailable.includes(tool.key) ? { ...tool, method: "soon" as const } : tool)),
+        [unavailable]
     );
 
-    const views: Array<{ key: typeof view; label: string; count: number }> = [
-        { key: "all", label: "All applications", count: tools.length },
+    const statuses = useMemo(() => {
+        const byProvider = new Map(rows.map((row) => [row.provider.toLowerCase(), row]));
+        return new Map<string, ToolStatus>(
+            TOOLS.map((tool) => {
+                const row = tool.method === "soon" ? undefined : byProvider.get(tool.key);
+                return [
+                    tool.key,
+                    {
+                        connected: row?.status === "connected",
+                        pending: row?.status === "pending",
+                        account: row?.externalAccountName || row?.externalAccountId || null,
+                        lastSyncedAt: row?.lastSyncedAt || null,
+                        lastError: row?.lastSyncError || null,
+                    },
+                ];
+            })
+        );
+    }, [rows, TOOLS]);
+
+    const isConnected = (tool: ToolInfo) => statuses.get(tool.key)!.connected;
+    const connectedCount = TOOLS.filter(isConnected).length;
+    const needle = query.trim().toLowerCase();
+    const visible = TOOLS.filter(
+        (tool) =>
+            (view === "all" || isConnected(tool) === (view === "connected")) &&
+            (!needle || `${tool.name} ${tool.desc} ${tool.signals.join(" ")}`.toLowerCase().includes(needle))
+    );
+    const available = TOOLS.filter((tool) => tool.method !== "soon" && !isConnected(tool));
+
+    const views: Array<{ key: View; label: string; count: number }> = [
+        { key: "all", label: "All applications", count: TOOLS.length },
         { key: "connected", label: "Connected", count: connectedCount },
-        { key: "disconnected", label: "Disconnected", count: tools.length - connectedCount },
+        { key: "disconnected", label: "Not connected", count: TOOLS.length - connectedCount },
     ];
+
+    function openPanel(tool: ToolInfo, mode: "connect" | "disconnect") {
+        setCardError(null);
+        setPanel({ key: tool.key, mode });
+    }
+
+    /** The card's switch: off asks first, on starts connecting. */
+    function toggle(tool: ToolInfo) {
+        if (tool.method === "domain") router.push(RESEND_SETTINGS);
+        else if (panel?.key === tool.key) setPanel(null);
+        else if (isConnected(tool)) openPanel(tool, "disconnect");
+        else if (tool.fields) openPanel(tool, "connect");
+        else connect(tool);
+    }
+
+    function pick(tool: ToolInfo) {
+        setPicking(false);
+        setView("all");
+        setQuery("");
+        if (panel?.key !== tool.key) toggle(tool);
+        window.requestAnimationFrame(() =>
+            document.getElementById(`tool-${tool.key}`)?.scrollIntoView({ block: "center" })
+        );
+    }
+
+    /** POSTs to one of the tool's routes, keeping errors inside the card. */
+    async function post(tool: ToolInfo, action: Action, body?: unknown) {
+        if (!user) return null;
+        setWorking({ key: tool.key, action });
+        setCardError(null);
+        try {
+            const token = await user.getIdToken();
+            const res = await fetch(`/api/integrations/${tool.key}/${action}`, {
+                method: "POST",
+                headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+                body: body ? JSON.stringify(body) : undefined,
+            });
+            const data = await res.json().catch(() => null);
+            if (!res.ok || !data?.ok) throw new Error(data?.error);
+            return data;
+        } catch (e) {
+            setCardError({ key: tool.key, message: messageOf(e, `Something went wrong with ${tool.name}. Try again.`) });
+            return null;
+        } finally {
+            setWorking(null);
+            loadStatus(user);
+        }
+    }
+
+    async function connect(tool: ToolInfo, values?: Record<string, string>) {
+        if (tool.fields) {
+            if (await post(tool, "connect", values)) {
+                setPanel(null);
+                setToast(
+                    tool.method === "webhook"
+                        ? `${tool.name} connected. A test was sent.`
+                        : `${tool.name} connected. The first sync is running.`
+                );
+            }
+            return;
+        }
+        if (!user) return;
+        setWorking({ key: tool.key, action: "connect" });
+        setCardError(null);
+        try {
+            await startIntegrationConnect(user, tool.key as "stripe" | "hubspot" | "intercom");
+        } catch (e) {
+            setCardError({ key: tool.key, message: messageOf(e, `Couldn't start the ${tool.name} connection.`) });
+            setWorking(null);
+        }
+    }
+
+    async function disconnect(tool: ToolInfo) {
+        if (await post(tool, "disconnect")) {
+            setPanel(null);
+            setToast(`${tool.name} disconnected.`);
+        }
+    }
+
+    async function sync(tool: ToolInfo) {
+        const data = await post(tool, "sync");
+        if (!data) return;
+        const count = Number(tool.key === "stripe" ? data.synced?.customers : data.result?.synced) || 0;
+        if (tool.key === "zendesk" || tool.key === "intercom") {
+            const { tickets = 0, customers = 0 } = data.result ?? {};
+            setToast(`${tool.name} synced: ${tickets} open, matched to ${customers} ${customers === 1 ? "account" : "accounts"}.`);
+            return;
+        }
+        if (tool.key === "mixpanel") {
+            const { users = 0, customers = 0 } = data.result ?? {};
+            setToast(`${tool.name} synced: ${users} users, matched to ${customers} ${customers === 1 ? "account" : "accounts"}.`);
+            return;
+        }
+        const noun = tool.key === "stripe" ? ["customer", "customers"] : ["company", "companies"];
+        setToast(`${tool.name} synced: ${count} ${count === 1 ? noun[0] : noun[1]}.`);
+    }
+
+    function openRequest(tool: string) {
+        setRequestError(null);
+        setRequesting(tool.slice(0, 80));
+    }
+
+    /** Saved and emailed to Cobrai as a support request. */
+    async function requestTool(tool: string, reason: string) {
+        if (!user) return;
+        setSending(true);
+        setRequestError(null);
+        try {
+            const token = await user.getIdToken();
+            const res = await fetch("/api/support/request", {
+                method: "POST",
+                headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    email: user.email,
+                    name: user.displayName ?? "",
+                    request: `Tool request: ${tool}${reason ? `\n\nWhat for: ${reason}` : ""}`,
+                }),
+            });
+            const data = await res.json().catch(() => null);
+            if (!res.ok || !data?.ok) throw new Error(data?.error);
+            setRequesting(null);
+            setToast(`Thanks. We've got your request for ${tool}.`);
+        } catch (e) {
+            setRequestError(messageOf(e, "Couldn't send your request. Try again."));
+        } finally {
+            setSending(false);
+        }
+    }
+
+    async function test(tool: ToolInfo) {
+        if (await post(tool, "test")) {
+            setToast(`Test sent to ${tool.name}.`);
+        }
+    }
 
     return (
         <main className={styles.page}>
-            <div className={styles.content}>
-                <header className={styles.header}>
-                    <div>
-                        <h1 className={styles.title}>Integrations</h1>
-                        <p className={styles.subtitle}>
-                            Connect your tools so Cobrai can see live revenue, churn and engagement signals.
-                        </p>
+            <header className={styles.hero}>
+                <div className={styles.heroCard}>
+                    <p className={styles.eyebrow}>Connect your tools</p>
+                    <h1>Integrations</h1>
+                    <p className={styles.heroText}>
+                        Connect your billing, CRM, email and alerts so Cobrai can spot accounts at risk and help you
+                        keep them. Using something else? Request it.
+                    </p>
+                    <div className={styles.logoRows} aria-hidden="true">
+                        {HEADER_LOGOS.map((logos, row) => (
+                            <div key={row} className={styles.logoRow}>
+                                {/* Repeated either side so wide screens have no gaps. */}
+                                {[...logos, ...logos, ...logos].map(({ Icon, colour }, i) => (
+                                    <span key={i} className={styles.logoTile} style={{ color: colour }}>
+                                        <Icon size={24} />
+                                    </span>
+                                ))}
+                            </div>
+                        ))}
                     </div>
+                </div>
+            </header>
 
-                    <div className={styles.headerActions}>
-                        {stripeConnected ? (
+            <div className={styles.panel}>
+                <div className={styles.toolbar}>
+                    <div className={styles.viewTabs} role="group" aria-label="Filter integrations">
+                        {views.map((item) => (
                             <button
+                                key={item.key}
                                 type="button"
-                                className={styles.button}
-                                onClick={runStripeSync}
-                                disabled={syncingStripe || loadingStatus}
+                                aria-pressed={view === item.key}
+                                className={view === item.key ? styles.viewTabActive : undefined}
+                                onClick={() => setView(item.key)}
                             >
-                                <RotateCcw size={14} strokeWidth={1.8} aria-hidden="true" />
-                                {syncingStripe ? "Syncing Stripe…" : "Sync Stripe"}
+                                {item.label}
+                                <span>{loaded || item.key === "all" ? item.count : "–"}</span>
                             </button>
-                        ) : null}
+                        ))}
+                    </div>
+
+                    <div className={styles.toolbarRight}>
+                        <label className={styles.search}>
+                            <Search size={16} aria-hidden="true" />
+                            <input
+                                type="search"
+                                aria-label="Search integrations"
+                                placeholder="Search integrations"
+                                value={query}
+                                onChange={(e) => setQuery(e.target.value)}
+                            />
+                        </label>
+                        <button type="button" className={styles.button} onClick={() => openRequest("")} disabled={!user}>
+                            Request a tool
+                        </button>
                         <button
                             type="button"
-                            className={styles.button}
-                            onClick={runHubSpotSync}
-                            disabled={syncingHubSpot || loadingStatus}
+                            className={styles.buttonPrimary}
+                            onClick={() => setPicking(true)}
+                            disabled={!loaded}
                         >
-                            <RotateCcw size={14} strokeWidth={1.8} aria-hidden="true" />
-                            {syncingHubSpot ? "Syncing HubSpot…" : "Sync HubSpot"}
-                        </button>
-                        <button type="button" className={styles.button} onClick={loadStatus} disabled={loadingStatus}>
-                            <RefreshCw size={14} strokeWidth={1.8} aria-hidden="true" />
-                            {loadingStatus ? "Checking…" : "Check connections"}
+                            <Plus size={16} aria-hidden="true" />
+                            Add integration
                         </button>
                     </div>
-                </header>
-
-                <div className={styles.viewTabs} role="tablist" aria-label="Filter integrations">
-                    {views.map((item) => (
-                        <button
-                            key={item.key}
-                            type="button"
-                            role="tab"
-                            aria-selected={view === item.key}
-                            className={view === item.key ? styles.viewTabActive : undefined}
-                            onClick={() => setView(item.key)}
-                        >
-                            {item.label}
-                            <span>{loadingStatus && item.key !== "all" ? "–" : item.count}</span>
-                        </button>
-                    ))}
                 </div>
 
-                {CATEGORY_ORDER.map((group) => {
-                    const groupTools = visibleTools.filter((tool) => tool.category === group.name);
-                    if (!groupTools.length) return null;
-
+                {CATEGORIES.map((category) => {
+                    const tools = visible.filter((tool) => tool.category === category.name);
+                    if (!tools.length) return null;
                     return (
-                        <section key={group.name} className={styles.section} aria-label={group.name}>
-                            <div className={styles.sectionHead}>
-                                <h2>{group.name}</h2>
-                                <p>{group.text}</p>
-                            </div>
+                        <section key={category.name} className={styles.section}>
+                            <h2>{category.name}</h2>
+                            <p>{category.text}</p>
 
                             <div className={styles.grid}>
-                                {groupTools.map((t) => {
-                                    const connected = t.status === "connected";
-                                    const canToggle = t.status === "connected" || t.status === "not_connected";
-                                    const detailsOpen = openDetails === t.key;
-
+                                {tools.map((tool) => {
                                     return (
-                                        <article key={t.key} className={styles.card}>
-                                            <div className={styles.cardBody}>
-                                                <span className={styles.logo} style={{ color: t.colour }} aria-hidden="true">
-                                                    <t.Icon size={22} />
-                                                </span>
-                                                <div className={styles.cardText}>
-                                                    <h3>
-                                                        {t.name}
-                                                        {t.status === "coming_soon" ? (
-                                                            <span className={styles.soon}>Coming soon</span>
-                                                        ) : null}
-                                                    </h3>
-                                                    <p>{t.desc}</p>
-                                                </div>
-                                            </div>
-
-                                            {detailsOpen ? (
-                                                <div className={styles.details}>
-                                                    <div>
-                                                        <span>Signals</span>
-                                                        {t.signals.join(" · ")}
-                                                    </div>
-                                                    {connected ? (
-                                                        <div>
-                                                            <span>Last synced</span>
-                                                            {formatWhen(t.lastSyncedAt)}
-                                                            {t.externalAccountId ? ` · ${t.externalAccountId}` : ""}
-                                                        </div>
-                                                    ) : null}
-                                                    {t.lastSyncError ? (
-                                                        <div className={styles.detailsError}>
-                                                            <span>Last error</span>
-                                                            {t.lastSyncError}
-                                                        </div>
-                                                    ) : null}
-                                                    {t.status === "setup" ? (
-                                                        <div>
-                                                            <span>Setup</span>
-                                                            Verify your sending domain in Settings.
-                                                        </div>
-                                                    ) : null}
-                                                </div>
-                                            ) : null}
-
-                                            <div className={styles.cardFooter}>
-                                                <div className={styles.footerButtons}>
-                                                    <button
-                                                        type="button"
-                                                        className={styles.smallButton}
-                                                        aria-expanded={detailsOpen}
-                                                        onClick={() => setOpenDetails(detailsOpen ? null : t.key)}
-                                                    >
-                                                        Details
-                                                    </button>
-
-                                                    {connected ? (
-                                                        <button
-                                                            type="button"
-                                                            className={`${styles.smallButton} ${styles.removeButton}`}
-                                                            onClick={() => onDisconnect(t)}
-                                                            disabled={busyKey === t.key}
-                                                        >
-                                                            {busyKey === t.key ? "Removing…" : "Remove"}
-                                                        </button>
-                                                    ) : t.status === "setup" ? (
-                                                        <button
-                                                            type="button"
-                                                            className={styles.smallButton}
-                                                            onClick={() => onConnect(t)}
-                                                        >
-                                                            Set up
-                                                        </button>
-                                                    ) : t.status === "coming_soon" ? (
-                                                        <button
-                                                            type="button"
-                                                            className={styles.smallButton}
-                                                            onClick={() => onConnect(t)}
-                                                        >
-                                                            Notify me
-                                                        </button>
-                                                    ) : null}
-                                                </div>
-
-                                                <button
-                                                    type="button"
-                                                    role="switch"
-                                                    aria-checked={connected}
-                                                    aria-label={`${connected ? "Disconnect" : "Connect"} ${t.name}`}
-                                                    title={
-                                                        canToggle
-                                                            ? connected
-                                                                ? `Disconnect ${t.name}`
-                                                                : `Connect ${t.name}`
-                                                            : t.status === "setup"
-                                                                ? "Set up in Settings"
-                                                                : "Coming soon"
-                                                    }
-                                                    className={`${styles.toggle} ${connected ? styles.toggleOn : ""}`}
-                                                    disabled={!canToggle || busyKey === t.key || loadingStatus}
-                                                    onClick={() => (connected ? onDisconnect(t) : onConnect(t))}
-                                                >
-                                                    <span />
-                                                </button>
-                                            </div>
-                                        </article>
+                                        <ToolCard
+                                            key={tool.key}
+                                            tool={tool}
+                                            status={statuses.get(tool.key)!}
+                                            loaded={loaded}
+                                            panel={panel?.key === tool.key ? panel.mode : null}
+                                            busy={working?.key === tool.key ? working.action : null}
+                                            error={cardError?.key === tool.key ? cardError.message : null}
+                                            onToggle={() => toggle(tool)}
+                                            onAskDisconnect={() => openPanel(tool, "disconnect")}
+                                            onCancel={() => setPanel(null)}
+                                            onConnect={(values) => connect(tool, values)}
+                                            onDisconnect={() => disconnect(tool)}
+                                            onSync={() => sync(tool)}
+                                            onTest={() => test(tool)}
+                                        />
                                     );
                                 })}
                             </div>
@@ -575,18 +386,67 @@ export default function IntegrationsPage() {
                     );
                 })}
 
-                {visibleTools.length === 0 ? (
+                {visible.length === 0 ? (
                     <p className={styles.empty}>
-                        {view === "connected" ? "No tools connected yet." : "Every tool is connected."}
+                        {needle
+                            ? `No integrations match “${query.trim()}”.`
+                            : !loaded
+                                ? "Loading your connections…"
+                                : view === "connected"
+                                    ? "Nothing connected yet. Start with Stripe to see your revenue."
+                                    : "Every tool is connected."}
                     </p>
+                ) : null}
+                {visible.length === 0 && needle ? (
+                    <div className={styles.emptyAction}>
+                        <button type="button" className={styles.button} onClick={() => openRequest(query.trim())} disabled={!user}>
+                            Request “{query.trim().slice(0, 30)}”
+                        </button>
+                    </div>
                 ) : null}
             </div>
 
-            {toast ? (
-                <div className={styles.toast} role="status">
-                    {toast}
-                </div>
+            {requesting !== null ? (
+                <RequestToolDialog
+                    initialTool={requesting}
+                    busy={sending}
+                    error={requestError}
+                    onClose={() => {
+                        if (!sending) setRequesting(null);
+                    }}
+                    onSubmit={requestTool}
+                />
             ) : null}
+
+            {picking ? (
+                <Modal label="Add integration" onClose={() => setPicking(false)}>
+                    <div className={styles.pickerHead}>
+                        <h2>Add integration</h2>
+                        <p>Tools you can connect now.</p>
+                    </div>
+                    {available.length ? (
+                        <ul className={styles.picker}>
+                            {available.map((tool) => (
+                                <li key={tool.key}>
+                                    <button type="button" onClick={() => pick(tool)}>
+                                        <span className={styles.logo} style={{ color: tool.colour }} aria-hidden="true">
+                                            <tool.Icon size={20} />
+                                        </span>
+                                        <span>
+                                            <strong>{tool.name}</strong>
+                                            {tool.desc}
+                                        </span>
+                                    </button>
+                                </li>
+                            ))}
+                        </ul>
+                    ) : (
+                        <p className={styles.empty}>Everything available is already connected.</p>
+                    )}
+                </Modal>
+            ) : null}
+
+            {toast ? <div className={styles.toast} role="status">{toast}</div> : null}
         </main>
     );
 }

@@ -1,5 +1,8 @@
 
 import { prisma } from "@/lib/prisma";
+import { supportTicketImpact } from "@/lib/risk/computeRiskScore";
+import { getUsage } from "@/lib/usage/current";
+import { getOpenTickets } from "@/lib/support/openTickets";
 
 type HubSpotCompany = {
     id: string;
@@ -13,6 +16,14 @@ type HubSpotCompany = {
         numberofemployees?: string | null;
     };
 };
+
+/** HubSpot accepted the token but won't let it read companies. */
+export class HubSpotPermissionError extends Error {
+    constructor() {
+        super("HubSpot needs permission to read companies. Disconnect and connect it again.");
+        this.name = "HubSpotPermissionError";
+    }
+}
 
 function toIsoOrNull(value?: string | null) {
     if (!value) return null;
@@ -32,15 +43,20 @@ function toNumberOrZero(value?: string | null) {
     return Number.isFinite(n) ? n : 0;
 }
 
-function deriveRiskFromLastActivity(lastActiveAt: Date | null) {
+function withSupportTickets(risk: ReturnType<typeof deriveRiskFromLastActivity>, tickets: number) {
+    const score = Math.min(100, risk.riskScore + supportTicketImpact(tickets));
+    return { ...risk, riskScore: score, churnRisk: score, healthScore: 100 - score };
+}
+
+function deriveRiskFromLastActivity(lastActiveAt: Date | null, source: "CRM" | "product") {
     if (!lastActiveAt) {
         return {
             riskScore: 55,
             churnRisk: 55,
             healthScore: 45,
             status: "watch",
-            reasonKey: "crm_inactive",
-            reasonLabel: "No recent CRM activity",
+            reasonKey: source === "product" ? "inactive" : "crm_inactive",
+            reasonLabel: `No recent ${source} activity`,
         };
     }
 
@@ -52,8 +68,8 @@ function deriveRiskFromLastActivity(lastActiveAt: Date | null) {
             churnRisk: 82,
             healthScore: 18,
             status: "at_risk",
-            reasonKey: "crm_inactive",
-            reasonLabel: `No recent CRM activity in ${days} days`,
+            reasonKey: source === "product" ? "inactive" : "crm_inactive",
+            reasonLabel: `No recent ${source} activity in ${days} days`,
         };
     }
 
@@ -63,8 +79,8 @@ function deriveRiskFromLastActivity(lastActiveAt: Date | null) {
             churnRisk: 68,
             healthScore: 32,
             status: "watch",
-            reasonKey: "crm_inactive",
-            reasonLabel: `No recent CRM activity in ${days} days`,
+            reasonKey: source === "product" ? "inactive" : "crm_inactive",
+            reasonLabel: `No recent ${source} activity in ${days} days`,
         };
     }
 
@@ -74,8 +90,8 @@ function deriveRiskFromLastActivity(lastActiveAt: Date | null) {
             churnRisk: 52,
             healthScore: 48,
             status: "watch",
-            reasonKey: "crm_inactive",
-            reasonLabel: `Low recent CRM activity (${days} days)`,
+            reasonKey: source === "product" ? "inactive" : "crm_inactive",
+            reasonLabel: `Low recent ${source} activity (${days} days)`,
         };
     }
 
@@ -84,8 +100,8 @@ function deriveRiskFromLastActivity(lastActiveAt: Date | null) {
         churnRisk: 24,
         healthScore: 76,
         status: "active",
-        reasonKey: "crm_active",
-        reasonLabel: "Recent CRM activity detected",
+        reasonKey: source === "product" ? "active" : "crm_active",
+        reasonLabel: `Recent ${source} activity detected`,
     };
 }
 
@@ -123,7 +139,9 @@ async function fetchHubSpotCompanies(accessToken: string): Promise<HubSpotCompan
             cache: "no-store",
         });
 
-        const data = await res.json();
+        if (res.status === 403) throw new HubSpotPermissionError();
+
+        const data = await res.json().catch(() => null);
 
         if (!res.ok) {
             throw new Error(data?.message || "Failed to fetch HubSpot companies");
@@ -148,6 +166,7 @@ export async function syncHubSpotWorkspace(args: {
     const { workspaceId, accessToken } = args;
 
     const companies = await fetchHubSpotCompanies(accessToken);
+    const [openTickets, usage] = await Promise.all([getOpenTickets(workspaceId), getUsage(workspaceId)]);
 
     let synced = 0;
     let created = 0;
@@ -161,7 +180,7 @@ export async function syncHubSpotWorkspace(args: {
         const name = (props.name || "").trim() || `HubSpot Company ${hubspotCompanyId}`;
         const domain = (props.domain || "").trim() || null;
         const createdAt = toDateOrNull(props.createdate) || new Date();
-        const lastActiveAt =
+        const crmActiveAt =
             toDateOrNull(props.hs_lastmodifieddate) ||
             toDateOrNull(props.createdate) ||
             null;
@@ -174,7 +193,6 @@ export async function syncHubSpotWorkspace(args: {
             annualRevenue > 0 ? Math.round(annualRevenue / 12) : 0;
         const estimatedMrr = estimatedMrrMajor * 100;
 
-        const derived = deriveRiskFromLastActivity(lastActiveAt);
 
         let customer = await prisma.customer.findFirst({
             where: {
@@ -192,6 +210,7 @@ export async function syncHubSpotWorkspace(args: {
             customer = await prisma.customer.findFirst({
                 where: {
                     workspaceId,
+                    isDemo: false,
                     OR: domain
                         ? [
                             {
@@ -223,6 +242,12 @@ export async function syncHubSpotWorkspace(args: {
                 },
             });
         }
+
+        // Real product activity beats the CRM record's last change.
+        const customerUsage = customer ? usage.get(customer.id) : undefined;
+        const lastActiveAt = customerUsage ? new Date(customerUsage.lastActiveAt) : crmActiveAt;
+        const activityRisk = deriveRiskFromLastActivity(lastActiveAt, customerUsage ? "product" : "CRM");
+        const derived = withSupportTickets(activityRisk, customer ? openTickets.get(customer.id) ?? 0 : 0);
 
         if (customer?.stripeCustomerId) {
             // Billed through Stripe: MRR, status and risk come from the Stripe
@@ -260,6 +285,7 @@ export async function syncHubSpotWorkspace(args: {
                 where: {
                     workspaceId,
                     customerId: customer.id,
+                    isDemo: false,
                 },
                 select: { id: true },
                 orderBy: { updatedAt: "desc" },
@@ -288,6 +314,11 @@ export async function syncHubSpotWorkspace(args: {
                 }
 
                 risksUpdated += 1;
+            } else if (existingRisk) {
+                // Active again: it no longer belongs on the at-risk list.
+                await prisma.accountRisk.deleteMany({
+                    where: { workspaceId, customerId: customer.id, isDemo: false },
+                });
             }
         } else {
             const createdCustomer = await prisma.customer.create({

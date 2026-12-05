@@ -22,6 +22,7 @@ export type ComputeRiskScoreArgs = {
 
     previousRiskScore?: number | null;
 
+    /** MINOR units (pence). */
     mrr?: number | null;
 
     invoices?: {
@@ -71,6 +72,9 @@ export type ComputeRiskScoreResult = {
 
     summary: string;
 };
+
+// 10,000 a month in major units. MRR is passed in minor units (pence).
+const HIGH_VALUE_MRR_MINOR = 1_000_000;
 
 function clamp(
     value: number,
@@ -151,6 +155,16 @@ function getTrend(
     }
 
     return "flat";
+}
+
+/** Points added for unresolved support tickets: none under three, ten at most. */
+export function supportTicketImpact(tickets: number) {
+    return tickets >= 3 ? clamp(tickets * 2, 0, 10) : 0;
+}
+
+/** 0 to 100, where 100 is no friction. Null when the open tickets aren't known. */
+export function supportScoreFromTickets(tickets: number | undefined) {
+    return tickets === undefined ? null : clamp(100 - tickets * 15, 0, 100);
 }
 
 export function computeRiskScore(
@@ -378,13 +392,9 @@ export function computeRiskScore(
             args.supportTicketsOpen ?? 0
         );
 
-    if (supportTickets >= 3) {
-        const impact = clamp(
-            supportTickets * 2,
-            0,
-            10
-        );
+    const impact = supportTicketImpact(supportTickets);
 
+    if (impact > 0) {
         score += impact;
 
         signals.push({
@@ -424,7 +434,7 @@ export function computeRiskScore(
         args.mrr ?? 0
     );
 
-    if (mrr >= 10000) {
+    if (mrr >= HIGH_VALUE_MRR_MINOR) {
         score += 5;
 
         signals.push({

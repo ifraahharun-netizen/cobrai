@@ -1,6 +1,8 @@
 import { AT_RISK_THRESHOLD } from "@/lib/risk/thresholds";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { PROMPT_VERSION } from "@/lib/ai/buildRunType";
+import { DATA_PROVIDERS } from "@/lib/integrations/providers";
 import { getWorkspaceIdFromRequest } from "@/lib/workspace.server";
 import { writeDailyAccountRiskSnapshotsForWorkspace } from "@/lib/account-risk-snapshots";
 import { paymentRequiredFromError } from "@/lib/billing/access";
@@ -672,7 +674,7 @@ export async function GET(req: Request) {
       prisma.mrrSnapshot.count({ where: { workspaceId } }),
       prisma.accountRisk.count({ where: { workspaceId } }),
       prisma.integration.findMany({
-        where: { workspaceId, status: "connected" },
+        where: { workspaceId, status: "connected", provider: { in: [...DATA_PROVIDERS] } },
         select: { provider: true },
       }),
     ]);
@@ -718,6 +720,7 @@ export async function GET(req: Request) {
       eventsCurrentMonth,
       eventsPreviousMonth,
       customersRecent,
+      protectedEvents,
 
       // NEW
       latestAnalyticsSnapshot,
@@ -1006,6 +1009,15 @@ export async function GET(req: Request) {
         take: 1000,
       }),
 
+      prisma.event.findMany({
+        where: {
+          workspaceId,
+          occurredAt: { gte: addMonths(currentMonthStart, -5), lte: currentMonthEnd },
+          value: { not: null },
+        },
+        select: { type: true, occurredAt: true, value: true },
+      }),
+
       // =====================================================
       // NEW SNAPSHOT + AI DATA
       // =====================================================
@@ -1033,6 +1045,7 @@ export async function GET(req: Request) {
       prisma.insightRun.findFirst({
         where: {
           workspaceId,
+          type: { endsWith: PROMPT_VERSION },
         },
 
         orderBy: {
@@ -1099,19 +1112,18 @@ export async function GET(req: Request) {
       previousFlaggedAccounts.reduce((sum, row) => sum + Number(row.mrrMinor || 0), 0) / 100
     );
 
-    const mrrByMonth = new Map<string, number>();
-    for (const month of months) {
-      mrrByMonth.set(month, 0);
-    }
-
-    for (const row of chartRows) {
-      if (!row.active) continue;
-      mrrByMonth.set(row.month, (mrrByMonth.get(row.month) || 0) + Number(row.mrrMinor || 0));
+    // Revenue saved per month, counted like the "MRR protected" KPI (not total MRR).
+    const protectedByMonth = new Map<string, number>(months.map((month) => [month, 0]));
+    for (const event of protectedEvents) {
+      if (!isProtectedRevenueEvent(event.type)) continue;
+      const month = monthKey(event.occurredAt);
+      if (!protectedByMonth.has(month)) continue;
+      protectedByMonth.set(month, (protectedByMonth.get(month) || 0) + Number(event.value || 0));
     }
 
     const liveMrrProtectedChart = {
       months: months.map(monthLabel),
-      values: months.map((m) => Math.round((mrrByMonth.get(m) || 0) / 100)),
+      values: months.map((m) => Math.round(protectedByMonth.get(m) || 0)),
     };
 
     const activeCustomersByMonth = new Map<string, Set<string>>();
