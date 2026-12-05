@@ -38,14 +38,15 @@ function normaliseRiskScore(
     );
 }
 
-function toMinorUnits(
+/** CustomerFact.mrr is already minor units (pence), like Customer.mrr. */
+function minorAmount(
     value: number | null | undefined
 ): number {
     const amount = Number(value ?? 0);
 
     if (!Number.isFinite(amount)) return 0;
 
-    return Math.round(amount * 100);
+    return Math.round(amount);
 }
 
 function priorityWeight(
@@ -74,11 +75,7 @@ function behaviourWeight(
 
     let score = 0;
 
-    if (fact.usageTrend === "down") {
-        score += 3;
-    }
-
-    if ((fact.engagementScore ?? 100) <= 35) {
+    if ((fact.usageChangePct ?? 0) <= -25) {
         score += 3;
     }
 
@@ -119,6 +116,14 @@ function enrichAction(args: {
         insight.action?.priority ??
         "medium";
 
+    // First, so a failed payment or support issue takes its place.
+    if (reasonFlags.includes("usage_declining")) {
+        title = "Recover declining product usage";
+
+        description =
+            "Product usage has dropped compared with the previous two weeks. Send a value-focused check-in and recommend high-impact features.";
+    }
+
     if (reasonFlags.includes("billing_failed_recent")) {
         title = "Recover failed payment immediately";
 
@@ -143,13 +148,6 @@ function enrichAction(args: {
 
         description =
             "Customer shows signs of support friction. Review blockers and assign proactive customer success outreach.";
-    }
-
-    if (reasonFlags.includes("usage_declining")) {
-        title = "Recover declining product usage";
-
-        description =
-            "Usage trend is declining. Send a value-focused check-in and recommend high-impact features.";
     }
 
     return {
@@ -243,7 +241,7 @@ confidence:
                     ),
 
                 mrrAtRiskMinor:
-                    toMinorUnits(
+                    minorAmount(
                         fact?.mrr
                     ),
 

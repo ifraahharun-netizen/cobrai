@@ -1,3 +1,5 @@
+import { getUsage } from "@/lib/usage/current";
+import { getOpenTickets } from "@/lib/support/openTickets";
 import { prisma } from "@/lib/prisma";
 import { buildCustomerFacts } from "@/lib/ai/buildCustomerFacts";
 import { generateWorkspaceInsights } from "@/lib/ai/generateWorkspaceInsights";
@@ -62,6 +64,8 @@ export async function runWorkspaceAutomations(
         customers: topCustomers,
         failedInvoices,
         source,
+        openTickets: await getOpenTickets(workspaceId),
+        usage: await getUsage(workspaceId),
     });
 
     const recommendations = recommendActions(insightResult.insights, customerFacts);

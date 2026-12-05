@@ -1,3 +1,4 @@
+import { getUsage } from "@/lib/usage/current";
 import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import prisma from "@/lib/prisma";
@@ -158,8 +159,8 @@ export async function GET(req: Request) {
             : [];
         const accounts = new Map(customers.map((c) => [c.id, c]));
 
-        // Retention context for the side panel: risk reasons, unpaid invoices, usage and recent outreach.
-        const [risks, unpaidInvoices, snapshots, recentExecutions] = customerIds.length
+        // Retention context for the side panel: risk reasons, unpaid invoices and recent outreach.
+        const [risks, unpaidInvoices, recentExecutions] = customerIds.length
             ? await Promise.all([
                 prisma.accountRisk.findMany({
                     where: { workspaceId, customerId: { in: customerIds } },
@@ -169,12 +170,6 @@ export async function GET(req: Request) {
                 prisma.invoice.findMany({
                     where: { workspaceId, customerId: { in: customerIds }, status: { in: ["failed", "open"] }, paidAt: null },
                     select: { customerId: true, amount: true },
-                }),
-                prisma.customerHealthSnapshot.findMany({
-                    where: { workspaceId, customerId: { in: customerIds } },
-                    orderBy: { snapshotDate: "desc" },
-                    distinct: ["customerId"],
-                    select: { customerId: true, activeDays30d: true },
                 }),
                 prisma.actionExecution.findMany({
                     where: { workspaceId, customerId: { in: customerIds } },
@@ -186,7 +181,9 @@ export async function GET(req: Request) {
                     },
                 }),
             ])
-            : [[], [], [], []];
+            : [[], [], []];
+
+        const usage = await getUsage(workspaceId);
 
         // Customer.mrr and Invoice.amount are MINOR units; the panel shows pounds.
         const toMajor = (value: number) => Math.round(value) / 100;
@@ -209,7 +206,7 @@ export async function GET(req: Request) {
                     website: c.website,
                     riskReasons: [...new Set(risks.filter((r) => r.customerId === c.id).map((r) => r.reasonLabel))].slice(0, 3),
                     previousRiskScore: risks.find((r) => r.customerId === c.id)?.previousRiskScore ?? null,
-                    activeDays30d: snapshots.find((snap) => snap.customerId === c.id)?.activeDays30d ?? null,
+                    activeDays30d: usage.get(c.id)?.activeDays30d ?? null,
                     unpaid: unpaidInvoices
                         .filter((invoice) => invoice.customerId === c.id)
                         .reduce(

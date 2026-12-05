@@ -1,4 +1,7 @@
 import { prisma } from "@/lib/prisma";
+import { supportScoreFromTickets } from "@/lib/risk/computeRiskScore";
+import { getUsage } from "@/lib/usage/current";
+import { getOpenTickets } from "@/lib/support/openTickets";
 import { computeMonthlyMetrics } from "@/lib/stripe-connect/metrics";
 
 /*
@@ -522,6 +525,11 @@ export async function runWorkspaceAnalyticsPipeline(
      * Customer health snapshots
      */
 
+    const [openTickets, usage] = await Promise.all([
+        getOpenTickets(workspaceId),
+        getUsage(workspaceId),
+    ]);
+
     for (const customer of customers) {
         const mrrMinor =
             Math.round(
@@ -530,32 +538,6 @@ export async function runWorkspaceAnalyticsPipeline(
                 )
             );
 
-        // No activity source: engagement is unknown (null), not zero.
-        const inactiveDays =
-            customer.lastActiveAt
-                ? Math.floor(
-                    (Date.now() -
-                        new Date(
-                            customer.lastActiveAt
-                        ).getTime()) /
-                    (1000 *
-                        60 *
-                        60 *
-                        24)
-                )
-                : null;
-
-        const engagementScore =
-            inactiveDays === null
-                ? null
-                : inactiveDays <= 3
-                    ? 95
-                    : inactiveDays <= 7
-                        ? 78
-                        : inactiveDays <= 14
-                            ? 55
-                            : 30;
-
         const billingScore =
             customer.status ===
                 "past_due" ||
@@ -563,13 +545,6 @@ export async function runWorkspaceAnalyticsPipeline(
                 "unpaid"
                 ? 25
                 : 92;
-
-        const supportScore =
-            safeNumber(
-                customer.churnRisk
-            ) >= 0.7
-                ? 40
-                : 85;
 
         await prisma.customerHealthSnapshot.create(
             {
@@ -590,30 +565,20 @@ export async function runWorkspaceAnalyticsPipeline(
 
                     mrrMinor,
 
-                    engagementScore,
-
                     billingScore,
 
-                    supportScore,
-
-                    productUsageScore:
-                        engagementScore,
-
+                    // Real or null. Engagement and usage scores have no source.
                     activeDays7d:
-                        inactiveDays === null
-                            ? null
-                            : inactiveDays <= 7
-                                ? 7 -
-                                inactiveDays
-                                : 0,
+                        usage.get(customer.id)
+                            ?.activeDays7d ?? null,
 
                     activeDays30d:
-                        inactiveDays === null
-                            ? null
-                            : inactiveDays <= 30
-                                ? 30 -
-                                inactiveDays
-                                : 0,
+                        usage.get(customer.id)
+                            ?.activeDays30d ?? null,
+
+                    supportScore: supportScoreFromTickets(
+                        openTickets.get(customer.id)
+                    ),
                 },
             }
         );

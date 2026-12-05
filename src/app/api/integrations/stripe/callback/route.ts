@@ -47,7 +47,7 @@ async function handleCallback(req: Request) {
     const error = searchParams.get("error");
 
     const appUrl = (process.env.NEXT_PUBLIC_APP_URL || origin).replace(/\/$/, "");
-    const redirectBase = `${appUrl}/dashboard/settings?tab=integration`;
+    const redirectBase = `${appUrl}/dashboard/integrations`;
 
     // Keep this EXACTLY matched with:
     // 1) STRIPE_CONNECT_REDIRECT_URI in .env.local
@@ -58,18 +58,18 @@ async function handleCallback(req: Request) {
         "http://localhost:3000/api/integrations/stripe/callback";
 
     if (error) {
-        return NextResponse.redirect(`${redirectBase}&stripe=error`);
+        return NextResponse.redirect(`${redirectBase}?stripe=error`);
     }
 
     if (!code || !state) {
-        return NextResponse.redirect(`${redirectBase}&stripe=error`);
+        return NextResponse.redirect(`${redirectBase}?stripe=error`);
     }
 
     try {
         const owner = await consumeStripeOAuthState(req);
 
         if (!owner) {
-            return NextResponse.redirect(`${redirectBase}&stripe=error`);
+            return NextResponse.redirect(`${redirectBase}?stripe=error`);
         }
 
         const { uid, workspaceId } = owner;
@@ -85,7 +85,7 @@ async function handleCallback(req: Request) {
         const scope = tokenResponse.scope ?? null;
 
         if (!stripeUserId || !accessToken) {
-            return NextResponse.redirect(`${redirectBase}&stripe=error`);
+            return NextResponse.redirect(`${redirectBase}?stripe=error`);
         }
 
         const account = await stripe.accounts.retrieve(stripeUserId);
@@ -166,22 +166,9 @@ async function handleCallback(req: Request) {
             { merge: true }
         );
 
-        try {
-            await fetch(`${appUrl}/api/integrations/stripe/sync`, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                },
-                body: JSON.stringify({ uid }),
-                cache: "no-store",
-            });
-        } catch (syncError) {
-            console.error("[Stripe Connect] initial sync failed:", syncError);
-        }
-
         syncStripeAfterConnect(workspaceId);
 
-        return NextResponse.redirect(`${redirectBase}&stripe=connected`);
+        return NextResponse.redirect(`${redirectBase}?stripe=connected`);
     } catch (error: any) {
         console.error(
             "[Stripe Connect] callback failed:",
@@ -198,6 +185,6 @@ async function handleCallback(req: Request) {
             )
         );
 
-        return NextResponse.redirect(`${redirectBase}&stripe=error`);
+        return NextResponse.redirect(`${redirectBase}?stripe=error`);
     }
 }

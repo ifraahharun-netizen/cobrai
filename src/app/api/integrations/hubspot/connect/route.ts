@@ -73,7 +73,8 @@ export async function GET(req: NextRequest) {
     const codeVerifier = createCodeVerifier();
     const codeChallenge = createCodeChallenge(codeVerifier);
 
-    const scopes = "crm.objects.contacts.write oauth crm.objects.contacts.read";
+    // Must match the required scopes on the HubSpot app. The sync only reads companies.
+    const scopes = "oauth crm.objects.companies.read";
 
     const authUrl =
         "https://app.hubspot.com/oauth/authorize" +

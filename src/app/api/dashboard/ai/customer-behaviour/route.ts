@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { getUsage } from "@/lib/usage/current";
+import type { CustomerUsage } from "@/lib/usage/summary";
 import { getWorkspaceFromRequest } from "@/lib/auth/getWorkspaceFromRequest";
 import { ratelimit } from "@/lib/rateLimit";
 import { getDemoDashboardData } from "@/lib/demo/dashboard";
@@ -27,10 +29,19 @@ function daysSince(date: Date | string | null | undefined) {
     return Math.max(0, Math.floor((Date.now() - time) / 86_400_000));
 }
 
-/** Customer.mrr is stored in minor units for large values (same rule as the insights engine). */
+/** Customer.mrr and Invoice.amount are MINOR units (pence). */
 function toMajor(value: number) {
     if (!Number.isFinite(value) || value <= 0) return 0;
-    return value >= 10000 ? Math.round(value) / 100 : value;
+    return Math.round(value) / 100;
+}
+
+function usageSignals(usage: CustomerUsage | undefined) {
+    if (!usage) return [];
+    const signals = [`active on ${usage.activeDays30d} of the last 30 days`];
+    if (usage.changePct !== null) {
+        signals.push(`product usage ${usage.changePct < 0 ? "down" : "up"} ${Math.abs(usage.changePct)}% on the previous two weeks`);
+    }
+    return signals;
 }
 
 function demoCustomers(): BehaviourCustomerInput[] {
@@ -77,7 +88,8 @@ function demoCustomers(): BehaviourCustomerInput[] {
 }
 
 async function liveCustomers(workspaceId: string): Promise<BehaviourCustomerInput[]> {
-    const [customers, failedInvoices] = await Promise.all([
+    const [usage, customers, failedInvoices] = await Promise.all([
+        getUsage(workspaceId),
         prisma.customer.findMany({
             where: { workspaceId },
             orderBy: { churnRisk: "desc" },
@@ -86,7 +98,6 @@ async function liveCustomers(workspaceId: string): Promise<BehaviourCustomerInpu
                 id: true,
                 name: true,
                 plan: true,
-                seats: true,
                 mrr: true,
                 churnRisk: true,
                 healthScore: true,
@@ -120,7 +131,8 @@ async function liveCustomers(workspaceId: string): Promise<BehaviourCustomerInpu
             id: customer.id,
             name: customer.name,
             plan: customer.plan ?? null,
-            seats: customer.seats ?? null,
+            // Customer.seats is a default of 1, not a real count.
+            seats: null,
             mrr: toMajor(Number(customer.mrr || 0)),
             // Stored as 0-1 or 0-100; send 0-100.
             churnRisk: Math.round(risk <= 1 ? risk * 100 : risk),
@@ -129,7 +141,7 @@ async function liveCustomers(workspaceId: string): Promise<BehaviourCustomerInpu
             failedPayments: failed.get(customer.id)?.count ?? 0,
             failedPaymentAmount: failed.get(customer.id)?.amount ?? 0,
             status: customer.status ?? null,
-            signals: [],
+            signals: usageSignals(usage.get(customer.id)),
         };
     });
 }

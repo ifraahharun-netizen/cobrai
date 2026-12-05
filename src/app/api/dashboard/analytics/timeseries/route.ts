@@ -1173,7 +1173,6 @@ export async function GET(req: Request) {
 
                 mrrDrivers: [],
                 riskAccounts: [],
-                engagementScore: 70,
             },
             forecast: {
                 projectedMrrNextMonth,

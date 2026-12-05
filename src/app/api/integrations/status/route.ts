@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { intercomConfig } from "@/lib/support/intercomOauth";
 import { verifyFirebaseIdToken } from "@/lib/firebaseAdmin";
 
 export const runtime = "nodejs";
@@ -45,13 +46,30 @@ export async function GET(req: Request) {
                 lastSyncedAt: true,
                 lastSyncError: true,
                 externalAccountId: true,
-                metadata: true,
+                externalAccountName: true,
             },
         });
 
+        // Resend is set up per workspace as a sending domain, not a connection.
+        const workspace = await prisma.workspace.findUnique({
+            where: { id: user.workspaceId },
+            select: { sendingDomain: true, sendingDomainStatus: true },
+        });
+        const domainStatus = workspace?.sendingDomainStatus?.toLowerCase();
+        const resend = {
+            provider: "resend",
+            status: domainStatus === "verified" ? "connected" : workspace?.sendingDomain ? "pending" : "disconnected",
+            lastSyncedAt: null,
+            lastSyncError: null,
+            externalAccountId: null,
+            externalAccountName: workspace?.sendingDomain ?? null,
+        };
+
         return NextResponse.json({
             ok: true,
-            integrations,
+            // Tools waiting for Cobrai's own app keys; shown as coming soon.
+            unavailable: intercomConfig() ? [] : ["intercom"],
+            integrations: [...integrations.filter((i) => i.provider !== "resend"), resend],
         });
     } catch (e: any) {
         console.error("integrations/status GET failed:", e);

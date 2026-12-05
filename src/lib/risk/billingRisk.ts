@@ -3,9 +3,16 @@
  * Customer.riskScore) and the accounts-at-risk route (which recomputes it with
  * reasons), so both give the same score. Pure module.
  *
- * There is no product-usage source yet, so activity is passed as unknown
- * (null) and never counts against a customer.
+ * Activity and usage come from a connected usage tool; without one they are
+ * unknown (null) and never count against a customer.
  */
+import type { CustomerUsage } from "@/lib/usage/summary";
+
+/** Percentage drop for risk scoring: 0 when usage grew, null when unknown. */
+export function usageDropPct(usage: CustomerUsage | undefined) {
+    return usage?.changePct == null ? null : Math.max(0, -usage.changePct);
+}
+
 export type CustomerInvoiceRow = {
     status: string;
     dueAt: Date;
@@ -19,18 +26,22 @@ export function billingRiskInputs(args: {
     subscriptionStatus: string;
     cancelAtPeriodEnd: boolean;
     invoices: CustomerInvoiceRow[];
+    supportTicketsOpen?: number;
+    usage?: CustomerUsage;
 }) {
     const unpaid = args.invoices.filter((i) => i.status === "failed" || i.status === "uncollectible");
     const prev = args.previousMonthMrrMinor;
     return {
         churnRisk: null,
         healthScore: null,
-        lastActiveAt: null, // no usage source yet: unknown, not inactive
+        lastActiveAt: args.usage ? new Date(args.usage.lastActiveAt) : null,
+        usageDropPct: usageDropPct(args.usage),
         invoices: unpaid.map((i) => ({ status: "failed", dueAt: i.dueAt, paidAt: i.paidAt })),
         failedPayments: unpaid.length,
         subscriptionStatus: args.subscriptionStatus,
         cancelAtPeriodEnd: args.cancelAtPeriodEnd,
         mrrChangePct: prev && prev > 0 ? ((args.mrrMinor - prev) / prev) * 100 : null,
+        supportTicketsOpen: args.supportTicketsOpen ?? null,
         mrr: args.mrrMinor,
     };
 }

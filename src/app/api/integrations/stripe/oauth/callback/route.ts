@@ -37,7 +37,7 @@ async function handleCallback(req: NextRequest) {
     if (error) {
         return NextResponse.redirect(
             new URL(
-                `/dashboard/settings?error=stripe_oauth_error&message=${encodeURIComponent(
+                `/dashboard/integrations?error=stripe_oauth_error&message=${encodeURIComponent(
                     errorDescription || error
                 )}`,
                 appBaseUrl
@@ -47,7 +47,7 @@ async function handleCallback(req: NextRequest) {
 
     if (!code) {
         return NextResponse.redirect(
-            new URL("/dashboard/settings?error=no_code", appBaseUrl)
+            new URL("/dashboard/integrations?error=no_code", appBaseUrl)
         );
     }
 
@@ -56,7 +56,7 @@ async function handleCallback(req: NextRequest) {
 
     if (!clientSecret || !clientId) {
         return NextResponse.redirect(
-            new URL("/dashboard/settings?error=missing_stripe_env", appBaseUrl)
+            new URL("/dashboard/integrations?error=missing_stripe_env", appBaseUrl)
         );
     }
 
@@ -65,7 +65,7 @@ async function handleCallback(req: NextRequest) {
 
         if (!owner) {
             return NextResponse.redirect(
-                new URL("/dashboard/settings?error=invalid_oauth_state", appBaseUrl)
+                new URL("/dashboard/integrations?error=invalid_oauth_state", appBaseUrl)
             );
         }
 
@@ -94,7 +94,7 @@ async function handleCallback(req: NextRequest) {
             });
 
             return NextResponse.redirect(
-                new URL("/dashboard/settings?error=stripe_oauth_failed", appBaseUrl)
+                new URL("/dashboard/integrations?error=stripe_oauth_failed", appBaseUrl)
             );
         }
 
@@ -108,7 +108,7 @@ async function handleCallback(req: NextRequest) {
             console.error("[Stripe Callback] token response has no stripe_user_id");
 
             return NextResponse.redirect(
-                new URL("/dashboard/settings?error=missing_stripe_account", appBaseUrl)
+                new URL("/dashboard/integrations?error=missing_stripe_account", appBaseUrl)
             );
         }
 
@@ -194,13 +194,13 @@ async function handleCallback(req: NextRequest) {
         syncStripeAfterConnect(workspaceId);
 
         return NextResponse.redirect(
-            new URL("/dashboard/settings?stripe=connected", appBaseUrl)
+            new URL("/dashboard/integrations?stripe=connected", appBaseUrl)
         );
     } catch (error) {
         console.error("[Stripe Callback] error:", error);
 
         return NextResponse.redirect(
-            new URL("/dashboard/settings?error=server_error", appBaseUrl)
+            new URL("/dashboard/integrations?error=server_error", appBaseUrl)
         );
     }
 }

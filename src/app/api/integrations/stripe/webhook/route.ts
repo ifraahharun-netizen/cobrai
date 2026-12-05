@@ -1,7 +1,8 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import Stripe from "stripe";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { sendRiskAlerts } from "@/lib/integrations/riskAlerts";
 import { subscriptionMrr } from "@/lib/stripe-connect/mrr";
 import {
     customerIdForStripeCustomer,
@@ -297,6 +298,9 @@ export async function POST(req: Request) {
                 lastSyncedAt: new Date(),
             },
         });
+
+        // After the reply, so a slow Slack or Zapier never delays Stripe.
+        after(() => sendRiskAlerts(workspace.id));
 
         return NextResponse.json({ received: true });
     } catch (error) {

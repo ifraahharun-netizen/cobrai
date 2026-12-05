@@ -13,7 +13,7 @@ const FAKES = {
         if (!globalThis.__hsUid) throw new Error("no token");
         return { uid: globalThis.__hsUid };
     };`,
-    "@/lib/hubspot/sync": `export const syncHubSpotWorkspace = async () => ({});`,
+    "@/lib/hubspot/afterConnect": `export const syncHubSpotAfterConnect = (id) => globalThis.__hsSynced.push(id);`,
     "@/lib/hubspot/tokens": `export const hubSpotExpiresAt = () => null;`,
 };
 
@@ -59,6 +59,7 @@ const realError = console.error;
 beforeEach(() => {
     users = { uid_1: "ws_1", uid_victim: "ws_victim" };
     writes = [];
+    globalThis.__hsSynced = [];
     docs = [];
     exchanges = [];
     globalThis.__hsUid = "uid_1";
@@ -111,6 +112,7 @@ test("HubSpot: the user who started the connect gets it, with PKCE", async () =>
     assert.equal(params.get("hubspot"), "connected");
     assert.equal(writes[0].where.workspaceId_provider.workspaceId, "ws_1");
     assert.equal(writes[0].create.workspaceId, "ws_1");
+    assert.deepEqual(globalThis.__hsSynced, ["ws_1"]);
     assert.equal(docs[0], "uid_1");
     assert.equal(res.cookies.get("hubspot_oauth").value, "", "cookie is cleared");
 
@@ -171,4 +173,9 @@ test("HubSpot: connect needs a sign-in, a workspace and the encryption key", asy
     globalThis.__hsUid = "uid_1";
     delete process.env.TOKEN_ENC_KEY;
     assert.equal(await status(), 500);
+});
+
+test("HubSpot: connect asks for company read access only", async () => {
+    const res = await connectRoute(new NextRequest("https://app.test/api/integrations/hubspot/connect"));
+    assert.equal(new URL((await res.json()).url).searchParams.get("scope"), "oauth crm.objects.companies.read");
 });

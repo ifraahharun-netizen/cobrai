@@ -494,8 +494,6 @@ type AiWorkspaceRes = {
             reason: string;
             recommendedAction: string;
         }>;
-
-        engagementScore?: number;
     };
 
     cached: boolean;

@@ -8,10 +8,12 @@ import {
     openHubSpotConnect,
 } from "@/lib/hubspot/oauthState";
 import { hubSpotExpiresAt } from "@/lib/hubspot/tokens";
-import { syncHubSpotWorkspace } from "@/lib/hubspot/sync";
+import { syncHubSpotAfterConnect } from "@/lib/hubspot/afterConnect";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+// The first sync runs after the redirect, inside this function's lifetime.
+export const maxDuration = 300;
 
 function getAppBaseUrl(req: NextRequest): string {
     const envUrl = process.env.NEXT_PUBLIC_APP_URL ?? process.env.APP_URL;
@@ -37,13 +39,13 @@ export async function GET(req: NextRequest) {
     const appBaseUrl = getAppBaseUrl(req);
 
     if (error) {
-        const response = safeRedirect(appBaseUrl, "/dashboard/settings?error=hubspot_oauth_error");
+        const response = safeRedirect(appBaseUrl, "/dashboard/integrations?error=hubspot_oauth_error");
         clearHubSpotConnectCookies(response);
         return response;
     }
 
     if (!code) {
-        const response = safeRedirect(appBaseUrl, "/dashboard/settings?error=no_code");
+        const response = safeRedirect(appBaseUrl, "/dashboard/integrations?error=no_code");
         clearHubSpotConnectCookies(response);
         return response;
     }
@@ -54,7 +56,7 @@ export async function GET(req: NextRequest) {
     );
 
     if (!connect) {
-        const response = safeRedirect(appBaseUrl, "/dashboard/settings?error=invalid_oauth_state");
+        const response = safeRedirect(appBaseUrl, "/dashboard/integrations?error=invalid_oauth_state");
         clearHubSpotConnectCookies(response);
         return response;
     }
@@ -68,7 +70,7 @@ export async function GET(req: NextRequest) {
         `${appBaseUrl}/api/integrations/hubspot/callback`;
 
     if (!clientId || !clientSecret) {
-        const response = safeRedirect(appBaseUrl, "/dashboard/settings?error=hubspot_not_configured");
+        const response = safeRedirect(appBaseUrl, "/dashboard/integrations?error=hubspot_not_configured");
         clearHubSpotConnectCookies(response);
         return response;
     }
@@ -81,7 +83,7 @@ export async function GET(req: NextRequest) {
         });
 
         if (user?.workspaceId !== workspaceId) {
-            const response = safeRedirect(appBaseUrl, "/dashboard/settings?error=no_workspace");
+            const response = safeRedirect(appBaseUrl, "/dashboard/integrations?error=no_workspace");
             clearHubSpotConnectCookies(response);
             return response;
         }
@@ -106,7 +108,7 @@ export async function GET(req: NextRequest) {
 
         if (!tokenRes.ok) {
             console.error("[HubSpot Callback] token exchange failed:", data);
-            const response = safeRedirect(appBaseUrl, "/dashboard/settings?error=oauth_failed");
+            const response = safeRedirect(appBaseUrl, "/dashboard/integrations?error=oauth_failed");
             clearHubSpotConnectCookies(response);
             return response;
         }
@@ -115,7 +117,7 @@ export async function GET(req: NextRequest) {
         const refreshToken = typeof data?.refresh_token === "string" ? data.refresh_token : "";
 
         if (!accessToken || !refreshToken) {
-            const response = safeRedirect(appBaseUrl, "/dashboard/settings?error=oauth_failed");
+            const response = safeRedirect(appBaseUrl, "/dashboard/integrations?error=oauth_failed");
             clearHubSpotConnectCookies(response);
             return response;
         }
@@ -172,52 +174,15 @@ export async function GET(req: NextRequest) {
             },
         });
 
-        try {
-            const syncResult = await syncHubSpotWorkspace({
-                workspaceId,
-                accessToken,
-            });
+        syncHubSpotAfterConnect(workspaceId);
 
-            await prisma.integration.update({
-                where: {
-                    workspaceId_provider: {
-                        workspaceId,
-                        provider: "hubspot",
-                    },
-                },
-                data: {
-                    lastSyncedAt: new Date(),
-                    lastSyncError: null,
-                    metadata: {
-                        scope,
-                        connectedAt,
-                        lastSyncSummary: syncResult,
-                    },
-                },
-            });
-        } catch (syncError) {
-            console.error("[HubSpot Callback] sync error:", syncError);
-
-            await prisma.integration.update({
-                where: {
-                    workspaceId_provider: {
-                        workspaceId,
-                        provider: "hubspot",
-                    },
-                },
-                data: {
-                    lastSyncError: "HubSpot sync failed",
-                },
-            });
-        }
-
-        const response = safeRedirect(appBaseUrl, "/dashboard/settings?hubspot=connected");
+        const response = safeRedirect(appBaseUrl, "/dashboard/integrations?hubspot=connected");
         clearHubSpotConnectCookies(response);
         return response;
     } catch (error) {
         console.error("[HubSpot Callback] error:", error);
 
-        const response = safeRedirect(appBaseUrl, "/dashboard/settings?error=server_error");
+        const response = safeRedirect(appBaseUrl, "/dashboard/integrations?error=server_error");
         clearHubSpotConnectCookies(response);
         return response;
     }

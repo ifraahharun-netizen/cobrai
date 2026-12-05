@@ -1,5 +1,6 @@
 // lib/ai/buildCustomerFacts.ts
 
+import type { CustomerUsage } from "@/lib/usage/summary";
 import type {
     CustomerFact,
     DataSource,
@@ -42,97 +43,13 @@ function toRiskBand(churnRisk: number): RiskBand {
     return "low";
 }
 
-function inferUsageTrend(args: {
-    churnRisk: number;
-    inactiveDays: number | null;
-    healthScore: number | null;
-}): "up" | "down" | "flat" {
-    if (
-        (args.inactiveDays ?? 0) >= 14 ||
-        args.churnRisk >= 0.7 ||
-        (args.healthScore ?? 100) < 45
-    ) {
-        return "down";
-    }
-
-    if (
-        args.churnRisk <= 0.3 &&
-        (args.healthScore ?? 0) >= 75
-    ) {
-        return "up";
-    }
-
-    return "flat";
-}
-
-function inferEngagementScore(args: {
-    inactiveDays: number | null;
-    healthScore: number | null;
-    churnRisk: number;
-}): number {
-    const inactivePenalty = Math.min(
-        40,
-        (args.inactiveDays ?? 0) * 1.5
-    );
-
-    const churnPenalty = args.churnRisk * 35;
-
-    const healthBoost = (args.healthScore ?? 50) * 0.45;
-
-    const score =
-        100 -
-        inactivePenalty -
-        churnPenalty +
-        healthBoost;
-
-    return Math.max(0, Math.min(100, Math.round(score)));
-}
-
-function inferRecentLoginCount(
-    inactiveDays: number | null
-): number {
-    if (inactiveDays === null) return 0;
-
-    if (inactiveDays <= 2) return 14;
-    if (inactiveDays <= 5) return 9;
-    if (inactiveDays <= 10) return 5;
-    if (inactiveDays <= 20) return 2;
-
-    return 0;
-}
-
-function inferTeamSeats(mrr: number): number {
-    if (mrr >= 5000) return 80;
-    if (mrr >= 2000) return 35;
-    if (mrr >= 1000) return 15;
-    if (mrr >= 500) return 8;
-
-    return 3;
-}
-
-function inferSupportTicketCount(args: {
-    churnRisk: number;
-    failedInvoiceCount: number;
-    healthScore: number | null;
-}): number {
-    let count = 0;
-
-    if (args.churnRisk >= 0.75) count += 2;
-    if ((args.healthScore ?? 100) < 45) count += 2;
-    if (args.failedInvoiceCount > 0) count += 1;
-
-    return count;
-}
-
 function buildReasonFlags(args: {
     churnRisk: number;
     healthScore: number | null;
     inactiveDays: number | null;
     failedInvoiceCount: number;
-    usageTrend: "up" | "down" | "flat";
-    engagementScore: number;
-    recentLoginCount: number;
-    supportTicketCount: number;
+    supportTicketCount?: number;
+    usageChangePct: number | null;
 }): string[] {
     const reasonFlags: string[] = [];
 
@@ -162,20 +79,12 @@ function buildReasonFlags(args: {
         reasonFlags.push("billing_failed_recent");
     }
 
-    if (args.usageTrend === "down") {
-        reasonFlags.push("usage_declining");
-    }
-
-    if (args.engagementScore <= 35) {
-        reasonFlags.push("low_engagement");
-    }
-
-    if (args.recentLoginCount <= 1) {
-        reasonFlags.push("minimal_logins");
-    }
-
-    if (args.supportTicketCount >= 3) {
+    if ((args.supportTicketCount ?? 0) >= 3) {
         reasonFlags.push("support_friction");
+    }
+
+    if ((args.usageChangePct ?? 0) <= -25) {
+        reasonFlags.push("usage_declining");
     }
 
     return reasonFlags;
@@ -185,6 +94,10 @@ export function buildCustomerFacts(args: {
     customers: TopCustomerRow[];
     failedInvoices: FailedInvoiceRow[];
     source?: DataSource;
+    /** Open tickets per customer from connected support tools (getOpenTickets). */
+    openTickets: Map<string, number>;
+    /** Product usage per customer from connected usage tools (getUsage). */
+    usage: Map<string, CustomerUsage>;
 }): CustomerFact[] {
     const failedByCustomer = new Map<
         string,
@@ -230,31 +143,9 @@ export function buildCustomerFacts(args: {
             failed?.totalAmount ?? 0
         );
 
-        const usageTrend = inferUsageTrend({
-            churnRisk,
-            inactiveDays,
-            healthScore: customer.healthScore ?? null,
-        });
-
-        const engagementScore = inferEngagementScore({
-            inactiveDays,
-            healthScore: customer.healthScore ?? null,
-            churnRisk,
-        });
-
-        const recentLoginCount =
-            inferRecentLoginCount(inactiveDays);
-
-        const teamSeats = inferTeamSeats(
-            Number(customer.mrr || 0)
-        );
-
-        const supportTicketCount =
-            inferSupportTicketCount({
-                churnRisk,
-                failedInvoiceCount,
-                healthScore: customer.healthScore ?? null,
-            });
+        // Undefined = unknown (no support tool, or no matched tickets), not zero.
+        const usage = args.usage.get(customer.id);
+        const supportTicketCount = args.openTickets.get(customer.id);
 
         const lastPaymentStatus =
             failedInvoiceCount > 0
@@ -266,10 +157,8 @@ export function buildCustomerFacts(args: {
             healthScore: customer.healthScore ?? null,
             inactiveDays,
             failedInvoiceCount,
-            usageTrend,
-            engagementScore,
-            recentLoginCount,
             supportTicketCount,
+            usageChangePct: usage?.changePct ?? null,
         });
 
         return {
@@ -299,17 +188,13 @@ export function buildCustomerFacts(args: {
 
             reasonFlags,
 
-            usageTrend,
-
-            engagementScore,
-
-            recentLoginCount,
-
             supportTicketCount,
 
-            lastPaymentStatus,
+            activeDays30d: usage?.activeDays30d,
 
-            teamSeats,
+            usageChangePct: usage?.changePct ?? undefined,
+
+            lastPaymentStatus,
 
             plan: null,
 

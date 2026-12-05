@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { isDataProvider } from "@/lib/integrations/providers";
 
 export async function getWorkspaceMode(workspaceId: string): Promise<"demo" | "live"> {
     const ws = await prisma.workspace.findUnique({
@@ -6,7 +7,7 @@ export async function getWorkspaceMode(workspaceId: string): Promise<"demo" | "l
         select: {
             demoMode: true,
             stripeConnectedAt: true,
-            integrations: { select: { status: true } },
+            integrations: { select: { status: true, provider: true } },
             mrrSnapshots: { select: { id: true }, take: 1 },
         },
     });
@@ -18,7 +19,7 @@ export async function getWorkspaceMode(workspaceId: string): Promise<"demo" | "l
 
     // If user hasn’t connected anything, stay demo (prevents zero charts)
     const hasConnectedIntegration =
-        Boolean(ws.stripeConnectedAt) || ws.integrations.some((i) => i.status === "connected");
+        Boolean(ws.stripeConnectedAt) || ws.integrations.some((i) => i.status === "connected" && isDataProvider(i.provider));
 
     if (!hasConnectedIntegration) return "demo";
 

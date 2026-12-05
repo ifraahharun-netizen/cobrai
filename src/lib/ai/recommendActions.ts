@@ -77,12 +77,13 @@ function normaliseRiskScore(value: number | null | undefined): number {
     return Math.round(Math.min(100, Math.max(0, risk)));
 }
 
-function toMinorUnits(value: number | null | undefined): number {
+/** CustomerFact.mrr is already minor units (pence), like Customer.mrr. */
+function minorAmount(value: number | null | undefined): number {
     const amount = Number(value ?? 0);
 
     if (!Number.isFinite(amount)) return 0;
 
-    return Math.round(amount * 100);
+    return Math.round(amount);
 }
 
 export function recommendActions(
@@ -115,7 +116,7 @@ export function recommendActions(
                 actionType,
                 aiReason: insight.action?.description || insight.text || insight.title,
                 riskScore: normaliseRiskScore(fact?.churnRisk),
-                mrrSavedMinor: toMinorUnits(fact?.mrr),
+                mrrSavedMinor: minorAmount(fact?.mrr),
                 recommendedAction,
                 priority: insight.action?.priority ?? "medium",
             };
