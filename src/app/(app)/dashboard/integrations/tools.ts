@@ -15,7 +15,7 @@ import {
     SiZendesk,
 } from "react-icons/si";
 
-export type ToolCategory = "Customer data" | "Email & alerts" | "Product usage";
+export type ToolCategory = "Customer data" | "Alerts" | "Product usage";
 
 /**
  * How a tool connects:
@@ -43,6 +43,8 @@ export type ToolInfo = {
     method: ConnectMethod;
     Icon: IconType;
     colour: string;
+    /** Shown on the card, without https://. */
+    website?: string;
     /** What Cobrai reads from or sends to the tool. */
     signals: string[];
     /** Webhook and form tools only: where to get the details, and what to enter. */
@@ -52,7 +54,7 @@ export type ToolInfo = {
 
 export const CATEGORIES: Array<{ name: ToolCategory; text: string }> = [
     { name: "Customer data", text: "Where Cobrai reads your revenue, renewals and account activity." },
-    { name: "Email & alerts", text: "Send retention emails and hear about at-risk accounts where you work." },
+    { name: "Alerts", text: "Hear about at-risk accounts where you work." },
     { name: "Product usage", text: "Logins and feature use, often the earliest sign of churn." },
 ];
 
@@ -60,10 +62,10 @@ export const CATEGORIES: Array<{ name: ToolCategory; text: string }> = [
 const SHOWN = ["stripe", "hubspot", "resend", "slack"];
 
 const ALL_TOOLS: ToolInfo[] = [
-    { key: "stripe", name: "Stripe", category: "Customer data", method: "oauth", Icon: SiStripe, colour: "#635bff", desc: "Subscriptions, MRR, failed payments and renewals from your billing.", signals: ["Revenue", "Payment failures", "Plan changes"] },
+    { key: "stripe", name: "Stripe", website: "stripe.com", category: "Customer data", method: "oauth", Icon: SiStripe, colour: "#635bff", desc: "Subscriptions, MRR, failed payments and renewals from your billing.", signals: ["Revenue", "Payment failures", "Plan changes"] },
     { key: "paddle", name: "Paddle", category: "Customer data", method: "soon", Icon: SiPaddle, colour: "#c79400", desc: "Subscriptions and payments for software businesses.", signals: ["MRR", "Renewals", "Dunning"] },
     { key: "quickbooks", name: "QuickBooks", category: "Customer data", method: "soon", Icon: SiQuickbooks, colour: "#2ca01c", desc: "Invoices, overdue payments and accounts receivable.", signals: ["Invoices", "Overdue payments"] },
-    { key: "hubspot", name: "HubSpot", category: "Customer data", method: "oauth", Icon: SiHubspot, colour: "#ff7a59", desc: "Companies, lifecycle stage and recent CRM activity.", signals: ["Companies", "Lifecycle stage", "Last activity"] },
+    { key: "hubspot", name: "HubSpot", website: "hubspot.com", category: "Customer data", method: "oauth", Icon: SiHubspot, colour: "#ff7a59", desc: "Companies, lifecycle stage and recent CRM activity.", signals: ["Companies", "Lifecycle stage", "Last activity"] },
     { key: "intercom", name: "Intercom", category: "Customer data", method: "oauth", Icon: SiIntercom, colour: "#286efa", desc: "Open conversations for each account, added to its risk score.", signals: ["Open conversations"] },
     {
         key: "zendesk", name: "Zendesk", category: "Customer data", method: "form", Icon: SiZendesk, colour: "#03363d",
@@ -80,9 +82,9 @@ const ALL_TOOLS: ToolInfo[] = [
         ],
     },
     { key: "salesforce", name: "Salesforce", category: "Customer data", method: "soon", Icon: SiSalesforce, colour: "#00a1e0", desc: "Accounts, opportunities and renewals from your CRM.", signals: ["Opportunities", "Accounts", "Renewals"] },
-    { key: "resend", name: "Resend", category: "Email & alerts", method: "domain", Icon: SiResend, colour: "#000000", desc: "Send retention emails from your own domain.", signals: ["Sending domain", "Delivery", "Opens"] },
+    { key: "resend", name: "Resend", website: "resend.com", category: "Alerts", method: "domain", Icon: SiResend, colour: "#000000", desc: "Send retention emails from your own domain.", signals: ["Sending domain", "Delivery", "Opens"] },
     {
-        key: "slack", name: "Slack", category: "Email & alerts", method: "webhook", Icon: SiSlack, colour: "#4a154b",
+        key: "slack", name: "Slack", website: "slack.com", category: "Alerts", method: "webhook", Icon: SiSlack, colour: "#4a154b",
         desc: "Get a message in your channel when an account becomes at risk.", signals: ["At-risk alerts"],
         fields: [{ name: "webhookUrl", label: "Webhook URL", type: "url", placeholder: "https://hooks.slack.com/services/…" }],
         steps: [
@@ -92,7 +94,7 @@ const ALL_TOOLS: ToolInfo[] = [
         ],
     },
     {
-        key: "zapier", name: "Zapier", category: "Email & alerts", method: "webhook", Icon: SiZapier, colour: "#ff4f00",
+        key: "zapier", name: "Zapier", category: "Alerts", method: "webhook", Icon: SiZapier, colour: "#ff4f00",
         desc: "Start a Zap in thousands of apps when an account becomes at risk.", signals: ["At-risk trigger"],
         fields: [{ name: "webhookUrl", label: "Webhook URL", type: "url", placeholder: "https://hooks.zapier.com/hooks/catch/…" }],
         steps: [
@@ -101,7 +103,7 @@ const ALL_TOOLS: ToolInfo[] = [
             "Paste it here. Cobrai sends a sample so you can map the fields.",
         ],
     },
-    { key: "gmail", name: "Gmail", category: "Email & alerts", method: "soon", Icon: SiGmail, colour: "#ea4335", desc: "Send retention emails from your team inbox.", signals: ["Sent emails", "Replies"] },
+    { key: "gmail", name: "Gmail", category: "Alerts", method: "soon", Icon: SiGmail, colour: "#ea4335", desc: "Send retention emails from your team inbox.", signals: ["Sent emails", "Replies"] },
     {
         key: "mixpanel", name: "Mixpanel", category: "Product usage", method: "form", Icon: SiMixpanel, colour: "#7856ff",
         desc: "How often each account uses your product, added to its risk score.", signals: ["Active days", "Usage change", "Last active"],

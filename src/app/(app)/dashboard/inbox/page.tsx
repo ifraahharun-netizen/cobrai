@@ -14,7 +14,6 @@ import {
     ArchiveRestore,
     Eye,
     Inbox as InboxIcon,
-    Layers,
     MailOpen,
     MessageSquareReply,
     MousePointerClick,
@@ -22,15 +21,10 @@ import {
     Send,
     Star,
 } from "lucide-react";
-import type { IconType } from "react-icons";
-import { PiMicrosoftOutlookLogoFill } from "react-icons/pi";
-import { SiGmail, SiHubspot, SiIntercom, SiZendesk } from "react-icons/si";
 import { getFirebaseAuth } from "@/lib/firebase.client";
 import {
-    INBOX_CHANNELS,
     threadInFolder,
     type InboxAccount,
-    type InboxChannel,
     type InboxFolder, type InboxMessageView, type InboxThread } from "@/lib/inbox";
 import ReplyEditor, { type ReplyEditorHandle } from "./ReplyEditor";
 import styles from "./inbox.module.css";
@@ -52,24 +46,10 @@ const FOLDERS: Array<{ key: InboxFolder; label: string; Icon: typeof InboxIcon }
     { key: "archived", label: "Archived", Icon: Archive },
 ];
 
-const CHANNEL_LOGOS: Record<Exclude<InboxChannel, "cobrai">, { Icon: IconType; colour: string }> = {
-    gmail: { Icon: SiGmail, colour: "#ea4335" },
-    outlook: { Icon: PiMicrosoftOutlookLogoFill, colour: "#0a64c8" },
-    intercom: { Icon: SiIntercom, colour: "#286efa" },
-    zendesk: { Icon: SiZendesk, colour: "#03363d" },
-    hubspot: { Icon: SiHubspot, colour: "#ff7a59" },
-};
-
-const CHANNEL_LABEL = Object.fromEntries(INBOX_CHANNELS.map((c) => [c.key, c.label])) as Record<InboxChannel, string>;
-
-/** The logo of the tool a message came through. */
-function ChannelLogo({ channel, size = 13 }: { channel: InboxChannel; size?: number }) {
-    if (channel === "cobrai") {
-        // eslint-disable-next-line @next/next/no-img-element
-        return <img src="/branding/cobrai-mark.png" alt="" width={size} height={size} style={{ objectFit: "contain" }} />;
-    }
-    const { Icon, colour } = CHANNEL_LOGOS[channel];
-    return <Icon size={size} color={colour} aria-hidden="true" />;
+/** Cobrai's mark, shown on emails sent through Resend. */
+function CobraiMark({ size = 13 }: { size?: number }) {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src="/branding/cobrai-mark.png" alt="" width={size} height={size} style={{ objectFit: "contain" }} />;
 }
 
 function initials(name: string) {
@@ -122,7 +102,6 @@ export default function InboxPage() {
     const [loadError, setLoadError] = useState("");
     const [folder, setFolder] = useState<InboxFolder>("all");
     const [query, setQuery] = useState("");
-    const [channel, setChannel] = useState<InboxChannel | null>(null);
     const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
     const [selectedKey, setSelectedKey] = useState<string | null>(null);
     // The draft belongs to one conversation, so switching threads starts fresh.
@@ -189,17 +168,10 @@ export default function InboxPage() {
         return result;
     }, [threads]);
 
-    const channelCounts = useMemo(() => {
-        const result = Object.fromEntries(INBOX_CHANNELS.map((c) => [c.key, 0])) as Record<InboxChannel, number>;
-        for (const thread of threads) if (!thread.archived) result[thread.channel] += 1;
-        return result;
-    }, [threads]);
-
     const visible = useMemo(() => {
         const q = query.trim().toLowerCase();
         return threads
             .filter((thread) => threadInFolder(thread, folder))
-            .filter((thread) => !channel || thread.channel === channel)
             .filter((thread) =>
                 !q
                     ? true
@@ -208,7 +180,7 @@ export default function InboxPage() {
                         .toLowerCase()
                         .includes(q)
             );
-    }, [threads, folder, channel, query]);
+    }, [threads, folder, query]);
 
     const selected = threads.find((thread) => thread.key === selectedKey) ?? visible[0] ?? null;
     const draft = draftState.key === selected?.key ? draftState : { key: "", text: "", html: "" };
@@ -423,44 +395,6 @@ export default function InboxPage() {
                         </button>
                     ))}
 
-                    <p className={styles.navLabel}>Channels</p>
-                    <button
-                        type="button"
-                        title={foldersFolded ? "All channels" : "Show emails from every channel"}
-                        className={`${styles.folder} ${channel === null ? styles.folderActive : ""}`}
-                        aria-pressed={channel === null}
-                        onClick={() => {
-                            setChannel(null);
-                            setSelectedKey(null);
-                        }}
-                    >
-                        <span className={styles.channelIcon} aria-hidden="true">
-                            <Layers size={12} strokeWidth={1.8} />
-                        </span>
-                        <span>All channels</span>
-                    </button>
-                    {INBOX_CHANNELS.map(({ key, label, hint }) => {
-                        const active = channel === key;
-                        return (
-                            <button
-                                key={key}
-                                type="button"
-                                title={foldersFolded ? `${label}${channelCounts[key] ? ` (${channelCounts[key]})` : ""}` : hint}
-                                className={`${styles.folder} ${active ? styles.folderActive : ""}`}
-                                aria-pressed={active}
-                                onClick={() => {
-                                    setChannel(active ? null : key);
-                                    setSelectedKey(null);
-                                }}
-                            >
-                                <span className={styles.channelIcon} aria-hidden="true">
-                                    <ChannelLogo channel={key} size={12} />
-                                </span>
-                                <span>{label}</span>
-                                {channelCounts[key] ? <em>{channelCounts[key]}</em> : null}
-                            </button>
-                        );
-                    })}
                 </nav>
 
                 {/* List */}
@@ -488,9 +422,6 @@ export default function InboxPage() {
                             >
                                 <span className={styles.avatarWrap}>
                                     <span className={styles.avatar} aria-hidden="true">{initials(thread.customerName)}</span>
-                                    <span className={styles.avatarBadge} title={`Via ${CHANNEL_LABEL[thread.channel]}`}>
-                                        <ChannelLogo channel={thread.channel} size={10} />
-                                    </span>
                                 </span>
                                 <span className={styles.rowMain}>
                                     <span className={styles.rowTop}>
@@ -530,10 +461,6 @@ export default function InboxPage() {
                                 <div className={styles.readerTitle}>
                                     <h2>{selected.subject}</h2>
                                     <div className={styles.readerMetaLine}>
-                                        <span className={styles.channelChip}>
-                                            <ChannelLogo channel={selected.channel} size={12} />
-                                            via {CHANNEL_LABEL[selected.channel]}
-                                        </span>
                                         <span>
                                             {selected.messages.length} {selected.messages.length === 1 ? "email" : "emails"}
                                         </span>
@@ -645,14 +572,9 @@ export default function InboxPage() {
                                                     )}
                                                 </div>
                                                 <div className={styles.emailWhen}>
-                                                    {message.direction === "inbound" && message.channel ? (
+                                                    {mine ? (
                                                         <span className={styles.emailTag}>
-                                                            <ChannelLogo channel={message.channel} size={11} />
-                                                            via {CHANNEL_LABEL[message.channel]}
-                                                        </span>
-                                                    ) : mine ? (
-                                                        <span className={styles.emailTag}>
-                                                            <ChannelLogo channel="cobrai" size={11} />
+                                                            <CobraiMark size={11} />
                                                             Sent via Resend
                                                         </span>
                                                     ) : null}

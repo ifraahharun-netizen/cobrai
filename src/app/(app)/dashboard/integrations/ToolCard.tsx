@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { RefreshCw, Send, Trash2 } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import type { ToolInfo, ToolStatus } from "./tools";
 import styles from "./integrations.module.css";
 
@@ -18,12 +18,9 @@ type Props = {
     busy: "connect" | "disconnect" | "sync" | "test" | null;
     error: string | null;
     onToggle: () => void;
-    onAskDisconnect: () => void;
     onCancel: () => void;
     onConnect: (values: Record<string, string>) => void;
     onDisconnect: () => void;
-    onSync: () => void;
-    onTest: () => void;
 };
 
 export function ToolCard({ tool, status, loaded, panel, busy, error, ...on }: Props) {
@@ -35,26 +32,37 @@ export function ToolCard({ tool, status, loaded, panel, busy, error, ...on }: Pr
     return (
         <article id={`tool-${tool.key}`} className={styles.card}>
             <div className={styles.cardBody}>
-                <span className={styles.logo} style={{ color: tool.colour }} aria-hidden="true">
-                    <tool.Icon size={22} />
-                </span>
-                <div className={styles.cardText}>
-                    <div className={styles.cardTitle}>
-                        <h3>{tool.name}</h3>
-                        {soon ? <span className={styles.soon}>Coming soon</span> : null}
-                    </div>
-                    <p>{tool.desc}</p>
-                    {connected && status.lastSyncedAt && tool.method !== "domain" ? (
-                        <p className={styles.synced}>
-                            {alerts ? "Last alert" : "Last synced"} {formatWhen(status.lastSyncedAt)}
-                        </p>
-                    ) : tool.method === "domain" && status.account ? (
-                        <p className={styles.synced}>
-                            {status.account}
-                            {status.pending ? ", waiting for verification" : ""}
-                        </p>
+                <div className={styles.cardTop}>
+                    <span className={styles.logo} style={{ color: tool.colour }} aria-hidden="true">
+                        <tool.Icon size={26} />
+                    </span>
+                    {soon ? (
+                        <span className={styles.soon}>Coming soon</span>
+                    ) : tool.website ? (
+                        <a
+                            className={styles.siteLink}
+                            href={`https://${tool.website}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            {tool.website}
+                            <ExternalLink size={13} aria-hidden="true" />
+                            <span className={styles.srOnly}> (opens in a new tab)</span>
+                        </a>
                     ) : null}
                 </div>
+                <h3>{tool.name}</h3>
+                <p>{tool.desc}</p>
+                {connected && status.lastSyncedAt && tool.method !== "domain" ? (
+                    <p className={styles.synced}>
+                        {alerts ? "Last alert" : "Last synced"} {formatWhen(status.lastSyncedAt)}
+                    </p>
+                ) : tool.method === "domain" && status.account ? (
+                    <p className={styles.synced}>
+                        {status.account}
+                        {status.pending ? ", waiting for verification" : ""}
+                    </p>
+                ) : null}
             </div>
 
             {panel === "connect" && tool.fields ? (
@@ -86,49 +94,22 @@ export function ToolCard({ tool, status, loaded, panel, busy, error, ...on }: Pr
 
             {soon ? null : (
                 <div className={styles.cardFooter}>
-                    <button
-                        type="button"
-                        role="switch"
-                        aria-checked={connected}
-                        aria-label={`${tool.name} connection`}
-                        className={styles.toggle}
-                        disabled={!loaded || !!busy}
-                        onClick={on.onToggle}
-                    >
-                        <span />
-                    </button>
-                    <span className={`${styles.toggleLabel} ${connected ? styles.toggleOn : ""}`} aria-hidden="true">
+                    <span className={`${styles.toggleLabel} ${connected ? styles.toggleOn : ""}`}>
                         {busy === "connect" ? "Connecting…" : !loaded ? "Checking…" : connected ? "Connected" : "Not connected"}
                     </span>
-
-                    {connected && tool.method !== "domain" ? (
-                        <div className={styles.cardTools}>
-                            <button
-                                type="button"
-                                className={styles.iconButton}
-                                aria-label={alerts ? `Send a test to ${tool.name}` : `Sync ${tool.name} now`}
-                                title={alerts ? "Send a test" : "Sync now"}
-                                disabled={!!busy}
-                                onClick={alerts ? on.onTest : on.onSync}
-                            >
-                                {alerts ? (
-                                    <Send size={15} aria-hidden="true" />
-                                ) : (
-                                    <RefreshCw size={15} aria-hidden="true" className={busy === "sync" ? styles.spin : undefined} />
-                                )}
-                            </button>
-                            <button
-                                type="button"
-                                className={`${styles.iconButton} ${styles.trashButton}`}
-                                aria-label={`Disconnect ${tool.name}`}
-                                title="Disconnect"
-                                disabled={!!busy}
-                                onClick={on.onAskDisconnect}
-                            >
-                                <Trash2 size={15} aria-hidden="true" />
-                            </button>
-                        </div>
-                    ) : null}
+                    <div className={styles.cardTools}>
+                        <button
+                            type="button"
+                            role="switch"
+                            aria-checked={connected}
+                            aria-label={`${tool.name} connection`}
+                            className={styles.toggle}
+                            disabled={!loaded || !!busy}
+                            onClick={on.onToggle}
+                        >
+                            <span />
+                        </button>
+                    </div>
                 </div>
             )}
         </article>

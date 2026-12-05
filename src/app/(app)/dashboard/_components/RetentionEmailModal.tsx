@@ -596,7 +596,7 @@ export default function RetentionEmailModal({
                         {note ? <span role="status">{note} </span> : null}
                         {!senderReady ? (
                             <span>
-                                Verify your domain before sending. <Link href="/dashboard/settings?tab=Integration">Verify</Link>
+                                Verify your domain before sending. <Link href="/dashboard/integrations#resend">Verify</Link>
                             </span>
                         ) : null}
                         {senderReady && !note ? "Claude can make mistakes. Check before sending." : null}
