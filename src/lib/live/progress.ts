@@ -172,15 +172,20 @@ export async function getLiveProgress(
     const previousMonthStart = startOfMonth(previousMonthDate);
     const previousMonthEnd = endOfMonth(previousMonthDate);
 
-    const ninetyDaysAgo = new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000);
+    // Six calendar months, ending this month (feeds the monthly revenue chart).
+    const historyMonths = Array.from(
+        { length: 6 },
+        (_, index) => new Date(now.getFullYear(), now.getMonth() - 5 + index, 1)
+    );
+    const historyStart = historyMonths[0];
 
     const [actions, priorityRisks] = await Promise.all([
         prisma.actionExecution.findMany({
             where: {
                 workspaceId,
                 OR: [
-                    { sentAt: { gte: ninetyDaysAgo } },
-                    { createdAt: { gte: ninetyDaysAgo } },
+                    { sentAt: { gte: historyStart } },
+                    { createdAt: { gte: historyStart } },
                 ],
             },
             orderBy: { createdAt: "desc" },
@@ -261,6 +266,21 @@ export async function getLiveProgress(
     const previousRows = actionRows.filter((row) => {
         const d = new Date(row.date);
         return d >= previousMonthStart && d <= previousMonthEnd;
+    });
+
+    const monthlyProtected = historyMonths.map((monthStart) => {
+        const start = startOfMonth(monthStart);
+        const end = endOfMonth(monthStart);
+
+        return {
+            month: `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, "0")}`,
+            valueMinor: actionRows.reduce((sum, row) => {
+                const d = new Date(row.date);
+                return row.outcome === "success" && d >= start && d <= end
+                    ? sum + safeNumber(row.mrrSavedMinor)
+                    : sum;
+            }, 0),
+        };
     });
 
     const currentSuccessRows = currentRows.filter((row) => row.outcome === "success");
@@ -392,6 +412,7 @@ export async function getLiveProgress(
             actionsExecutedPct: percentDelta(actionsExecuted, previousActionsExecuted),
             successRatePct: percentDelta(successRate, previousSuccessRate),
         },
+        monthlyProtected,
         recentMrrSaved,
         nextPriorityAccounts,
         progressBreakdown,

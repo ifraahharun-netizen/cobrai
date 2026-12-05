@@ -81,6 +81,8 @@ type ProgressResponseShape = {
         successRatePct: number;
     };
     aiInsight?: ProgressAiInsight;
+    /** Revenue protected per calendar month (YYYY-MM), oldest first. */
+    monthlyProtected?: { month: string; valueMinor: number }[];
     recentMrrSaved?: {
         id: string;
         account: string;
@@ -273,6 +275,7 @@ function normalizeProgressResponse(data: ProgressResponseShape): ProgressRespons
             actionsExecutedPct: Number(data.kpis?.actionsExecutedPct || 0),
             successRatePct: Number(data.kpis?.successRatePct || 0),
         },
+        monthlyProtected: normalizeArray(data.monthlyProtected),
         recentMrrSaved: normalizeArray(data.recentMrrSaved),
         nextPriorityAccounts: normalizeNextPriorityAccounts(data.nextPriorityAccounts),
         progressBreakdown: normalizeProgressBreakdown(data.progressBreakdown),
@@ -670,6 +673,7 @@ export async function GET(req: Request) {
                             actionsExecutedPct: 0,
                             successRatePct: 0,
                         },
+                        monthlyProtected: normalizedLiveData.monthlyProtected,
                         recentMrrSaved: [],
                         nextPriorityAccounts: [],
                         progressBreakdown: [],

@@ -16,6 +16,7 @@ export type ProgressApiResponse = {
         actionsExecutedPct: number;
         successRatePct: number;
     };
+    monthlyProtected: { month: string; valueMinor: number }[];
     recentMrrSaved: {
         id: string;
         account: string;
@@ -77,6 +78,7 @@ export function getDemoProgress(): ProgressApiResponse {
         workspaceTier: "starter",
         connectedIntegrations: [],
         kpis: progress.kpis,
+        monthlyProtected: progress.monthlyProtected,
         recentMrrSaved: progress.recentMrrSaved,
         nextPriorityAccounts: progress.nextPriorityAccounts,
         progressBreakdown: breakdown,
