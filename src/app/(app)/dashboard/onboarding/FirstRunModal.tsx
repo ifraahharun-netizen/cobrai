@@ -152,7 +152,7 @@ export default function FirstRunModal() {
     async function connectResend() {
         await markFirstRunCompleted({ selectedSetupStep: "resend" });
         setShowModal(false);
-        router.push("/dashboard/settings?tab=Integration&section=resend");
+        router.push("/dashboard/integrations#resend");
     }
 
     async function skipForNow() {

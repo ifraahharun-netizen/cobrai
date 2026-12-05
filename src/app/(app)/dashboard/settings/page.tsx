@@ -1,14 +1,12 @@
 "use client";
 
 import { Suspense, useEffect, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Check } from "lucide-react";
 import styles from "./settings.module.css";
-import { SiHubspot, SiStripe, SiResend } from "react-icons/si";
 import { onAuthStateChanged, updateProfile, type User } from "firebase/auth";
 import { getFirebaseAuth } from "@/lib/firebase.client";
 import { getFirebaseDb } from "@/lib/firebase.data.client";
-import { startIntegrationConnect } from "@/lib/integrations/startConnect.client";
 import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
 
 
@@ -19,7 +17,6 @@ const twitterBlue = "#1d9bf0";
 
 const tabs = [
     "Profile",
-    "Integration",
     "Manage Plan",
     "Support & Compliance",
 ];
@@ -30,21 +27,6 @@ const TERM_IDS = {
     cookie: "3e188e15-88f8-4ab9-aa2b-ef56422dd785",
 };
 
-const integrations = [
-    {
-        key: "hubspot",
-        name: "HubSpot",
-        description: "Sync customer data and manage CRM workflow.",
-        icon: <SiHubspot color="#FF7A59" />,
-    },
-    {
-        key: "stripe",
-        name: "Stripe",
-        description: "Sync subscriptions, invoices, payments, and MRR.",
-        icon: <SiStripe color="#635BFF" />,
-    },
-];
-
 type ProfileForm = {
     name: string;
     email: string;
@@ -53,20 +35,8 @@ type ProfileForm = {
     photoURL: string;
 };
 
-type IntegrationKey = "hubspot" | "stripe";
 type BillingPlan = "free" | "starter" | "pro";
 type LegalModalType = "terms" | "privacy" | "cookie" | null;
-
-type IntegrationState = {
-    hubspot: {
-        connected: boolean;
-        accountName: string;
-    };
-    stripe: {
-        connected: boolean;
-        accountName: string;
-    };
-};
 
 type BillingSummary = {
     workspaceId: string | null;
@@ -79,45 +49,8 @@ type BillingSummary = {
     hasBilling: boolean;
 };
 
-type EmailDomainRecord = {
-    record?: string;
-    name?: string;
-    type?: string;
-    ttl?: string | number;
-    status?: string;
-    value?: string;
-    priority?: number | string;
-};
 
-type EmailSettingsResponse = {
-    workspaceName: string;
-    resendDomainId: string | null;
-    sendingDomain: string | null;
-    sendingDomainStatus: string | null;
-    sendingDomainRecords: EmailDomainRecord[] | null;
-    senderName: string | null;
-    senderEmail: string | null;
-    senderReplyTo: string | null;
-    senderVerifiedAt: string | null;
-    replyDomain?: string | null;
-    replyDomainStatus?: string | null;
-    replyDomainRecords?: EmailDomainRecord[] | null;
-    repliesTo?: string | null;
-    senderMatchesDomain: boolean;
-    ready: boolean;
-};
 
-type EmailSettingsForm = {
-    domain: string;
-    senderName: string;
-    senderEmail: string;
-    senderReplyTo: string;
-};
-
-const emptyIntegrationState: IntegrationState = {
-    hubspot: { connected: false, accountName: "" },
-    stripe: { connected: false, accountName: "" },
-};
 
 const emptyBillingSummary: BillingSummary = {
     workspaceId: null,
@@ -130,46 +63,6 @@ const emptyBillingSummary: BillingSummary = {
     hasBilling: false,
 };
 
-const emptyEmailSettings: EmailSettingsResponse = {
-    workspaceName: "",
-    resendDomainId: null,
-    sendingDomain: null,
-    sendingDomainStatus: null,
-    sendingDomainRecords: null,
-    senderName: null,
-    senderEmail: null,
-    senderReplyTo: null,
-    senderVerifiedAt: null,
-    senderMatchesDomain: false,
-    ready: false,
-};
-
-async function readFirestoreIntegrationState(uid: string): Promise<IntegrationState> {
-    try {
-        const integrationRef = doc(db, "users", uid, "integrations", "main");
-        const integrationSnap = await getDoc(integrationRef);
-
-        if (!integrationSnap.exists()) {
-            return emptyIntegrationState;
-        }
-
-        const data = integrationSnap.data();
-
-        return {
-            hubspot: {
-                connected: !!data?.hubspot?.connected,
-                accountName: data?.hubspot?.accountName || "",
-            },
-            stripe: {
-                connected: !!data?.stripe?.connected,
-                accountName: data?.stripe?.accountName || "",
-            },
-        };
-    } catch (error) {
-        console.error("[Settings] readFirestoreIntegrationState failed:", error);
-        return emptyIntegrationState;
-    }
-}
 
 function formatPlanName(plan: BillingPlan | null | undefined) {
     if (!plan || plan === "free") return "Free Trial";
@@ -226,41 +119,9 @@ function isTrialActive(value: string | null | undefined) {
     return getTrialDaysLeft(value) > 0;
 }
 
-function normalizeDomainInput(value: string) {
-    return value
-        .trim()
-        .toLowerCase()
-        .replace(/^https?:\/\//, "")
-        .replace(/^www\./, "")
-        .replace(/\/.*$/, "")
-        .replace(/\.$/, "");
-}
-
-function formatDomainStatus(status: string | null | undefined) {
-    if (!status) return "Not connected";
-
-    switch (status) {
-        case "verified":
-            return "Verified";
-        case "not_started":
-            return "Pending DNS setup";
-        case "pending":
-            return "Pending verification";
-        case "temporary_failure":
-            return "Temporary failure";
-        case "failure":
-            return "Verification failed";
-        default:
-            return status.replace(/_/g, " ");
-    }
-}
-
-function isVerifiedStatus(status: string | null | undefined) {
-    return typeof status === "string" && status.toLowerCase() === "verified";
-}
-
 function SettingsPageContent() {
     const searchParams = useSearchParams();
+    const router = useRouter();
 
     const [activeTab, setActiveTab] = useState("Profile");
     const [legalModal, setLegalModal] = useState<LegalModalType>(null);
@@ -278,40 +139,21 @@ function SettingsPageContent() {
         photoURL: "",
     });
 
-    const [integrationState, setIntegrationState] =
-        useState<IntegrationState>(emptyIntegrationState);
-
     const [billing, setBilling] = useState<BillingSummary>(emptyBillingSummary);
     const [isDemoMode, setIsDemoMode] = useState(false);
 
-    const [emailSettings, setEmailSettings] =
-        useState<EmailSettingsResponse>(emptyEmailSettings);
-
-    const [emailForm, setEmailForm] = useState<EmailSettingsForm>({
-        domain: "",
-        senderName: "",
-        senderEmail: "",
-        senderReplyTo: "",
-    });
-
-    const [connectingKey, setConnectingKey] = useState<IntegrationKey | null>(null);
     const [isEditingProfile, setIsEditingProfile] = useState(false);
     const [loadingUser, setLoadingUser] = useState(true);
     const [savingProfile, setSavingProfile] = useState(false);
-    const [loadingIntegrations, setLoadingIntegrations] = useState(false);
     const [loadingBilling, setLoadingBilling] = useState(false);
     const [startingCheckout, setStartingCheckout] = useState(false);
     const [openingPortal, setOpeningPortal] = useState(false);
 
-    const [loadingEmailSettings, setLoadingEmailSettings] = useState(false);
-    const [creatingDomain, setCreatingDomain] = useState(false);
-    const [verifyingDomain, setVerifyingDomain] = useState(false);
-    const [savingSender, setSavingSender] = useState(false);
+    // Shown on the profile; comes from the workspace.
+    const [workspaceName, setWorkspaceName] = useState("");
 
     const [profileMessage, setProfileMessage] = useState<string | null>(null);
-    const [integrationMessage, setIntegrationMessage] = useState<string | null>(null);
     const [billingMessage, setBillingMessage] = useState<string | null>(null);
-    const [emailMessage, setEmailMessage] = useState<string | null>(null);
 
     useEffect(() => {
         if (!legalModal) return;
@@ -330,43 +172,6 @@ function SettingsPageContent() {
 
         document.body.appendChild(script);
     }, [legalModal]);
-
-    async function loadIntegrations(uid: string) {
-        try {
-            setLoadingIntegrations(true);
-
-            const firestoreState = await readFirestoreIntegrationState(uid);
-            let stripeState = firestoreState.stripe;
-
-            try {
-                // The server reads the user from the sign-in token, not the URL.
-                const token = await auth.currentUser?.getIdToken();
-                const res = await fetch("/api/integrations/stripe/status", {
-                    method: "GET",
-                    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-                    cache: "no-store",
-                });
-
-                if (res.ok) {
-                    const data = await res.json();
-
-                    stripeState = {
-                        connected: !!data.connected,
-                        accountName: data.accountName || data.accountEmail || "",
-                    };
-                }
-            } catch (error) {
-                console.error("[Settings] Stripe status fetch failed:", error);
-            }
-
-            setIntegrationState({
-                hubspot: firestoreState.hubspot,
-                stripe: stripeState,
-            });
-        } finally {
-            setLoadingIntegrations(false);
-        }
-    }
 
     async function loadBilling() {
         try {
@@ -416,54 +221,22 @@ function SettingsPageContent() {
         }
     }
 
-    async function loadEmailSettings(user?: User | null) {
+    async function loadWorkspaceName(user?: User | null) {
         const currentUser = user || auth.currentUser;
-
         if (!currentUser) {
-            setEmailSettings(emptyEmailSettings);
-            setEmailForm({
-                domain: "",
-                senderName: "",
-                senderEmail: "",
-                senderReplyTo: "",
-            });
+            setWorkspaceName("");
             return;
         }
-
         try {
-            setLoadingEmailSettings(true);
-
             const token = await currentUser.getIdToken();
-
             const res = await fetch("/api/email/domain/settings", {
-                method: "GET",
                 cache: "no-store",
-                headers: {
-                    Authorization: `Bearer ${token}`,
-                },
+                headers: { Authorization: `Bearer ${token}` },
             });
-
-            const data = await res.json();
-
-            if (!res.ok) {
-                throw new Error(data?.error || "Failed to load email settings");
-            }
-
-            const settings = data?.settings || emptyEmailSettings;
-
-            setEmailSettings(settings);
-            setEmailForm({
-                domain: settings.sendingDomain || "",
-                senderName: settings.senderName || "",
-                senderEmail: settings.senderEmail || "",
-                senderReplyTo: settings.senderReplyTo || "",
-            });
-        } catch (error: any) {
-            console.error("[Settings] loadEmailSettings failed:", error);
-            setEmailMessage(error?.message || "Could not load email sending settings.");
-            setEmailSettings(emptyEmailSettings);
-        } finally {
-            setLoadingEmailSettings(false);
+            const data = await res.json().catch(() => null);
+            setWorkspaceName(res.ok ? data?.settings?.workspaceName || "" : "");
+        } catch (error) {
+            console.error("[Settings] workspace name failed:", error);
         }
     }
 
@@ -471,9 +244,7 @@ function SettingsPageContent() {
         const unsubscribe = onAuthStateChanged(auth, async (user) => {
             setLoadingUser(true);
             setProfileMessage(null);
-            setIntegrationMessage(null);
             setBillingMessage(null);
-            setEmailMessage(null);
 
             if (!user) {
                 setFirebaseUser(null);
@@ -485,15 +256,8 @@ function SettingsPageContent() {
                     location: "",
                     photoURL: "",
                 });
-                setIntegrationState(emptyIntegrationState);
                 setBilling(emptyBillingSummary);
-                setEmailSettings(emptyEmailSettings);
-                setEmailForm({
-                    domain: "",
-                    senderName: "",
-                    senderEmail: "",
-                    senderReplyTo: "",
-                });
+                setWorkspaceName("");
                 setLoadingUser(false);
                 return;
             }
@@ -552,9 +316,8 @@ function SettingsPageContent() {
                 });
 
                 await Promise.all([
-                    loadIntegrations(user.uid),
                     loadBilling(),
-                    loadEmailSettings(user),
+                    loadWorkspaceName(user),
                 ]);
 
                 if (!userSnap.exists()) {
@@ -586,9 +349,6 @@ function SettingsPageContent() {
     useEffect(() => {
         const tab = searchParams.get("tab");
         const section = searchParams.get("section");
-        const hubspot = searchParams.get("hubspot");
-        const stripe = searchParams.get("stripe");
-        const error = searchParams.get("error");
         const checkout = searchParams.get("checkout");
         const portal = searchParams.get("portal");
 
@@ -596,36 +356,10 @@ function SettingsPageContent() {
             setActiveTab("Manage Plan");
         }
 
-        if (tab === "Integration") {
-            setActiveTab("Integration");
-        }
-
-        if (section === "resend") {
-            setActiveTab("Integration");
-
-            setTimeout(() => {
-                document.getElementById("resend")?.scrollIntoView({
-                    behavior: "smooth",
-                    block: "start",
-                });
-            }, 250);
-        }
-
-        if (hubspot === "connected") {
-            setActiveTab("Integration");
-            setIntegrationMessage("HubSpot connected successfully.");
-        } else if (hubspot === "disconnected") {
-            setActiveTab("Integration");
-            setIntegrationMessage("HubSpot disconnected.");
-        } else if (stripe === "connected") {
-            setActiveTab("Integration");
-            setIntegrationMessage("Stripe connected successfully.");
-        } else if (stripe === "disconnected") {
-            setActiveTab("Integration");
-            setIntegrationMessage("Stripe disconnected.");
-        } else if (stripe === "error" || error) {
-            setActiveTab("Integration");
-            setIntegrationMessage("Integration error. Please try again.");
+        // Email sending is set up on the Integrations page now; older links still point here.
+        if (tab === "Email" || tab === "Integration" || section === "resend") {
+            router.replace("/dashboard/integrations#resend");
+            return;
         }
 
         if (checkout === "success") {
@@ -638,19 +372,10 @@ function SettingsPageContent() {
             setActiveTab("Manage Plan");
             setBillingMessage("Returned from billing portal.");
         }
-    }, [searchParams]);
+    }, [searchParams, router]);
 
     useEffect(() => {
         if (!firebaseUser) return;
-
-        const hasIntegrationQuery =
-            searchParams.get("hubspot") ||
-            searchParams.get("stripe") ||
-            searchParams.get("error");
-
-        if (hasIntegrationQuery) {
-            loadIntegrations(firebaseUser.uid);
-        }
 
         const hasBillingQuery =
             searchParams.get("checkout") ||
@@ -667,14 +392,6 @@ function SettingsPageContent() {
     ) {
         const { name, value } = e.target;
         setForm((prev) => ({
-            ...prev,
-            [name]: value,
-        }));
-    }
-
-    function handleEmailFieldChange(e: React.ChangeEvent<HTMLInputElement>) {
-        const { name, value } = e.target;
-        setEmailForm((prev) => ({
             ...prev,
             [name]: value,
         }));
@@ -744,64 +461,6 @@ function SettingsPageContent() {
             setProfileMessage("Failed to save profile changes.");
         } finally {
             setSavingProfile(false);
-        }
-    }
-
-    async function handleConnectIntegration(key: IntegrationKey) {
-        if (!firebaseUser) return;
-
-        try {
-            setConnectingKey(key);
-            setIntegrationMessage(null);
-
-            await startIntegrationConnect(firebaseUser, key === "hubspot" ? "hubspot" : "stripe");
-        } catch (error) {
-            console.error(`Failed to start ${key} connection:`, error);
-            setConnectingKey(null);
-            setIntegrationMessage(`Failed to start ${key} connection.`);
-        }
-    }
-
-    async function handleDisconnectIntegration(key: IntegrationKey) {
-        if (!firebaseUser) return;
-
-        try {
-            setConnectingKey(key);
-            setIntegrationMessage(null);
-
-            const token = await firebaseUser.getIdToken(true);
-
-            const response = await fetch(`/api/integrations/${key}/disconnect`, {
-                method: "POST",
-                headers: {
-                    Authorization: `Bearer ${token}`,
-                },
-            });
-
-            const data = await response.json().catch(() => null);
-
-            if (!response.ok || !data?.ok) {
-                throw new Error(data?.error || `Failed to disconnect ${key}`);
-            }
-
-            setIntegrationState((prev) => ({
-                ...prev,
-                [key]: {
-                    connected: false,
-                    accountName: "",
-                },
-            }));
-
-            await loadIntegrations(firebaseUser.uid);
-
-            setIntegrationMessage(
-                key === "hubspot" ? "HubSpot disconnected." : "Stripe disconnected."
-            );
-        } catch (error: any) {
-            console.error(`Failed to disconnect ${key}:`, error);
-            setIntegrationMessage(error?.message || `Failed to disconnect ${key}.`);
-        } finally {
-            setConnectingKey(null);
         }
     }
 
@@ -899,121 +558,6 @@ function SettingsPageContent() {
         }
     }
 
-    async function handleCreateSendingDomain() {
-        if (!firebaseUser) return;
-
-        try {
-            setCreatingDomain(true);
-            setEmailMessage(null);
-
-            const domain = normalizeDomainInput(emailForm.domain);
-
-            if (!domain) {
-                throw new Error("Enter your company domain first.");
-            }
-
-            const token = await firebaseUser.getIdToken();
-
-            const res = await fetch("/api/email/domain/create", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    Authorization: `Bearer ${token}`,
-                },
-                body: JSON.stringify({ domain }),
-            });
-
-            const data = await res.json();
-
-            if (!res.ok) {
-                throw new Error(data?.error || "Failed to connect sending domain");
-            }
-
-            setEmailMessage("Sending domain connected. Add the DNS records below, then click Verify.");
-            await loadEmailSettings(firebaseUser);
-        } catch (error: any) {
-            console.error("Failed to create sending domain:", error);
-            setEmailMessage(error?.message || "Failed to connect sending domain.");
-        } finally {
-            setCreatingDomain(false);
-        }
-    }
-
-    async function handleVerifySendingDomain() {
-        if (!firebaseUser) return;
-
-        try {
-            setVerifyingDomain(true);
-            setEmailMessage(null);
-
-            const token = await firebaseUser.getIdToken();
-
-            const res = await fetch("/api/email/domain/verify", {
-                method: "POST",
-                headers: {
-                    Authorization: `Bearer ${token}`,
-                },
-            });
-
-            const data = await res.json();
-
-            if (!res.ok) {
-                throw new Error(data?.error || "Failed to verify sending domain");
-            }
-
-            await loadEmailSettings(firebaseUser);
-
-            if (data?.verified) {
-                setEmailMessage("Domain verified successfully. You can now save your sender details.");
-            } else {
-                setEmailMessage("Domain is not verified yet. Please finish the DNS setup and try again.");
-            }
-        } catch (error: any) {
-            console.error("Failed to verify sending domain:", error);
-            setEmailMessage(error?.message || "Failed to verify sending domain.");
-        } finally {
-            setVerifyingDomain(false);
-        }
-    }
-
-    async function handleSaveSender() {
-        if (!firebaseUser) return;
-
-        try {
-            setSavingSender(true);
-            setEmailMessage(null);
-
-            const token = await firebaseUser.getIdToken();
-
-            const res = await fetch("/api/email/domain/save-sender", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    Authorization: `Bearer ${token}`,
-                },
-                body: JSON.stringify({
-                    senderName: emailForm.senderName.trim(),
-                    senderEmail: emailForm.senderEmail.trim().toLowerCase(),
-                    senderReplyTo: emailForm.senderReplyTo.trim().toLowerCase(),
-                }),
-            });
-
-            const data = await res.json();
-
-            if (!res.ok) {
-                throw new Error(data?.error || "Failed to save sender details");
-            }
-
-            setEmailMessage("Sender details saved successfully.");
-            await loadEmailSettings(firebaseUser);
-        } catch (error: any) {
-            console.error("Failed to save sender details:", error);
-            setEmailMessage(error?.message || "Failed to save sender details.");
-        } finally {
-            setSavingSender(false);
-        }
-    }
-
     async function handleSendSupportRequest() {
         if (!firebaseUser) return;
 
@@ -1069,7 +613,6 @@ function SettingsPageContent() {
     const isPro = !isDemoMode && billing.plan === "pro";
     const trialActive = isTrialActive(billing.trialEndsAt);
     const trialDaysLeft = getTrialDaysLeft(billing.trialEndsAt);
-    const domainVerified = isVerifiedStatus(emailSettings.sendingDomainStatus);
 
 
     return (
@@ -1144,7 +687,7 @@ function SettingsPageContent() {
                                                     {loadingUser ? "Loading..." : form.name || "User"}
                                                 </span>
                                                 <span className={styles.profileSub}>
-                                                    {loadingUser ? "" : emailSettings.workspaceName || "No company set"}
+                                                    {loadingUser ? "" : workspaceName || "No company set"}
                                                 </span>
                                                 <span className={styles.profileSub}>
                                                     {loadingUser ? "" : form.role || "No role set"}
@@ -1174,7 +717,7 @@ function SettingsPageContent() {
                                             <div className={styles.field}>
                                                 <span className={styles.label}>Company Name</span>
                                                 <span className={styles.value}>
-                                                    {loadingUser ? "Loading..." : emailSettings.workspaceName || "—"}
+                                                    {loadingUser ? "Loading..." : workspaceName || "—"}
                                                 </span>
                                             </div>
                                             <div className={styles.field}>
@@ -1215,348 +758,6 @@ function SettingsPageContent() {
                                                     </span>
                                                 )}
                                             </div>
-                                        </div>
-                                    </section>
-                                )}
-
-                                {activeTab === "Integration" && (
-                                    <section className={styles.card}>
-                                        <div className={styles.cardHeader}>
-                                            <div>
-                                                <h3 className={styles.cardTitle}>Integration</h3>
-                                                <p className={styles.cardSubtext}>
-                                                    Connect the tools Cobrai needs to read customer, billing, and CRM signals.
-                                                </p>
-                                            </div>
-                                        </div>
-
-                                        {integrationMessage && <p style={{ marginBottom: 12 }}>{integrationMessage}</p>}
-
-                                        <div className={styles.integrationList}>
-                                            {integrations.map((item) => {
-                                                const key = item.key as IntegrationKey;
-                                                const state = integrationState[key];
-                                                const connected = state.connected;
-                                                const busy = connectingKey === key;
-
-                                                return (
-                                                    <div key={item.key} className={styles.integrationRow}>
-                                                        <div className={styles.integrationLeft}>
-                                                            <div className={styles.integrationIcon}>{item.icon}</div>
-
-                                                            <div className={styles.integrationMeta}>
-                                                                <div className={styles.integrationTop}>
-                                                                    <span className={styles.integrationName}>{item.name}</span>
-                                                                    <span
-                                                                        className={
-                                                                            connected
-                                                                                ? styles.statusConnected
-                                                                                : styles.statusDisconnected
-                                                                        }
-                                                                    >
-                                                                        {loadingIntegrations
-                                                                            ? "Checking..."
-                                                                            : connected
-                                                                                ? "Connected"
-                                                                                : "Not Connected"}
-                                                                    </span>
-                                                                </div>
-
-                                                                <p className={styles.integrationDescription}>
-                                                                    {item.description}
-                                                                </p>
-
-                                                                {connected && state.accountName && (
-                                                                    <p className={styles.cardSubtext} style={{ marginTop: 8 }}>
-                                                                        {state.accountName}
-                                                                    </p>
-                                                                )}
-                                                            </div>
-                                                        </div>
-
-                                                        <button
-                                                            type="button"
-                                                            className={connected ? styles.disconnectBtn : styles.connectBtn}
-                                                            onClick={() =>
-                                                                connected
-                                                                    ? handleDisconnectIntegration(key)
-                                                                    : handleConnectIntegration(key)
-                                                            }
-                                                            disabled={busy || !firebaseUser || loadingIntegrations}
-                                                        >
-                                                            {busy ? "Please wait..." : connected ? "Disconnect" : "Connect"}
-                                                        </button>
-
-                                                    </div>
-                                                );
-                                            })}
-                                        </div>
-
-                                        <div
-                                            id="resend"
-                                            style={{
-                                                marginTop: 24,
-                                                paddingTop: 20,
-                                                borderTop: "1px solid #e8eaee",
-                                                display: "flex",
-                                                flexDirection: "column",
-                                                gap: 16,
-                                                scrollMarginTop: 120,
-                                            }}
-                                        >
-                                            <div>
-                                                <h3 className={styles.cardTitle}>
-                                                    <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-                                                        <SiResend color="#000000" />
-                                                        Connect Resend
-                                                    </span>
-                                                </h3>
-
-                                                <p className={styles.cardSubtext}>
-                                                    Connect your domain so Cobrai can send emails from your company email address to your clients.
-                                                </p>
-                                            </div>
-
-                                            {emailMessage && <p style={{ marginBottom: 4 }}>{emailMessage}</p>}
-
-                                            <div className={styles.infoGrid}>
-                                                <div className={styles.field}>
-                                                    <span className={styles.label}>Connected domain</span>
-                                                    <span className={styles.value}>
-                                                        {loadingEmailSettings
-                                                            ? "Loading..."
-                                                            : emailSettings.sendingDomain || "—"}
-                                                    </span>
-                                                </div>
-
-                                                <div className={styles.field}>
-                                                    <span className={styles.label}>Domain status</span>
-                                                    <span
-                                                        className={
-                                                            domainVerified
-                                                                ? styles.statusConnected
-                                                                : styles.statusDisconnected
-                                                        }
-                                                    >
-                                                        {loadingEmailSettings
-                                                            ? "Checking..."
-                                                            : formatDomainStatus(emailSettings.sendingDomainStatus)}
-                                                    </span>
-                                                </div>
-
-                                                <div className={styles.field}>
-                                                    <span className={styles.label}>Sender ready</span>
-                                                    <span
-                                                        className={
-                                                            emailSettings.ready
-                                                                ? styles.statusConnected
-                                                                : styles.statusDisconnected
-                                                        }
-                                                    >
-                                                        {loadingEmailSettings
-                                                            ? "Checking..."
-                                                            : emailSettings.ready
-                                                                ? "Ready"
-                                                                : "Not ready"}
-                                                    </span>
-                                                </div>
-                                            </div>
-
-                                            <div className={styles.infoGrid}>
-                                                <div className={styles.field}>
-                                                    <span className={styles.label}>Company domain</span>
-                                                    <input
-                                                        name="domain"
-                                                        value={emailForm.domain}
-                                                        onChange={handleEmailFieldChange}
-                                                        placeholder="yourcompany.com"
-                                                        className={styles.contactInput}
-                                                    />
-                                                </div>
-
-                                                <div className={styles.field}>
-                                                    <span className={styles.label}>Sender name</span>
-                                                    <input
-                                                        name="senderName"
-                                                        value={emailForm.senderName}
-                                                        onChange={handleEmailFieldChange}
-                                                        placeholder="company name"
-                                                        className={styles.contactInput}
-                                                    />
-                                                </div>
-
-                                                <div className={styles.field}>
-                                                    <span className={styles.label}>Sender email</span>
-                                                    <input
-                                                        name="senderEmail"
-                                                        value={emailForm.senderEmail}
-                                                        onChange={handleEmailFieldChange}
-                                                        placeholder="support@yourcompany.com"
-                                                        className={styles.contactInput}
-                                                    />
-                                                </div>
-
-                                                <div className={styles.field}>
-                                                    <span className={styles.label}>Reply-to email</span>
-                                                    <input
-                                                        name="senderReplyTo"
-                                                        value={emailForm.senderReplyTo}
-                                                        onChange={handleEmailFieldChange}
-                                                        placeholder="support@yourcompany.com"
-                                                        className={styles.contactInput}
-                                                    />
-                                                </div>
-                                            </div>
-
-                                            <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-                                                <button
-                                                    type="button"
-                                                    className={styles.connectBtn}
-                                                    onClick={handleCreateSendingDomain}
-                                                    disabled={!firebaseUser || creatingDomain}
-                                                >
-                                                    {creatingDomain ? "Connecting..." : "Connect Domain"}
-                                                </button>
-
-                                                <button
-                                                    type="button"
-                                                    className={styles.iconBtn}
-                                                    onClick={handleVerifySendingDomain}
-                                                    disabled={!firebaseUser || verifyingDomain || !emailSettings.resendDomainId}
-                                                >
-                                                    {verifyingDomain ? "Verifying..." : "Verify Domain"}
-                                                </button>
-
-                                                <button
-                                                    type="button"
-                                                    className={styles.iconBtn}
-                                                    onClick={handleSaveSender}
-                                                    disabled={!firebaseUser || savingSender}
-                                                >
-                                                    {savingSender ? "Saving..." : "Save Sender"}
-                                                </button>
-                                            </div>
-
-                                            {!!emailSettings.sendingDomainRecords?.length && (
-                                                <div
-                                                    style={{
-                                                        border: "1px solid #e8eaee",
-                                                        borderRadius: 14,
-                                                        padding: 14,
-                                                        background: "#fff",
-                                                        overflowX: "auto",
-                                                    }}
-                                                >
-                                                    <div style={{ marginBottom: 10 }}>
-                                                        <strong>DNS records to add</strong>
-                                                    </div>
-
-                                                    <table
-                                                        style={{
-                                                            width: "100%",
-                                                            borderCollapse: "collapse",
-                                                            fontSize: 14,
-                                                        }}
-                                                    >
-                                                        <thead>
-                                                            <tr>
-                                                                <th style={{ textAlign: "left", padding: "8px 6px" }}>Type</th>
-                                                                <th style={{ textAlign: "left", padding: "8px 6px" }}>Name</th>
-                                                                <th style={{ textAlign: "left", padding: "8px 6px" }}>Value</th>
-                                                                <th style={{ textAlign: "left", padding: "8px 6px" }}>Status</th>
-                                                            </tr>
-                                                        </thead>
-                                                        <tbody>
-                                                            {emailSettings.sendingDomainRecords.map((record, index) => (
-                                                                <tr key={`${record.name || record.record || "record"}-${index}`}>
-                                                                    <td style={{ padding: "8px 6px", verticalAlign: "top" }}>
-                                                                        {record.type || "—"}
-                                                                    </td>
-                                                                    <td style={{ padding: "8px 6px", verticalAlign: "top", wordBreak: "break-word" }}>
-                                                                        {record.name || record.record || "—"}
-                                                                    </td>
-                                                                    <td style={{ padding: "8px 6px", verticalAlign: "top", wordBreak: "break-word" }}>
-                                                                        {record.value || "—"}
-                                                                    </td>
-                                                                    <td style={{ padding: "8px 6px", verticalAlign: "top" }}>
-                                                                        {record.status || "pending"}
-                                                                    </td>
-                                                                </tr>
-                                                            ))}
-                                                        </tbody>
-                                                    </table>
-                                                </div>
-                                            )}
-
-                                            {!!emailSettings.replyDomain && (
-                                                <div
-                                                    style={{
-                                                        border: "1px solid #e8eaee",
-                                                        borderRadius: 14,
-                                                        padding: 14,
-                                                        background: "#fff",
-                                                        overflowX: "auto",
-                                                    }}
-                                                >
-                                                    <div style={{ marginBottom: 6, display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
-                                                        <strong>Customer replies</strong>
-                                                        <span style={{ fontSize: 13, color: "#6f6e69" }}>
-                                                            {emailSettings.replyDomain} ·{" "}
-                                                            {String(emailSettings.replyDomainStatus || "pending").toLowerCase() === "verified"
-                                                                ? "receiving replies"
-                                                                : emailSettings.replyDomainStatus || "pending"}
-                                                        </span>
-                                                    </div>
-                                                    <p style={{ margin: "0 0 10px", fontSize: 13, color: "#6f6e69", lineHeight: 1.5 }}>
-                                                        Add this record so customer replies land in your Cobrai inbox. It only applies to{" "}
-                                                        <b>{emailSettings.replyDomain}</b>, so your normal email on {emailSettings.sendingDomain} keeps working.
-                                                        {emailSettings.repliesTo ? (
-                                                            <>
-                                                                {" "}Replies currently go to <b>{emailSettings.repliesTo}</b>.
-                                                            </>
-                                                        ) : null}
-                                                    </p>
-
-                                                    {!!emailSettings.replyDomainRecords?.length && (
-                                                        <table
-                                                            style={{
-                                                                width: "100%",
-                                                                borderCollapse: "collapse",
-                                                                fontSize: 14,
-                                                            }}
-                                                        >
-                                                            <thead>
-                                                                <tr>
-                                                                    <th style={{ textAlign: "left", padding: "8px 6px" }}>Type</th>
-                                                                    <th style={{ textAlign: "left", padding: "8px 6px" }}>Name</th>
-                                                                    <th style={{ textAlign: "left", padding: "8px 6px" }}>Value</th>
-                                                                    <th style={{ textAlign: "left", padding: "8px 6px" }}>Priority</th>
-                                                                    <th style={{ textAlign: "left", padding: "8px 6px" }}>Status</th>
-                                                                </tr>
-                                                            </thead>
-                                                            <tbody>
-                                                                {emailSettings.replyDomainRecords.map((record, index) => (
-                                                                    <tr key={`reply-${record.name || record.record || "record"}-${index}`}>
-                                                                        <td style={{ padding: "8px 6px", verticalAlign: "top" }}>{record.type || "—"}</td>
-                                                                        <td style={{ padding: "8px 6px", verticalAlign: "top", wordBreak: "break-word" }}>
-                                                                            {record.name || record.record || "—"}
-                                                                        </td>
-                                                                        <td style={{ padding: "8px 6px", verticalAlign: "top", wordBreak: "break-word" }}>
-                                                                            {record.value || "—"}
-                                                                        </td>
-                                                                        <td style={{ padding: "8px 6px", verticalAlign: "top" }}>{record.priority ?? "—"}</td>
-                                                                        <td style={{ padding: "8px 6px", verticalAlign: "top" }}>{record.status || "pending"}</td>
-                                                                    </tr>
-                                                                ))}
-                                                            </tbody>
-                                                        </table>
-                                                    )}
-                                                </div>
-                                            )}
-
-                                            <p className={styles.cardSubtext}>
-                                                Connect your domain, add the DNS records, verify ownership, then save a sender email that matches your domain.
-                                            </p>
                                         </div>
                                     </section>
                                 )}

@@ -2,18 +2,17 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { onAuthStateChanged, type User } from "firebase/auth";
-import { useRouter } from "next/navigation";
-import { Plus, Search } from "lucide-react";
+import { ExternalLink } from "lucide-react";
+import { SiResend } from "react-icons/si";
 import { getFirebaseAuth } from "@/lib/firebase.client";
 import { startIntegrationConnect } from "@/lib/integrations/startConnect.client";
 import { HEADER_LOGOS } from "./headerLogos";
 import { RequestToolDialog } from "./RequestToolDialog";
-import { Modal } from "./Modal";
+import { ResendSetup } from "./ResendSetup";
 import { ToolCard } from "./ToolCard";
 import { CATEGORIES, TOOLS as ALL_TOOLS, connectErrorMessage, type ToolInfo, type ToolStatus } from "./tools";
 import styles from "./integrations.module.css";
 
-const RESEND_SETTINGS = "/dashboard/settings?tab=Integration&section=resend";
 
 type IntegrationRow = {
     provider: string;
@@ -26,21 +25,15 @@ type IntegrationRow = {
 
 type Action = "connect" | "disconnect" | "sync" | "test";
 
-type View = "all" | "connected" | "disconnected";
-
 const messageOf = (e: unknown, fallback: string) => (e instanceof Error && e.message ? e.message : fallback);
 
 export default function IntegrationsPage() {
-    const router = useRouter();
     const [user, setUser] = useState<User | null>(null);
     const [rows, setRows] = useState<IntegrationRow[]>([]);
     const [unavailable, setUnavailable] = useState<string[]>([]);
     const [loaded, setLoaded] = useState(false);
-    const [view, setView] = useState<View>("all");
-    const [query, setQuery] = useState("");
     const [toast, setToast] = useState<string | null>(null);
     const [requesting, setRequesting] = useState<string | null>(null);
-    const [picking, setPicking] = useState(false);
     const [panel, setPanel] = useState<{ key: string; mode: "connect" | "disconnect" } | null>(null);
     const [working, setWorking] = useState<{ key: string; action: Action } | null>(null);
     const [cardError, setCardError] = useState<{ key: string; message: string } | null>(null);
@@ -59,6 +52,11 @@ export default function IntegrationsPage() {
             setRows(Array.isArray(data.integrations) ? data.integrations : []);
             setUnavailable(Array.isArray(data.unavailable) ? data.unavailable : []);
             setLoaded(true);
+            // From "Verify domain" links: jump to Resend once the cards above have their final size.
+            if (window.location.hash === "#resend") {
+                window.history.replaceState(null, "", window.location.pathname);
+                window.setTimeout(() => document.getElementById("resend")?.scrollIntoView({ block: "start" }), 100);
+            }
         } catch (e) {
             setToast(messageOf(e, "Couldn't load your connections. Refresh the page."));
         }
@@ -134,21 +132,9 @@ export default function IntegrationsPage() {
         );
     }, [rows, TOOLS]);
 
+    // Resend has its own section below the cards.
+    const CARD_TOOLS = TOOLS.filter((tool) => tool.method !== "domain");
     const isConnected = (tool: ToolInfo) => statuses.get(tool.key)!.connected;
-    const connectedCount = TOOLS.filter(isConnected).length;
-    const needle = query.trim().toLowerCase();
-    const visible = TOOLS.filter(
-        (tool) =>
-            (view === "all" || isConnected(tool) === (view === "connected")) &&
-            (!needle || `${tool.name} ${tool.desc} ${tool.signals.join(" ")}`.toLowerCase().includes(needle))
-    );
-    const available = TOOLS.filter((tool) => tool.method !== "soon" && !isConnected(tool));
-
-    const views: Array<{ key: View; label: string; count: number }> = [
-        { key: "all", label: "All applications", count: TOOLS.length },
-        { key: "connected", label: "Connected", count: connectedCount },
-        { key: "disconnected", label: "Not connected", count: TOOLS.length - connectedCount },
-    ];
 
     function openPanel(tool: ToolInfo, mode: "connect" | "disconnect") {
         setCardError(null);
@@ -157,21 +143,10 @@ export default function IntegrationsPage() {
 
     /** The card's switch: off asks first, on starts connecting. */
     function toggle(tool: ToolInfo) {
-        if (tool.method === "domain") router.push(RESEND_SETTINGS);
-        else if (panel?.key === tool.key) setPanel(null);
+        if (panel?.key === tool.key) setPanel(null);
         else if (isConnected(tool)) openPanel(tool, "disconnect");
         else if (tool.fields) openPanel(tool, "connect");
         else connect(tool);
-    }
-
-    function pick(tool: ToolInfo) {
-        setPicking(false);
-        setView("all");
-        setQuery("");
-        if (panel?.key !== tool.key) toggle(tool);
-        window.requestAnimationFrame(() =>
-            document.getElementById(`tool-${tool.key}`)?.scrollIntoView({ block: "center" })
-        );
     }
 
     /** POSTs to one of the tool's routes, keeping errors inside the card. */
@@ -228,24 +203,6 @@ export default function IntegrationsPage() {
         }
     }
 
-    async function sync(tool: ToolInfo) {
-        const data = await post(tool, "sync");
-        if (!data) return;
-        const count = Number(tool.key === "stripe" ? data.synced?.customers : data.result?.synced) || 0;
-        if (tool.key === "zendesk" || tool.key === "intercom") {
-            const { tickets = 0, customers = 0 } = data.result ?? {};
-            setToast(`${tool.name} synced: ${tickets} open, matched to ${customers} ${customers === 1 ? "account" : "accounts"}.`);
-            return;
-        }
-        if (tool.key === "mixpanel") {
-            const { users = 0, customers = 0 } = data.result ?? {};
-            setToast(`${tool.name} synced: ${users} users, matched to ${customers} ${customers === 1 ? "account" : "accounts"}.`);
-            return;
-        }
-        const noun = tool.key === "stripe" ? ["customer", "customers"] : ["company", "companies"];
-        setToast(`${tool.name} synced: ${count} ${count === 1 ? noun[0] : noun[1]}.`);
-    }
-
     function openRequest(tool: string) {
         setRequestError(null);
         setRequesting(tool.slice(0, 80));
@@ -278,12 +235,6 @@ export default function IntegrationsPage() {
         }
     }
 
-    async function test(tool: ToolInfo) {
-        if (await post(tool, "test")) {
-            setToast(`Test sent to ${tool.name}.`);
-        }
-    }
-
     return (
         <main className={styles.page}>
             <header className={styles.hero}>
@@ -311,49 +262,15 @@ export default function IntegrationsPage() {
 
             <div className={styles.panel}>
                 <div className={styles.toolbar}>
-                    <div className={styles.viewTabs} role="group" aria-label="Filter integrations">
-                        {views.map((item) => (
-                            <button
-                                key={item.key}
-                                type="button"
-                                aria-pressed={view === item.key}
-                                className={view === item.key ? styles.viewTabActive : undefined}
-                                onClick={() => setView(item.key)}
-                            >
-                                {item.label}
-                                <span>{loaded || item.key === "all" ? item.count : "–"}</span>
-                            </button>
-                        ))}
-                    </div>
-
                     <div className={styles.toolbarRight}>
-                        <label className={styles.search}>
-                            <Search size={16} aria-hidden="true" />
-                            <input
-                                type="search"
-                                aria-label="Search integrations"
-                                placeholder="Search integrations"
-                                value={query}
-                                onChange={(e) => setQuery(e.target.value)}
-                            />
-                        </label>
                         <button type="button" className={styles.button} onClick={() => openRequest("")} disabled={!user}>
                             Request a tool
-                        </button>
-                        <button
-                            type="button"
-                            className={styles.buttonPrimary}
-                            onClick={() => setPicking(true)}
-                            disabled={!loaded}
-                        >
-                            <Plus size={16} aria-hidden="true" />
-                            Add integration
                         </button>
                     </div>
                 </div>
 
                 {CATEGORIES.map((category) => {
-                    const tools = visible.filter((tool) => tool.category === category.name);
+                    const tools = CARD_TOOLS.filter((tool) => tool.category === category.name);
                     if (!tools.length) return null;
                     return (
                         <section key={category.name} className={styles.section}>
@@ -372,12 +289,9 @@ export default function IntegrationsPage() {
                                             busy={working?.key === tool.key ? working.action : null}
                                             error={cardError?.key === tool.key ? cardError.message : null}
                                             onToggle={() => toggle(tool)}
-                                            onAskDisconnect={() => openPanel(tool, "disconnect")}
                                             onCancel={() => setPanel(null)}
                                             onConnect={(values) => connect(tool, values)}
                                             onDisconnect={() => disconnect(tool)}
-                                            onSync={() => sync(tool)}
-                                            onTest={() => test(tool)}
                                         />
                                     );
                                 })}
@@ -386,24 +300,24 @@ export default function IntegrationsPage() {
                     );
                 })}
 
-                {visible.length === 0 ? (
-                    <p className={styles.empty}>
-                        {needle
-                            ? `No integrations match “${query.trim()}”.`
-                            : !loaded
-                                ? "Loading your connections…"
-                                : view === "connected"
-                                    ? "Nothing connected yet. Start with Stripe to see your revenue."
-                                    : "Every tool is connected."}
-                    </p>
-                ) : null}
-                {visible.length === 0 && needle ? (
-                    <div className={styles.emptyAction}>
-                        <button type="button" className={styles.button} onClick={() => openRequest(query.trim())} disabled={!user}>
-                            Request “{query.trim().slice(0, 30)}”
-                        </button>
+                <section id="resend" className={`${styles.section} ${styles.resendSection}`}>
+                    <h2>Email sending</h2>
+                    <p>Send retention emails to your customers from your own domain, through Resend.</p>
+                    <div className={styles.setupCard}>
+                        <div className={styles.resendHead}>
+                            <span className={styles.logo} style={{ color: "#000000" }} aria-hidden="true">
+                                <SiResend size={24} />
+                            </span>
+                            <h3>Resend</h3>
+                            <a className={styles.siteLink} href="https://resend.com" target="_blank" rel="noopener noreferrer">
+                                resend.com
+                                <ExternalLink size={13} aria-hidden="true" />
+                                <span className={styles.srOnly}> (opens in a new tab)</span>
+                            </a>
+                        </div>
+                        {user ? <ResendSetup user={user} /> : <p className={styles.fieldNote}>Loading your email settings…</p>}
                     </div>
-                ) : null}
+                </section>
             </div>
 
             {requesting !== null ? (
@@ -416,34 +330,6 @@ export default function IntegrationsPage() {
                     }}
                     onSubmit={requestTool}
                 />
-            ) : null}
-
-            {picking ? (
-                <Modal label="Add integration" onClose={() => setPicking(false)}>
-                    <div className={styles.pickerHead}>
-                        <h2>Add integration</h2>
-                        <p>Tools you can connect now.</p>
-                    </div>
-                    {available.length ? (
-                        <ul className={styles.picker}>
-                            {available.map((tool) => (
-                                <li key={tool.key}>
-                                    <button type="button" onClick={() => pick(tool)}>
-                                        <span className={styles.logo} style={{ color: tool.colour }} aria-hidden="true">
-                                            <tool.Icon size={20} />
-                                        </span>
-                                        <span>
-                                            <strong>{tool.name}</strong>
-                                            {tool.desc}
-                                        </span>
-                                    </button>
-                                </li>
-                            ))}
-                        </ul>
-                    ) : (
-                        <p className={styles.empty}>Everything available is already connected.</p>
-                    )}
-                </Modal>
             ) : null}
 
             {toast ? <div className={styles.toast} role="status">{toast}</div> : null}

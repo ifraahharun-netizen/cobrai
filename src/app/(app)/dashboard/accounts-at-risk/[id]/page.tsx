@@ -1670,7 +1670,7 @@ export default function CustomerDetailPage() {
                                 {!emailSender?.verified ? (
                                     <p className={ui.notice}>
                                         Emails can&apos;t be sent until your sending domain is verified.{" "}
-                                        <Link href="/dashboard/settings?tab=Integration">Verify domain</Link>
+                                        <Link href="/dashboard/integrations#resend">Verify domain</Link>
                                     </p>
                                 ) : tier !== "pro" ? (
                                     <p className={ui.notice}>
