@@ -407,7 +407,7 @@
 
 .resendFacts {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
     gap: 12px;
     margin: 0 0 16px;
 }
@@ -420,6 +420,7 @@
 .resendFacts dd {
     margin: 2px 0 0;
     font-weight: 500;
+    overflow-wrap: anywhere;
 }
 
 .resendFacts dd.factGood {
@@ -453,30 +454,110 @@
     color: var(--muted);
 }
 
-.dnsTable {
-    overflow-x: auto;
+/* DNS records: a row each, so long values never squash the other columns */
+.dnsList {
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
     border: 1px solid var(--line);
     border-radius: 8px;
     background: #fff;
+    list-style: none;
 }
 
-.dnsTable table {
-    width: 100%;
-    border-collapse: collapse;
+.dnsRecord {
+    padding: 12px 14px;
+}
+
+.dnsRecord + .dnsRecord {
+    border-top: 1px solid var(--line);
+}
+
+.dnsMeta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.dnsType {
+    flex: none;
+    min-width: 46px;
+    padding: 2px 7px;
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    background: var(--wash);
+    font-size: 11.5px;
+    font-weight: 600;
+    text-align: center;
+}
+
+.dnsName {
+    min-width: 0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: 12.5px;
-}
-
-.dnsTable th,
-.dnsTable td {
-    padding: 8px 10px;
-    border-bottom: 1px solid var(--line);
-    text-align: left;
-    vertical-align: top;
     overflow-wrap: anywhere;
 }
 
-.dnsTable tr:last-child td {
-    border-bottom: 0;
+.dnsPriority {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.dnsStatus {
+    margin-left: auto;
+    padding: 2px 8px;
+    border-radius: 99px;
+    background: var(--wash);
+    color: var(--muted);
+    font-size: 11.5px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.dnsStatusGood {
+    background: #eef4ff;
+    color: #1d4ed8;
+}
+
+.dnsValue {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.dnsValue code {
+    flex: 1;
+    min-width: 0;
+    max-height: 88px;
+    padding: 7px 9px;
+    overflow: auto;
+    border-radius: 6px;
+    background: var(--wash);
+    color: var(--ink);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    line-height: 1.5;
+    word-break: break-all;
+}
+
+.copyButton {
+    flex: none;
+    height: 28px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: #fff;
+    color: var(--ink);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.copyButton:hover {
+    background: var(--wash);
 }
 
 .panelError,
