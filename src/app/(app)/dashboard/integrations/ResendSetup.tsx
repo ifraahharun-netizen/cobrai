@@ -63,32 +63,74 @@ function domainStatus(status: string | null | undefined) {
     }
 }
 
+function recordStatus(status: string | undefined) {
+    switch ((status || "").toLowerCase()) {
+        case "verified":
+            return { label: "Verified", good: true };
+        case "pending":
+            return { label: "Checking", good: false };
+        case "failed":
+        case "failure":
+            return { label: "Failed", good: false };
+        case "temporary_failure":
+            return { label: "Retrying", good: false };
+        default:
+            return { label: "Not added yet", good: false };
+    }
+}
+
+function CopyButton({ text, label }: { text: string; label: string }) {
+    const [copied, setCopied] = useState(false);
+    return (
+        <button
+            type="button"
+            className={styles.copyButton}
+            aria-label={`Copy ${label}`}
+            onClick={async () => {
+                try {
+                    await navigator.clipboard.writeText(text);
+                    setCopied(true);
+                    window.setTimeout(() => setCopied(false), 1500);
+                } catch {
+                    // Clipboard blocked: the text can still be selected.
+                }
+            }}
+        >
+            {copied ? "Copied" : "Copy"}
+        </button>
+    );
+}
+
+/** One row per record: what to add, where, and whether Resend has seen it. */
 function Records({ records, withPriority }: { records: DnsRecord[]; withPriority?: boolean }) {
     return (
-        <div className={styles.dnsTable}>
-            <table>
-                <thead>
-                    <tr>
-                        <th>Type</th>
-                        <th>Name</th>
-                        <th>Value</th>
-                        {withPriority ? <th>Priority</th> : null}
-                        <th>Status</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {records.map((record, index) => (
-                        <tr key={`${record.name || record.record || "record"}-${index}`}>
-                            <td>{record.type || "—"}</td>
-                            <td>{record.name || record.record || "—"}</td>
-                            <td>{record.value || "—"}</td>
-                            {withPriority ? <td>{record.priority ?? "—"}</td> : null}
-                            <td>{record.status || "pending"}</td>
-                        </tr>
-                    ))}
-                </tbody>
-            </table>
-        </div>
+        <ul className={styles.dnsList}>
+            {records.map((record, index) => {
+                const name = record.name || record.record || "";
+                const status = recordStatus(record.status);
+                return (
+                    <li key={`${name || "record"}-${index}`} className={styles.dnsRecord}>
+                        <div className={styles.dnsMeta}>
+                            <span className={styles.dnsType}>{record.type || "—"}</span>
+                            <code className={styles.dnsName}>{name || "@"}</code>
+                            {name ? <CopyButton text={name} label={`${record.type || ""} record name`} /> : null}
+                            {withPriority && record.priority != null ? (
+                                <span className={styles.dnsPriority}>Priority {record.priority}</span>
+                            ) : null}
+                            <span className={`${styles.dnsStatus} ${status.good ? styles.dnsStatusGood : ""}`}>
+                                {status.label}
+                            </span>
+                        </div>
+                        {record.value ? (
+                            <div className={styles.dnsValue}>
+                                <code>{record.value}</code>
+                                <CopyButton text={record.value} label={`${record.type || ""} record value`} />
+                            </div>
+                        ) : null}
+                    </li>
+                );
+            })}
+        </ul>
     );
 }
 
