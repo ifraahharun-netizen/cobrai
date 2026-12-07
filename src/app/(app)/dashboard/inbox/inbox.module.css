@@ -297,29 +297,24 @@
     display: none;
 }
 
-.rowTags i {
+/* Small status tags on rows (Needs reply, Opened, Failed), same shape as the urgency flags. */
+.tag {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-    font-style: normal;
+    gap: 4px;
+    height: 18px;
+    padding: 0 6px;
+    border-radius: 4px;
+    background: #f3f3f1;
+    color: #4a4945;
     font-size: 11px;
-    color: var(--muted);
+    line-height: 1;
+    white-space: nowrap;
 }
 
-.rowTags i::before {
-    content: "";
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: #a9b8c9;
-}
-
-.rowTags .tagReply::before {
-    background: var(--accent);
-}
-
-.rowTags .tagFailed::before {
-    background: #c2412d;
+.tagFailed {
+    background: #fdecec;
+    color: #d92d20;
 }
 
 .unreadDot {
@@ -329,7 +324,7 @@
     width: 7px;
     height: 7px;
     border-radius: 50%;
-    background: var(--accent);
+    background: #2563eb;
 }
 
 .row:has(.unreadDot) .rowTop time {
@@ -1584,3 +1579,280 @@
         padding: 14px 16px;
     }
 }
+
+/* Quoted history in received emails, folded by default. */
+.quotedToggle {
+    display: block;
+    margin-top: 10px;
+    padding: 0 8px;
+    height: 20px;
+    border: 1px solid var(--line, #e8e6df);
+    border-radius: 6px;
+    background: #ffffff;
+    color: var(--muted, #6f6e69);
+    font: inherit;
+    font-size: 12px;
+    line-height: 18px;
+    cursor: pointer;
+}
+
+.quotedToggle:hover {
+    background: #faf9f7;
+    color: var(--ink, #1f1e1b);
+}
+
+.quotedToggle:focus-visible {
+    outline: 2px solid #bfdbfe;
+    outline-offset: 2px;
+}
+
+.quoted {
+    margin-top: 10px;
+    padding-left: 12px;
+    border-left: 2px solid var(--line, #e8e6df);
+    color: var(--muted, #6f6e69);
+    font-size: 13px;
+}
+
+/* ---------- Claude: urgency, summary and reply writer ---------- */
+
+
+
+
+
+
+
+
+/* Summary card at the top of a conversation. */
+.claudeCard {
+    margin: 12px 24px 0;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #ffffff;
+}
+
+.claudeCardHead {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.claudeTag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 8px 2px 6px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: #ffffff;
+    color: var(--ink);
+    font-size: 12px;
+    font-weight: 500;
+}
+
+
+
+
+.claudeButton,
+.writerButton {
+    height: 26px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    background: #ffffff;
+    color: var(--ink);
+    font: inherit;
+    font-size: 12.5px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.claudeButton {
+    margin-left: auto;
+}
+
+.claudeButton:hover:not(:disabled),
+.writerButton:hover:not(:disabled) {
+    background: var(--wash);
+}
+
+.claudeButton:disabled,
+.writerButton:disabled {
+    color: var(--faint);
+    cursor: progress;
+}
+
+.claudeButton:focus-visible,
+.writerButton:focus-visible {
+    outline: 2px solid #bfdbfe;
+    outline-offset: 2px;
+}
+
+.claudeReason,
+.claudeSummary {
+    margin: 8px 0 0;
+    font-size: 13.5px;
+    line-height: 1.55;
+}
+
+.claudeReason {
+    color: var(--muted);
+}
+
+.claudeError {
+    margin: 8px 0 0;
+    color: #b3412f;
+    font-size: 12.5px;
+}
+
+.claudeFacts {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) auto minmax(0, 1.4fr);
+    gap: 14px;
+    margin: 10px 0 0;
+    padding-top: 10px;
+    border-top: 1px solid var(--line-soft);
+}
+
+.claudeFacts dt {
+    color: var(--muted);
+    font-size: 11.5px;
+}
+
+.claudeFacts dd {
+    margin: 2px 0 0;
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+.mood {
+    display: inline-block;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: var(--wash);
+    font-size: 12px;
+}
+
+.mood_Happy {
+    background: #eef6f0;
+    color: #2f7d4f;
+}
+
+.mood_Unsure {
+    background: #f8f3e6;
+    color: #8a6a1f;
+}
+
+.mood_Frustrated,
+.mood_Leaving {
+    background: #fbefec;
+    color: #b3412f;
+}
+
+/* Claude reply writer, above the editor. */
+.writer {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    padding: 6px 6px 6px 10px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #ffffff;
+}
+
+.writer input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-size: 13px;
+}
+
+.writer input::placeholder {
+    color: var(--faint);
+}
+
+.writer:focus-within {
+    border-color: #c9c6bd;
+}
+
+@media (max-width: 900px) {
+    .claudeFacts {
+        grid-template-columns: 1fr;
+        gap: 8px;
+    }
+}
+
+/* Urgency flags, next to the subject and on list rows. */
+.readerTitleRow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.readerTitleRow h2 {
+    min-width: 0;
+}
+
+.flags {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.flag,
+.flagTopic {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 22px;
+    padding: 0 7px;
+    border-radius: 5px;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+.flag_urgent {
+    background: #fdecec;
+    color: #d92d20;
+}
+
+.flag_soon {
+    background: #fff1f0;
+    color: #e5484d;
+}
+
+.flag_normal {
+    background: #fff6e5;
+    color: #b7791f;
+}
+
+.flag_low {
+    background: #f3f3f1;
+    color: #6f6e69;
+}
+
+.flagTopic {
+    background: #f3f3f1;
+    color: #4a4945;
+    font-weight: 400;
+}
+
+.flagsSm .flag,
+.flagsSm .flagTopic {
+    height: 18px;
+    padding: 0 6px;
+    border-radius: 4px;
+    font-size: 11px;
+}
+
+

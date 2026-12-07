@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { onAuthStateChanged, type User } from "firebase/auth";
 import {
+    AlertCircle,
     AlertTriangle,
     Archive,
     CornerUpLeft,
@@ -13,6 +14,7 @@ import {
     PanelRightOpen,
     ArchiveRestore,
     Eye,
+    Flag,
     Inbox as InboxIcon,
     MailOpen,
     MessageSquareReply,
@@ -23,9 +25,12 @@ import {
 } from "lucide-react";
 import { getFirebaseAuth } from "@/lib/firebase.client";
 import {
+    splitQuotedReply,
     threadInFolder,
     type InboxAccount,
     type InboxFolder, type InboxMessageView, type InboxThread } from "@/lib/inbox";
+import type { ThreadRead, TriageRequest, ThreadRequest } from "@/lib/ai/claudeInbox";
+import ClaudeMark from "../analytics/ClaudeMark";
 import ReplyEditor, { type ReplyEditorHandle } from "./ReplyEditor";
 import styles from "./inbox.module.css";
 
@@ -33,10 +38,26 @@ type InboxResponse = {
     source: "live" | "demo";
     threads: InboxThread[];
     setupRequired: boolean;
+    sender?: { name: string; company: string };
 };
 
-const FOLDERS: Array<{ key: InboxFolder; label: string; Icon: typeof InboxIcon }> = [
+/** Claude's sorting of a conversation that's waiting on a reply. */
+type Priority = "urgent" | "soon" | "normal" | "low";
+type Triage = { priority: Priority; topic: string; reason: string };
+
+const PRIORITY_LABEL: Record<Priority, string> = {
+    urgent: "Urgent",
+    soon: "High",
+    normal: "Medium",
+    low: "Low",
+};
+
+/** Folders, plus "urgent", which comes from Claude's sorting. */
+type Folder = InboxFolder | "urgent";
+
+const FOLDERS: Array<{ key: Folder; label: string; Icon: typeof InboxIcon }> = [
     { key: "all", label: "All", Icon: InboxIcon },
+    { key: "urgent", label: "Urgent", Icon: Flag },
     { key: "starred", label: "Starred", Icon: Star },
     { key: "needsReply", label: "Needs reply", Icon: MessageSquareReply },
     { key: "replied", label: "Replied", Icon: MailOpen },
@@ -88,6 +109,37 @@ function relative(iso: string | null | undefined) {
     return days === 1 ? "Yesterday" : `${days} days ago`;
 }
 
+/** Hours waiting, rounded into steps so Claude's cached sorting survives a refresh. */
+function waitingBucket(iso: string) {
+    const hours = (Date.now() - new Date(iso).getTime()) / 3_600_000;
+    const steps = [1, 4, 12, 24, 48, 72, 168];
+    return steps.find((step) => hours <= step) ?? 336;
+}
+
+function claudeAccount(account: InboxAccount | null | undefined) {
+    if (!account) return null;
+    return {
+        mrr: Math.max(0, account.mrr),
+        riskScore: Math.min(100, Math.max(0, account.riskScore)),
+        plan: account.plan ? account.plan.slice(0, 60) : null,
+        unpaid: Math.max(0, account.unpaid.amount),
+        riskReasons: account.riskReasons.slice(0, 3).map((reason) => reason.slice(0, 160)),
+    };
+}
+
+/** Urgency flag: a flag icon and the level, then the topic as a plain grey tag. */
+function PriorityFlags({ triage, size = "md" }: { triage: Triage; size?: "sm" | "md" }) {
+    return (
+        <span className={`${styles.flags} ${size === "sm" ? styles.flagsSm : ""}`} title={triage.reason}>
+            <span className={`${styles.flag} ${styles[`flag_${triage.priority}`]}`}>
+                <Flag size={size === "sm" ? 10 : 11} strokeWidth={2} aria-hidden="true" />
+                {PRIORITY_LABEL[triage.priority]}
+            </span>
+            <span className={styles.flagTopic}>{triage.topic}</span>
+        </span>
+    );
+}
+
 function riskTone(account: InboxAccount) {
     if (account.riskScore >= 70) return "bad";
     if (account.riskScore >= 40) return "warn";
@@ -100,9 +152,15 @@ export default function InboxPage() {
     const [user, setUser] = useState<User | null>(null);
     const [data, setData] = useState<InboxResponse | null>(null);
     const [loadError, setLoadError] = useState("");
-    const [folder, setFolder] = useState<InboxFolder>("all");
+    const [folder, setFolder] = useState<Folder>("all");
+    // Claude: urgency for conversations waiting on a reply, summaries and the reply writer.
+    const [triage, setTriage] = useState<Record<string, Triage>>({});
+    const [reads, setReads] = useState<Record<string, { loading: boolean; read?: ThreadRead; error?: string }>>({});
+    const [writer, setWriter] = useState({ key: "", instruction: "", busy: false, error: "" });
     const [query, setQuery] = useState("");
     const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
+    // Messages whose quoted history ("On Mon, Sam wrote: …") is shown.
+    const [showQuoted, setShowQuoted] = useState<Set<string>>(() => new Set());
     const [selectedKey, setSelectedKey] = useState<string | null>(null);
     // The draft belongs to one conversation, so switching threads starts fresh.
     const [draftState, setDraftState] = useState({ key: "", text: "", html: "" });
@@ -137,10 +195,13 @@ export default function InboxPage() {
     useEffect(() => {
         if (!user) return;
         let cancelled = false;
+        let loading = false;
 
-        (async () => {
+        async function load(background: boolean) {
+            if (loading) return;
+            loading = true;
             try {
-                const token = await user.getIdToken();
+                const token = await user!.getIdToken();
                 const res = await fetch("/api/inbox", {
                     cache: "no-store",
                     headers: { Authorization: `Bearer ${token}` },
@@ -148,30 +209,172 @@ export default function InboxPage() {
                 const json = (await res.json().catch(() => null)) as (InboxResponse & { error?: string }) | null;
                 if (cancelled) return;
                 if (!res.ok || !json?.threads) throw new Error(json?.error || "Could not load the inbox.");
+                // Demo threads never change on the server; refreshing would undo demo replies.
+                if (background && json.source === "demo") return;
                 setData(json);
                 setLoadError("");
             } catch (error) {
-                if (!cancelled) setLoadError(error instanceof Error ? error.message : "Could not load the inbox.");
+                // A failed background refresh keeps what's on screen.
+                if (!cancelled && !background) {
+                    setLoadError(error instanceof Error ? error.message : "Could not load the inbox.");
+                }
+            } finally {
+                loading = false;
             }
-        })();
+        }
+
+        void load(false);
+
+        // New replies show up without a reload: every 30 seconds while the tab
+        // is visible, and as soon as you come back to it.
+        const timer = window.setInterval(() => {
+            if (document.visibilityState === "visible") void load(true);
+        }, 30_000);
+        const onVisible = () => {
+            if (document.visibilityState === "visible") void load(true);
+        };
+        document.addEventListener("visibilitychange", onVisible);
 
         return () => {
             cancelled = true;
+            window.clearInterval(timer);
+            document.removeEventListener("visibilitychange", onVisible);
         };
     }, [user]);
 
     const threads = useMemo(() => data?.threads ?? [], [data]);
 
-    const counts = useMemo(() => {
-        const result = {} as Record<InboxFolder, number>;
-        for (const item of FOLDERS) result[item.key] = threads.filter((t) => threadInFolder(t, item.key)).length;
-        return result;
+    const inFolder = useCallback(
+        (thread: InboxThread, key: Folder) =>
+            key === "urgent"
+                ? !thread.archived && thread.needsReply && triage[thread.key]?.priority === "urgent"
+                : threadInFolder(thread, key),
+        [triage]
+    );
+
+    async function callClaude<T>(body: object): Promise<T> {
+        if (!user) throw new Error("Sign in again to use Claude.");
+        const token = await user.getIdToken();
+        const res = await fetch("/api/inbox/ai", {
+            method: "POST",
+            headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+        });
+        const json = (await res.json().catch(() => null)) as { result?: T; error?: string } | null;
+        if (!res.ok || !json?.result) throw new Error(json?.error || "Claude couldn't do that right now.");
+        return json.result;
+    }
+
+    /** What Claude sees of one conversation: newest 12 emails, quoted history removed. */
+    function threadInput(thread: InboxThread): ThreadRequest {
+        return {
+            currency: "GBP",
+            customer: thread.customerName.slice(0, 120),
+            subject: thread.subject.slice(0, 200),
+            senderName: (data?.sender?.name || "Customer Success").slice(0, 80),
+            companyName: (data?.sender?.company || "our team").slice(0, 120),
+            account: claudeAccount(thread.account),
+            messages: thread.messages.slice(-12).map((message) => ({
+                from: message.direction === "inbound" ? ("customer" as const) : ("us" as const),
+                at: message.createdAt.slice(0, 10),
+                text: splitQuotedReply(message.bodyText).body.slice(0, 3000),
+            })),
+        };
+    }
+
+    // Claude sorts conversations waiting on a reply. One call covers the list,
+    // and it's cached on the server until a conversation changes.
+    const triageInput = useMemo<TriageRequest | null>(() => {
+        const waiting = threads
+            .filter((thread) => thread.needsReply && !thread.archived)
+            .slice(0, 25)
+            .map((thread) => {
+                const last = [...thread.messages].reverse().find((message) => message.direction === "inbound");
+                return {
+                    key: thread.key.slice(0, 500),
+                    customer: thread.customerName.slice(0, 120),
+                    subject: thread.subject.slice(0, 200),
+                    lastMessage: splitQuotedReply(last?.bodyText ?? "").body.slice(0, 1500),
+                    hoursWaiting: waitingBucket(last?.createdAt ?? thread.lastAt),
+                    account: claudeAccount(thread.account),
+                };
+            });
+        return waiting.length ? { currency: "GBP", threads: waiting } : null;
     }, [threads]);
+    const triageKey = triageInput ? JSON.stringify(triageInput) : "";
+
+    useEffect(() => {
+        if (!user || !triageKey) return;
+        let cancelled = false;
+        (async () => {
+            try {
+                const token = await user.getIdToken();
+                const res = await fetch("/api/inbox/ai", {
+                    method: "POST",
+                    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+                    body: JSON.stringify({ action: "triage", input: JSON.parse(triageKey) }),
+                });
+                const json = (await res.json().catch(() => null)) as
+                    | { result?: { threads: Array<Triage & { key: string }> } }
+                    | null;
+                if (cancelled || !res.ok || !json?.result) return; // No Claude: the inbox works as before.
+                setTriage(Object.fromEntries(json.result.threads.map(({ key, ...rest }) => [key, rest])));
+            } catch {
+                // Sorting is a bonus; the inbox works without it.
+            }
+        })();
+        return () => {
+            cancelled = true;
+        };
+    }, [user, triageKey]);
+
+    async function summarise(thread: InboxThread) {
+        setReads((current) => ({ ...current, [thread.key]: { loading: true } }));
+        try {
+            const read = await callClaude<ThreadRead>({ action: "summary", input: threadInput(thread) });
+            setReads((current) => ({ ...current, [thread.key]: { loading: false, read } }));
+        } catch (error) {
+            setReads((current) => ({
+                ...current,
+                [thread.key]: { loading: false, error: error instanceof Error ? error.message : "Claude couldn't summarise this." },
+            }));
+        }
+    }
+
+    async function writeWithClaude(thread: InboxThread) {
+        const typed = writer.key === thread.key ? writer.instruction.trim() : "";
+        // With a draft but no instruction, Claude improves the draft.
+        const instruction =
+            typed || (draft.text ? `Improve my draft, keeping what I meant: ${draft.text}`.slice(0, 500) : "");
+        setWriter({ key: thread.key, instruction: typed, busy: true, error: "" });
+        try {
+            const result = await callClaude<{ body: string }>({
+                action: "draft",
+                input: threadInput(thread),
+                ...(instruction ? { instruction } : {}),
+            });
+            replyRef.current?.setText(result.body);
+            setWriter({ key: thread.key, instruction: "", busy: false, error: "" });
+        } catch (error) {
+            setWriter({
+                key: thread.key,
+                instruction: typed,
+                busy: false,
+                error: error instanceof Error ? error.message : "Claude couldn't write this reply.",
+            });
+        }
+    }
+
+    const counts = useMemo(() => {
+        const result = {} as Record<Folder, number>;
+        for (const item of FOLDERS) result[item.key] = threads.filter((t) => inFolder(t, item.key)).length;
+        return result;
+    }, [threads, inFolder]);
 
     const visible = useMemo(() => {
         const q = query.trim().toLowerCase();
         return threads
-            .filter((thread) => threadInFolder(thread, folder))
+            .filter((thread) => inFolder(thread, folder))
             .filter((thread) =>
                 !q
                     ? true
@@ -180,7 +383,7 @@ export default function InboxPage() {
                         .toLowerCase()
                         .includes(q)
             );
-    }, [threads, folder, query]);
+    }, [threads, folder, query, inFolder]);
 
     const selected = threads.find((thread) => thread.key === selectedKey) ?? visible[0] ?? null;
     const draft = draftState.key === selected?.key ? draftState : { key: "", text: "", html: "" };
@@ -431,9 +634,28 @@ export default function InboxPage() {
                                     <span className={styles.rowSubject}>{thread.subject}</span>
                                     <span className={styles.rowPreview}>{thread.preview}</span>
                                     <span className={styles.rowTags}>
-                                        {thread.needsReply ? <i className={styles.tagReply}>Needs reply</i> : null}
-                                        {thread.failed ? <i className={styles.tagFailed}>Failed</i> : null}
-                                        {!thread.hasReply && thread.opened ? <i>Opened</i> : null}
+                                        {thread.needsReply ? (
+                                            triage[thread.key] ? (
+                                                <PriorityFlags triage={triage[thread.key]} size="sm" />
+                                            ) : (
+                                                <span className={styles.tag}>
+                                                    <CornerUpLeft size={10} strokeWidth={2} aria-hidden="true" />
+                                                    Needs reply
+                                                </span>
+                                            )
+                                        ) : null}
+                                        {thread.failed ? (
+                                            <span className={`${styles.tag} ${styles.tagFailed}`}>
+                                                <AlertCircle size={10} strokeWidth={2} aria-hidden="true" />
+                                                Failed
+                                            </span>
+                                        ) : null}
+                                        {!thread.hasReply && thread.opened ? (
+                                            <span className={styles.tag}>
+                                                <Eye size={10} strokeWidth={2} aria-hidden="true" />
+                                                Opened
+                                            </span>
+                                        ) : null}
                                     </span>
                                 </span>
                                 {thread.unread ? <span className={styles.unreadDot} aria-label="Unread" /> : null}
@@ -459,7 +681,12 @@ export default function InboxPage() {
                         <>
                             <div className={styles.readerHead}>
                                 <div className={styles.readerTitle}>
-                                    <h2>{selected.subject}</h2>
+                                    <div className={styles.readerTitleRow}>
+                                        <h2>{selected.subject}</h2>
+                                        {selected.needsReply && triage[selected.key] ? (
+                                            <PriorityFlags triage={triage[selected.key]} />
+                                        ) : null}
+                                    </div>
                                     <div className={styles.readerMetaLine}>
                                         <span>
                                             {selected.messages.length} {selected.messages.length === 1 ? "email" : "emails"}
@@ -523,6 +750,56 @@ export default function InboxPage() {
                                 </div>
                             </div>
 
+                            {(() => {
+                                const sorted = selected.needsReply ? triage[selected.key] : undefined;
+                                const state = reads[selected.key];
+                                return (
+                                    <div className={styles.claudeCard} aria-live="polite">
+                                        <div className={styles.claudeCardHead}>
+                                            <span className={styles.claudeTag}>
+                                                <ClaudeMark size={13} />
+                                                Summary
+                                            </span>
+                                            {!state?.read ? (
+                                                <button
+                                                    type="button"
+                                                    className={styles.claudeButton}
+                                                    onClick={() => void summarise(selected)}
+                                                    disabled={state?.loading}
+                                                >
+                                                    {state?.loading ? "Reading…" : "Summarise"}
+                                                </button>
+                                            ) : null}
+                                        </div>
+                                        {sorted && !state?.read ? <p className={styles.claudeReason}>{sorted.reason}</p> : null}
+                                        {state?.error ? <p className={styles.claudeError}>{state.error}</p> : null}
+                                        {state?.read ? (
+                                            <>
+                                                <p className={styles.claudeSummary}>{state.read.summary}</p>
+                                                <dl className={styles.claudeFacts}>
+                                                    <div>
+                                                        <dt>They want</dt>
+                                                        <dd>{state.read.customerWants}</dd>
+                                                    </div>
+                                                    <div>
+                                                        <dt>Mood</dt>
+                                                        <dd>
+                                                            <span className={`${styles.mood} ${styles[`mood_${state.read.mood}`]}`}>
+                                                                {state.read.mood}
+                                                            </span>
+                                                        </dd>
+                                                    </div>
+                                                    <div>
+                                                        <dt>Next step</dt>
+                                                        <dd>{state.read.nextStep}</dd>
+                                                    </div>
+                                                </dl>
+                                            </>
+                                        ) : null}
+                                    </div>
+                                );
+                            })()}
+
                             <div className={styles.emails} ref={messagesRef}>
                                 {selected.messages.map((message, index) => {
                                     const mine = message.direction === "outbound";
@@ -567,7 +844,7 @@ export default function InboxPage() {
                                                         <span className={styles.emailTo}>to {message.toEmail}</span>
                                                     ) : (
                                                         <span className={styles.emailSnippet}>
-                                                            {message.bodyText.replace(/\s+/g, " ").slice(0, 120)}
+                                                            {splitQuotedReply(message.bodyText).body.replace(/\s+/g, " ").slice(0, 120)}
                                                         </span>
                                                     )}
                                                 </div>
@@ -590,9 +867,36 @@ export default function InboxPage() {
                                                             // Cleaned on the server (sanitizeEmailHtml) before it is stored.
                                                             dangerouslySetInnerHTML={{ __html: message.bodyHtml }}
                                                         />
-                                                    ) : (
-                                                        <div className={styles.emailBody}>{message.bodyText}</div>
-                                                    )}
+                                                    ) : (() => {
+                                                        const { body, quoted } = splitQuotedReply(message.bodyText);
+                                                        const quotedOpen = showQuoted.has(message.id);
+                                                        return (
+                                                            <div className={styles.emailBody}>
+                                                                {body}
+                                                                {quoted ? (
+                                                                    <>
+                                                                        <button
+                                                                            type="button"
+                                                                            className={styles.quotedToggle}
+                                                                            aria-expanded={quotedOpen}
+                                                                            title={quotedOpen ? "Hide quoted text" : "Show quoted text"}
+                                                                            onClick={() =>
+                                                                                setShowQuoted((current) => {
+                                                                                    const next = new Set(current);
+                                                                                    if (next.has(message.id)) next.delete(message.id);
+                                                                                    else next.add(message.id);
+                                                                                    return next;
+                                                                                })
+                                                                            }
+                                                                        >
+                                                                            {quotedOpen ? "Hide quoted text" : "•••"}
+                                                                        </button>
+                                                                        {quotedOpen ? <div className={styles.quoted}>{quoted}</div> : null}
+                                                                    </>
+                                                                ) : null}
+                                                            </div>
+                                                        );
+                                                    })()}
                                                     {mine &&
                                                     (message.openedAt ||
                                                         message.clickedAt ||
@@ -628,6 +932,39 @@ export default function InboxPage() {
                                         <p className={`${styles.notice} ${styles[`notice_${notice.tone}`]}`} role="status">
                                             {notice.text}
                                         </p>
+                                    ) : null}
+                                    <div className={styles.writer}>
+                                        <ClaudeMark size={14} />
+                                        <input
+                                            value={writer.key === selected.key ? writer.instruction : ""}
+                                            onChange={(event) =>
+                                                setWriter({ key: selected.key, instruction: event.target.value.slice(0, 500), busy: false, error: "" })
+                                            }
+                                            onKeyDown={(event) => {
+                                                if (event.key === "Enter") {
+                                                    event.preventDefault();
+                                                    void writeWithClaude(selected);
+                                                }
+                                            }}
+                                            placeholder="Tell Claude what to say (optional), e.g. offer a call on Wednesday"
+                                            aria-label="Instructions for Claude"
+                                            disabled={writer.busy && writer.key === selected.key}
+                                        />
+                                        <button
+                                            type="button"
+                                            className={styles.writerButton}
+                                            onClick={() => void writeWithClaude(selected)}
+                                            disabled={writer.busy && writer.key === selected.key}
+                                        >
+                                            {writer.busy && writer.key === selected.key
+                                                ? "Writing…"
+                                                : draft.text
+                                                    ? "Rewrite"
+                                                    : "Write reply"}
+                                        </button>
+                                    </div>
+                                    {writer.error && writer.key === selected.key ? (
+                                        <p className={styles.claudeError}>{writer.error}</p>
                                     ) : null}
                                     <div className={styles.composeBox}>
                                         <div className={styles.composeField}>

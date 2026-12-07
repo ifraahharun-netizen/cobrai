@@ -1,4 +1,5 @@
 import { AT_RISK_THRESHOLD } from "@/lib/risk/thresholds";
+import { isDemoForced } from "@/lib/demo/forceDemo";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { PROMPT_VERSION } from "@/lib/ai/buildRunType";
@@ -684,13 +685,8 @@ export async function GET(req: Request) {
       connectedIntegrations.length > 0 &&
       (mrrSnapshotCount > 0 || accountRiskCount > 0);
 
-    // Local dev shows demo data by default. Set COBRAI_FORCE_DEMO=false to run
-    // the live path locally (e.g. against a Stripe test-mode connected
-    // account); COBRAI_FORCE_DEMO=true forces demo data anywhere.
-    const forceDemoEnv = process.env.COBRAI_FORCE_DEMO?.trim().toLowerCase();
-    const forceDemo =
-      forceDemoEnv === "true" ||
-      (forceDemoEnv !== "false" && process.env.NODE_ENV === "development");
+    // Demo data in local dev unless COBRAI_FORCE_DEMO=false (see isDemoForced).
+    const forceDemo = isDemoForced();
 
     const effectiveDemoMode =
       ws?.demoMode === true ||

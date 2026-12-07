@@ -20,7 +20,13 @@ import styles from "./inbox.module.css";
 export type ReplyEditorHandle = {
     focus: () => void;
     clear: () => void;
+    /** Replaces the reply with plain text (e.g. a draft from Claude), one paragraph per blank line. */
+    setText: (text: string) => void;
 };
+
+function escapeHtml(value: string) {
+    return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
 
 export type ReplyContent = { text: string; html: string };
 
@@ -91,6 +97,18 @@ const ReplyEditor = forwardRef<
             if (editorRef.current) editorRef.current.innerHTML = "";
             setEmpty(true);
             onChange({ text: "", html: "" });
+        },
+        setText: (text: string) => {
+            const el = editorRef.current;
+            if (!el) return;
+            el.innerHTML = text
+                .trim()
+                .split(/\n{2,}/)
+                .map((paragraph) => `<div>${escapeHtml(paragraph).replace(/\n/g, "<br>")}</div><div><br></div>`)
+                .join("")
+                .replace(/<div><br><\/div>$/, "");
+            emit();
+            el.focus();
         },
     }));
 

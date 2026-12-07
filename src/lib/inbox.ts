@@ -114,6 +114,40 @@ export function normaliseSubject(subject: string) {
     return s.toLowerCase();
 }
 
+/**
+ * Splits a received email into the new text and the quoted history below it
+ * ("On Mon, Sam wrote:", Outlook's "From: … Sent: …", or "> " lines), so a
+ * long thread doesn't repeat itself in every message. If nothing would be
+ * left above the quote, the whole email is returned as the body.
+ */
+export function splitQuotedReply(text: string): { body: string; quoted: string } {
+    const lines = (text || "").replace(/\r\n/g, "\n").split("\n");
+    let cut = -1;
+
+    for (let i = 0; i < lines.length && cut < 0; i++) {
+        const line = lines[i].trim();
+        // Gmail / Apple Mail: "On …, Name <email> wrote:" (sometimes wrapped over two lines).
+        if (/wrote:$/i.test(line)) {
+            if (/^on\s/i.test(line)) cut = i;
+            else if (i > 0 && /^on\s/i.test(lines[i - 1].trim())) cut = i - 1;
+        }
+        // Outlook: "-----Original Message-----", or a rule then "From:" … "Sent:".
+        else if (/^-{2,}\s*original message\s*-{2,}$/i.test(line)) cut = i;
+        else if (/^from:\s/i.test(line) && /^(sent|date):\s/i.test(lines[i + 1]?.trim() ?? "")) {
+            cut = i > 0 && /^_{5,}$/.test(lines[i - 1].trim()) ? i - 1 : i;
+        }
+        // Plain "> " quoting that runs to the end of the email.
+        else if (line.startsWith(">") && lines.slice(i).every((rest) => !rest.trim() || rest.trim().startsWith(">"))) {
+            cut = i;
+        }
+    }
+
+    if (cut < 0) return { body: text.trim(), quoted: "" };
+    const body = lines.slice(0, cut).join("\n").trim();
+    if (!body) return { body: text.trim(), quoted: "" };
+    return { body, quoted: lines.slice(cut).join("\n").trim() };
+}
+
 export function threadKeyFor(counterpartEmail: string, subject: string) {
     return `${(counterpartEmail || "").trim().toLowerCase()}|${normaliseSubject(subject)}`;
 }
@@ -162,7 +196,7 @@ export function buildThreads(
             counterpartEmail: counterpart,
             subject: first.subject.replace(/^(re|fw|fwd)\s*:\s*/i, "") || "(no subject)",
             lastAt: last.createdAt,
-            preview: last.bodyText.replace(/\s+/g, " ").slice(0, 140),
+            preview: splitQuotedReply(last.bodyText).body.replace(/\s+/g, " ").slice(0, 140),
             unread: list.filter((message) => message.direction === "inbound" && !message.read).length,
             starred: false,
             hasReply: list.some((message) => message.direction === "inbound"),
@@ -219,7 +253,7 @@ export function demoThreads(): InboxThread[] {
             id: "demo-1b", channel: "gmail", threadKey: threadKeyFor("finance@kitelabs.io", "Your renewal next month"), customerId: "demo-kite-labs", customerName: "Kite Labs",
             direction: "inbound", source: "inbox", fromEmail: "finance@kitelabs.io", fromName: "Sam Patel", toEmail: from,
             subject: "Re: Your renewal next month", createdAt: ago(2), status: "received", read: false,
-            bodyText: "Hi,\n\nThanks for reaching out. Honestly we've been using it less since our analyst left. Wednesday works. Can you show us the automated reports? If we can't get value without a dedicated analyst we may downgrade.\n\nSam",
+            bodyText: "Hi,\n\nThanks for reaching out. Honestly we've been using it less since our analyst left. Wednesday works. Can you show us the automated reports? If we can't get value without a dedicated analyst we may downgrade.\n\nSam\n\nOn Fri, Customer Success <success@yourcompany.com> wrote:\n> Hi Sam,\n>\n> Your plan renews on 1 December. Before then, I'd love to set up a 20-minute review.\n>\n> Would Tuesday or Wednesday work?",
         },
         {
             id: "demo-2a", threadKey: threadKeyFor("ops@novapay.io", "Payment issue on your account"), customerId: "demo-nova-pay", customerName: "NovaPay",
