@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Eye, MessageCircleQuestion, RefreshCw, Target } from "lucide-react";
+import { Eye, MessageCircleQuestion, RefreshCw } from "lucide-react";
 import { onAuthStateChanged } from "firebase/auth";
 import { getFirebaseAuth } from "@/lib/firebase.client";
 import type { ChartNote, MetricKey, MetricsRead, MetricsSnapshot } from "@/lib/ai/claudeMetricsRead";
+import ClaudeMark from "./ClaudeMark";
 import styles from "./metrics.module.css";
 
 type ReadResponse = {
@@ -128,7 +129,8 @@ export default function ClaudeMetricsRead({
         <section className={`${styles.readCard} ${styles.readBar}`} aria-labelledby="claude-read-title">
             <div className={styles.readBarRow}>
                 <span className={styles.claudeTag}>
-                    Claude&apos;s summary
+                    <ClaudeMark size={13} />
+                    Summary
                 </span>
 
                 {analysing ? (
@@ -178,9 +180,6 @@ export default function ClaudeMetricsRead({
 
             {read && !analysing && topAction ? (
                 <div className={styles.readTopAction}>
-                    <span className={styles.readTopActionIcon} aria-hidden="true">
-                        <Target size={15} strokeWidth={1.8} />
-                    </span>
                     <div className={styles.readTopActionBody}>
                         <span className={styles.readTopActionLabel}>Do this first</span>
                         <strong>{topAction.title}</strong>

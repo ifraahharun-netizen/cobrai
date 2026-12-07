@@ -4343,14 +4343,20 @@ button.kpiTile:focus-visible {
 /* ---- Claude's summary: top action and watch list ---- */
 .readTopAction {
     display: grid;
-    grid-template-columns: 30px minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: start;
     gap: 12px;
     margin-top: 14px;
     padding: 14px 16px;
-    border: 1px solid #e3eafb;
+    border: 1px solid #e8e6df;
     border-radius: 10px;
-    background: #f7f9fe;
+    background: #ffffff;
+}
+
+/* Claude's summary: white label instead of the peach pill. */
+.readBar .claudeTag {
+    border: 1px solid #e8e6df;
+    background: #ffffff;
 }
 
 .readTopActionIcon {
@@ -4361,7 +4367,7 @@ button.kpiTile:focus-visible {
     height: 30px;
     border-radius: 8px;
     background: #fff;
-    border: 1px solid #e3eafb;
+    border: 1px solid #e8e6df;
     color: #3b6fe0;
 }
 
@@ -4462,11 +4468,11 @@ button.kpiTile:focus-visible {
 
 @media (max-width: 760px) {
     .readTopAction {
-        grid-template-columns: 30px minmax(0, 1fr);
+        grid-template-columns: minmax(0, 1fr);
     }
 
     .readTopActionSide {
-        grid-column: 2;
+        grid-column: 1;
         align-items: flex-start;
     }
 }
