@@ -221,7 +221,7 @@ function buildOperationalSummary(args: {
                 {
                     label: "View priority accounts",
                     type: "view_failed_accounts",
-                    href: "/dashboard/accounts-at-risk?filter=critical",
+                    href: "/dashboard/accounts-at-risk",
                     tone: "neutral",
                 },
             ]

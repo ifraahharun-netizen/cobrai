@@ -5068,7 +5068,7 @@ export default function AnalyticsPage() {
                             className={styles.actionToastBtn}
                             onClick={() => router.push("/dashboard/progress")}
                         >
-                            View Retention Impact
+                            View Outcomes
                         </button>
                     </div>
                 ) : null}

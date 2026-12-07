@@ -572,7 +572,7 @@ export default function ProgressPage() {
             <div className={styles.content}>
                 <header className={styles.header}>
                     <div>
-                        <h1 className={styles.title}>Retention impact</h1>
+                        <h1 className={styles.title}>Outcomes</h1>
                         <p className={styles.subtitle}>
                             Revenue saved, completed workflows and the accounts that still need attention.
                         </p>
@@ -689,7 +689,7 @@ export default function ProgressPage() {
                     <section className={styles.card} aria-labelledby="outcomes-title">
                         <header className={styles.cardHead}>
                             <div>
-                                <h2 id="outcomes-title" className={styles.cardTitle}>Outcomes</h2>
+                                <h2 id="outcomes-title" className={styles.cardTitle}>Results</h2>
                                 <p className={styles.cardText}>
                                     {impact.total} tracked action{impact.total === 1 ? "" : "s"}.
                                 </p>

@@ -594,7 +594,7 @@ export async function GET(req: Request) {
                     ok: false,
                     locked: true,
                     requiredPlan: "pro",
-                    message: "Retention impact is available on Pro or during the 14-day free trial.",
+                    message: "Outcomes is available on Pro or during the 14-day free trial.",
                 },
                 { status: 403 }
             );
