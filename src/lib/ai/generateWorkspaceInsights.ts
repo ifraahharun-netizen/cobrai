@@ -12,6 +12,7 @@ import { cleanAndValidateInsights } from "./cleanAndValidateInsights";
 import { buildRunType, PROMPT_VERSION } from "./buildRunType";
 import { buildActionFirstRecommendations } from "./actionFirst";
 import { checkAiUsageLimit, recordAiUsageRun } from "./aiUsage";
+import { claudeLimitResponse } from "./claudeUsage";
 
 import type {
     ActionFirstRecommendation,
@@ -838,7 +839,10 @@ export async function generateWorkspaceInsights(args: {
         workspace?.demoMode === true ||
         isTrialActive;
 
-    if (!usageDecision.allowed && !shouldAlwaysUseClaude) {
+    // Every plan, Pro, trial and demo included, also shares the monthly Claude allowance.
+    const overClaudeAllowance = (await claudeLimitResponse(args.workspaceId)) !== null;
+
+    if ((!usageDecision.allowed && !shouldAlwaysUseClaude) || overClaudeAllowance) {
         await recordAiUsageRun({
             workspaceId: args.workspaceId,
             source: "blocked_limit",
@@ -850,7 +854,7 @@ export async function generateWorkspaceInsights(args: {
                 limit: usageDecision.limit,
                 used: usageDecision.used,
                 remaining: usageDecision.remaining,
-                reason: usageDecision.reason,
+                reason: overClaudeAllowance ? "limit_reached" : usageDecision.reason,
             },
         });
     }

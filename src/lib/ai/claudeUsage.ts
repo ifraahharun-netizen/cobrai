@@ -40,7 +40,8 @@ export async function claudeLimitResponse(workspaceId: string): Promise<Response
         });
     const limit = CLAUDE_MONTHLY_LIMITS[plan];
     const used = await prisma.aiUsageRun.count({
-        where: { workspaceId, source: "claude", createdAt: { gte: monthStartUtc() } },
+        // Workspace insights record their runs as "claude_insights" (see aiUsage.ts).
+        where: { workspaceId, source: { in: ["claude", "claude_insights"] }, createdAt: { gte: monthStartUtc() } },
     });
 
     if (used < limit) return null;
