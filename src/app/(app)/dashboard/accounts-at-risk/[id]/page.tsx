@@ -1399,7 +1399,6 @@ export default function CustomerDetailPage() {
 
     const riskLevel = riskLevelFromScore(account.riskScore);
     const riskDelta = Math.round(account.riskDelta ?? 0);
-    const primaryAction = recommendedActions[0] ?? null;
     const whyAtRisk = Array.from(
         new Set(
             (details?.ai?.whyAtRisk?.length
@@ -1531,15 +1530,6 @@ export default function CustomerDetailPage() {
                             <Download size={14} strokeWidth={1.8} aria-hidden="true" />
                             Export
                         </button>
-                        {primaryAction ? (
-                            <button
-                                type="button"
-                                className={ui.btnPrimary}
-                                onClick={() => runAction(primaryAction)}
-                            >
-                                {actionLabel(primaryAction)}
-                            </button>
-                        ) : null}
                     </div>
                 </header>
 

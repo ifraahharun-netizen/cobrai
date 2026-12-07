@@ -43,5 +43,6 @@ export async function endDemoMode(workspaceId: string): Promise<boolean> {
         // Takes the demo MRR history with it.
         await tx.stripeCustomer.deleteMany({ where: { workspaceId, stripeId: { startsWith: "demo_stripe_" } } });
         return true;
-    });
+        // Prisma's 5s default is too tight for a large demo dataset.
+    }, { maxWait: 10_000, timeout: 30_000 });
 }

@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuthenticatedUser } from "@/lib/apiAuth";
-import { runHubSpotSync } from "@/lib/hubspot/runSync";
-import { HubSpotPermissionError } from "@/lib/hubspot/sync";
+import { describeHubSpotSyncError, runHubSpotSync } from "@/lib/hubspot/runSync";
+import { HubSpotApiError, HubSpotPermissionError } from "@/lib/hubspot/sync";
 import { HubSpotReconnectError } from "@/lib/hubspot/tokens";
 
 export const runtime = "nodejs";
@@ -60,11 +60,11 @@ export async function POST(req: Request) {
         if (e instanceof HubSpotReconnectError || e instanceof HubSpotPermissionError) {
             return NextResponse.json({ ok: false, error: e.message }, { status: 409 });
         }
-        console.error("hubspot sync POST failed:", e);
+        if (!(e instanceof HubSpotApiError)) console.error("hubspot sync POST failed:", e);
 
         return NextResponse.json(
-            { ok: false, error: "HubSpot sync failed" },
-            { status: 500 }
+            { ok: false, error: describeHubSpotSyncError(e) },
+            { status: e instanceof HubSpotApiError ? 502 : 500 }
         );
     }
 }

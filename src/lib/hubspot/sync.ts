@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { supportTicketImpact } from "@/lib/risk/computeRiskScore";
 import { getUsage } from "@/lib/usage/current";
 import { getOpenTickets } from "@/lib/support/openTickets";
+import { HubSpotReconnectError } from "@/lib/hubspot/tokens";
 
 type HubSpotCompany = {
     id: string;
@@ -22,6 +23,15 @@ export class HubSpotPermissionError extends Error {
     constructor() {
         super("HubSpot needs permission to read companies. Disconnect and connect it again.");
         this.name = "HubSpotPermissionError";
+    }
+}
+
+/** HubSpot answered a request with an error; message is HubSpot's own. */
+export class HubSpotApiError extends Error {
+    constructor(readonly status: number, hubspotMessage?: unknown) {
+        const detail = typeof hubspotMessage === "string" ? ` ${hubspotMessage.slice(0, 200)}` : "";
+        super(`HubSpot returned an error (${status}).${detail}`);
+        this.name = "HubSpotApiError";
     }
 }
 
@@ -139,13 +149,14 @@ async function fetchHubSpotCompanies(accessToken: string): Promise<HubSpotCompan
             cache: "no-store",
         });
 
+        if (res.status === 401) {
+            throw new HubSpotReconnectError("HubSpot rejected Cobrai's saved login. Disconnect and connect HubSpot again.");
+        }
         if (res.status === 403) throw new HubSpotPermissionError();
 
         const data = await res.json().catch(() => null);
 
-        if (!res.ok) {
-            throw new Error(data?.message || "Failed to fetch HubSpot companies");
-        }
+        if (!res.ok) throw new HubSpotApiError(res.status, data?.message);
 
         const results = Array.isArray(data?.results) ? data.results : [];
         out.push(...results);
