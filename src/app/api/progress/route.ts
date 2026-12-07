@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getDemoProgress } from "@/lib/demo/progress";
 import { getLiveProgress } from "@/lib/live/progress";
-import { refreshRecentActionOutcomes } from "@/lib/live/refreshActionOutcomes";
+import { OUTCOME_WINDOW_DAYS, refreshRecentActionOutcomes } from "@/lib/live/refreshActionOutcomes";
 import { getWorkspaceDataMode } from "@/lib/workspace/getWorkspaceDataMode";
 import { canAccessFeature, type PlanTier } from "@/lib/permissions";
 import { verifyFirebaseIdToken } from "@/lib/firebaseAdmin";
@@ -9,8 +9,6 @@ import { prisma } from "@/lib/prisma";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-const STARTER_RETENTION_ACTIVITY_LIMIT = 10;
 
 type ProgressKind = "email" | "retry_payment";
 type ConfidenceLevel = "High" | "Medium" | "Low";
@@ -80,6 +78,13 @@ type ProgressResponseShape = {
         actionsExecutedPct: number;
         successRatePct: number;
     };
+    /** Last calendar month's figures; successRate is null when nothing had a result. */
+    previous?: {
+        mrrProtectedMinor: number;
+        accountsSaved: number;
+        actionsExecuted: number;
+        successRate: number | null;
+    } | null;
     aiInsight?: ProgressAiInsight;
     recentMrrSaved?: {
         id: string;
@@ -273,33 +278,20 @@ function normalizeProgressResponse(data: ProgressResponseShape): ProgressRespons
             actionsExecutedPct: Number(data.kpis?.actionsExecutedPct || 0),
             successRatePct: Number(data.kpis?.successRatePct || 0),
         },
+        previous: data.previous
+            ? {
+                mrrProtectedMinor: Number(data.previous.mrrProtectedMinor || 0),
+                accountsSaved: Number(data.previous.accountsSaved || 0),
+                actionsExecuted: Number(data.previous.actionsExecuted || 0),
+                successRate:
+                    typeof data.previous.successRate === "number" ? data.previous.successRate : null,
+            }
+            : null,
         recentMrrSaved: normalizeArray(data.recentMrrSaved),
         nextPriorityAccounts: normalizeNextPriorityAccounts(data.nextPriorityAccounts),
         progressBreakdown: normalizeProgressBreakdown(data.progressBreakdown),
         actionPerformance: normalizeArray(data.actionPerformance),
     };
-}
-
-function applyProgressPlanLimits(data: ProgressResponseShape, workspaceTier: string) {
-    const isStarter = String(workspaceTier || "").toLowerCase() === "starter";
-
-    if (!isStarter) return data;
-
-    return {
-        ...data,
-        progressBreakdown: Array.isArray(data.progressBreakdown)
-            ? data.progressBreakdown.slice(0, STARTER_RETENTION_ACTIVITY_LIMIT)
-            : [],
-    };
-}
-
-function hasNoProgressContent(data: ProgressResponseShape) {
-    return (
-        !data.progressBreakdown?.length &&
-        !data.recentMrrSaved?.length &&
-        !data.nextPriorityAccounts?.length &&
-        !data.actionPerformance?.length
-    );
 }
 
 function formatMoneyFromMinor(minor: number, currency = "GBP") {
@@ -310,178 +302,63 @@ function formatMoneyFromMinor(minor: number, currency = "GBP") {
     }).format((minor || 0) / 100);
 }
 
-function humanizeActionLabel(label?: string | null) {
-    const value = String(label || "").trim();
-    if (!value) return "retention workflows";
-
-    const lowered = value.toLowerCase();
-
-    if (lowered.includes("billing recovery")) return "billing recovery workflows";
-    if (lowered.includes("re-engagement")) return "re-engagement workflows";
-    if (lowered.includes("payment recovery")) return "payment recovery workflows";
-    if (lowered.includes("renewal reminder")) return "renewal reminder workflows";
-    if (lowered.includes("notification")) return "notification workflows";
-    if (lowered.includes("check-in")) return "check-in workflows";
-
-    return value.toLowerCase();
-}
-
-function pickConfidence(actionsExecuted: number, successRate: number): ConfidenceLevel {
-    if (actionsExecuted >= 10 && successRate >= 45) return "High";
-    if (actionsExecuted >= 5) return "Medium";
-    return "Low";
-}
-
-function buildNextBestAction(
-    topDriver: string,
-    failedCount: number,
-    pendingCount: number,
-    topPriorityReason?: string
-) {
-    if (failedCount > 0) {
-        return `Review failed workflows and strengthen ${topDriver} coverage for at-risk accounts.`;
-    }
-
-    if (pendingCount > 0) {
-        return `Follow up on pending workflows and prioritise ${topDriver} for accounts still showing churn risk.`;
-    }
-
-    if (topPriorityReason) {
-        return `Prioritise accounts showing ${topPriorityReason.toLowerCase()} and expand ${topDriver}.`;
-    }
-
-    return `Scale ${topDriver} across the highest-risk accounts to protect more revenue.`;
-}
+/**
+ * The summary shown straight away, from the figures alone. Claude's read
+ * (/api/progress/summary) replaces it once it arrives.
+ */
 function buildProgressAiInsight(
     data: ProgressResponseShape,
     currency = "GBP"
 ): ProgressAiInsight {
-    const mrrProtectedMinor =
-        Number(data.kpis?.mrrProtectedMinor || 0);
+    const rows = data.progressBreakdown || [];
+    const success = rows.filter((r) => r.outcome === "success").length;
+    const failed = rows.filter((r) => r.outcome === "failed").length;
+    const pending = rows.filter((r) => r.outcome === "pending").length;
+    const decided = success + failed;
+    const saved = formatMoneyFromMinor(Number(data.kpis?.mrrProtectedMinor || 0), currency);
+    const successRate = decided ? Math.round((success / decided) * 100) : 0;
+    const topPriority = data.nextPriorityAccounts?.[0];
+    const nextFromPriority = topPriority
+        ? `Act on ${topPriority.account} next: ${topPriority.aiReason.replace(/\.$/, "").toLowerCase()}.`
+        : "Send a retention email or a card update link from an at-risk account.";
 
-    const actionsExecuted =
-        Number(data.kpis?.actionsExecuted || 0);
-
-    const successRate =
-        Number(data.kpis?.successRate || 0);
-
-    const accountsSaved =
-        Number(data.kpis?.accountsSaved || 0);
-
-    const progressRows =
-        data.progressBreakdown || [];
-
-    const successCount =
-        progressRows.filter(
-            (r) => r.outcome === "success"
-        ).length;
-
-    const failedCount =
-        progressRows.filter(
-            (r) => r.outcome === "failed"
-        ).length;
-
-    const pendingCount =
-        progressRows.filter(
-            (r) => r.outcome === "pending"
-        ).length;
-
-    const total =
-        progressRows.length;
-
-    const failureRate =
-        total > 0
-            ? Math.round(
-                (failedCount / total) * 100
-            )
-            : 0;
-
-    let health: string =
-        "Stable";
-
-    if (
-        successRate >= 65 &&
-        failureRate <= 15
-    ) {
-        health = "Strong";
-    } else if (
-        successRate >= 40
-    ) {
-        health = "Stable";
-    } else if (
-        failureRate >= 40
-    ) {
-        health = "At risk";
-    } else {
-        health = "Needs attention";
+    if (!rows.length) {
+        return {
+            headline: "No retention actions this month yet",
+            summary: "Results appear here once you send a retention email or payment recovery from an account.",
+            confidence: "Low",
+            nextBestAction: nextFromPriority,
+            topDriver: "No data",
+        };
     }
 
-    let headline = "";
-
-    if (health === "Strong") {
-        headline =
-            "Retention performance is strong";
-    } else if (
-        health === "Stable"
-    ) {
-        headline =
-            "Retention performance is stable";
-    } else if (
-        health === "At risk"
-    ) {
-        headline =
-            "Retention performance is declining";
-    } else {
-        headline =
-            "Retention workflows need attention";
+    if (!decided) {
+        return {
+            headline: "Waiting on results",
+            summary: `${pending} action${pending === 1 ? "" : "s"} sent this month. Each gets a result within ${OUTCOME_WINDOW_DAYS} days, or sooner if the customer pays or comes back.`,
+            confidence: "Low",
+            nextBestAction: nextFromPriority,
+            topDriver: "Pending",
+        };
     }
 
-    let summary = "";
-
-    if (actionsExecuted <= 0) {
-        summary =
-            "No retention workflows have been executed yet. Connect billing and customer activity signals to start tracking churn prevention performance.";
-    } else {
-        summary =
-            `${accountsSaved} account${accountsSaved === 1 ? "" : "s"
-            } recovered, ${successCount} successful workflow${successCount === 1 ? "" : "s"
-            }, ${failedCount} failed, and ${pendingCount} still pending. ${formatMoneyFromMinor(mrrProtectedMinor, currency)
-            } in revenue has been protected so far.`;
-    }
-
-    let nextBestAction = "";
-
-    if (failureRate >= 40) {
-        nextBestAction =
-            "Review failed retention workflows and prioritise accounts with accelerating churn risk.";
-    } else if (
-        pendingCount >= 5
-    ) {
-        nextBestAction =
-            "Follow up on pending retention workflows before risk escalates further.";
-    } else if (
-        successRate >= 65
-    ) {
-        nextBestAction =
-            "Scale the highest-performing retention workflows across more at-risk accounts.";
-    } else {
-        nextBestAction =
-            "Focus on improving customer engagement and reducing unresolved billing risk.";
-    }
+    const health =
+        successRate >= 65 ? "Strong" : successRate >= 40 ? "Stable" : "Needs attention";
+    const headline =
+        health === "Strong"
+            ? "Retention actions are working"
+            : health === "Stable"
+                ? "Retention actions are working for some accounts"
+                : "Most retention actions aren't working yet";
 
     return {
         headline,
-
-        summary,
-
-        confidence:
-            pickConfidence(
-                actionsExecuted,
-                successRate
-            ),
-
-        nextBestAction,
-
+        summary: `${success} of ${decided} action${decided === 1 ? "" : "s"} with a result worked (${successRate}%), protecting ${saved} of MRR this month.${pending ? ` ${pending} still waiting.` : ""}`,
+        confidence: decided >= 10 ? "High" : decided >= 5 ? "Medium" : "Low",
+        nextBestAction:
+            failed > success
+                ? "Look at the failed actions below and try a different approach for those accounts."
+                : nextFromPriority,
         topDriver: health,
     };
 }
@@ -492,7 +369,6 @@ function buildFinalResponse({
     workspaceTier,
     trialEndsAt,
     connectedIntegrations,
-    applyStarterLimit,
     currency,
 }: {
     data: ProgressResponseShape;
@@ -500,14 +376,9 @@ function buildFinalResponse({
     workspaceTier: string;
     trialEndsAt: string | Date | null;
     connectedIntegrations: string[];
-    applyStarterLimit: boolean;
     currency?: string;
 }) {
-    const normalizedData = normalizeProgressResponse(data);
-
-    const finalData = applyStarterLimit
-        ? applyProgressPlanLimits(normalizedData, workspaceTier)
-        : normalizedData;
+    const finalData = normalizeProgressResponse(data);
 
     return {
         ...finalData,
@@ -539,7 +410,6 @@ function buildDemoResponse({
         workspaceTier,
         trialEndsAt,
         connectedIntegrations,
-        applyStarterLimit: false,
     });
 }
 
@@ -620,7 +490,6 @@ export async function GET(req: Request) {
                     workspaceTier,
                     trialEndsAt,
                     connectedIntegrations,
-                    applyStarterLimit: false,
                 }),
                 { status: 200 }
             );
@@ -641,50 +510,8 @@ export async function GET(req: Request) {
         const normalizedLiveData =
             normalizeProgressResponse(liveData);
 
-        // -------------------------------------------------
-        // CRITICAL LIVE DATA CHECK
-        // -------------------------------------------------
-
-        const hasLiveProgressBreakdown =
-            Array.isArray(
-                normalizedLiveData.progressBreakdown
-            ) &&
-            normalizedLiveData.progressBreakdown.length > 0;
-
-        // -------------------------------------------------
-        // NO LIVE RETENTION ACTIVITY YET
-        // SHOW DEMO CONTENT INSTEAD
-        // -------------------------------------------------
-
-        if (!hasLiveProgressBreakdown) {
-            return NextResponse.json(
-                buildFinalResponse({
-                    data: {
-                        kpis: {
-                            mrrProtectedMinor: 0,
-                            accountsSaved: 0,
-                            actionsExecuted: 0,
-                            successRate: 0,
-                            mrrProtectedPct: 0,
-                            accountsSavedPct: 0,
-                            actionsExecutedPct: 0,
-                            successRatePct: 0,
-                        },
-                        recentMrrSaved: [],
-                        nextPriorityAccounts: [],
-                        progressBreakdown: [],
-                        actionPerformance: [],
-                    },
-                    mode: "live",
-                    workspaceTier,
-                    trialEndsAt,
-                    connectedIntegrations,
-                    applyStarterLimit: workspaceTier.toLowerCase() === "starter",
-                }),
-                { status: 200 }
-            );
-        }
-
+        // A month with no actions still shows last month's figures and the
+        // accounts that need attention.
         // -------------------------------------------------
         // LIVE RESPONSE
         // -------------------------------------------------
@@ -696,8 +523,6 @@ export async function GET(req: Request) {
                 workspaceTier,
                 trialEndsAt,
                 connectedIntegrations,
-                applyStarterLimit:
-                    workspaceTier.toLowerCase() === "starter",
             }),
             { status: 200 }
         );

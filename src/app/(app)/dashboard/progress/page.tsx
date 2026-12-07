@@ -2,57 +2,19 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import dynamic from "next/dynamic";
-import { mrrProtectedOption } from "@/components/charts/options";
 import { onAuthStateChanged, type User } from "firebase/auth";
 import { getFirebaseAuth } from "@/lib/firebase.client";
-import { Download, Lightbulb, PoundSterling, Search, TrendingUp, UserCheck, Zap } from "lucide-react";
-import styles from "./actionImpact.module.css";
+import { Download, Search } from "lucide-react";
+import styles from "./outcomes.module.css";
 import { getUpgradeMessage } from "@/lib/permissions";
 
-const EChart = dynamic(() => import("@/components/charts/EChart"), {
-    ssr: false,
-    loading: () => null,
-});
-
 type OutcomeFilter = "all" | "success" | "pending" | "failed";
-type ProgressKind = "email" | "retry_payment";
+type ProgressKind = "email" | "retry_payment" | "notification";
 type ConfidenceLevel = "High" | "Medium" | "Low";
 
 type RetentionSignal = {
     label: string;
     severity: "low" | "medium" | "high";
-};
-
-type ActionFirstRecommendation = {
-    customerId: string;
-    customerName: string;
-    actionTitle: string;
-    actionType: string;
-    reason: string;
-    priority: string;
-    severity?: "critical" | "high" | "medium" | "low";
-    mrrAtRiskMinor?: number | null;
-    riskScore?: number | null;
-};
-
-type AiWorkspaceRes = {
-    insights?: unknown[];
-    actions?: ActionFirstRecommendation[];
-    operationalSummary?: {
-        headline: string;
-        summary: string;
-        confidence: "Low" | "Medium" | "High";
-        primaryAction: {
-            title: string;
-            description: string;
-            type: string;
-        };
-    };
-    cached?: boolean;
-    source?: "ai" | "fallback" | "cache" | "fallback_after_error";
-    timeframe?: string;
-    promptVersion?: string;
 };
 
 type ProgressRow = {
@@ -94,6 +56,12 @@ type ApiResponse = {
         actionsExecutedPct: number;
         successRatePct: number;
     };
+    previous?: {
+        mrrProtectedMinor: number;
+        accountsSaved: number;
+        actionsExecuted: number;
+        successRate: number | null;
+    } | null;
     aiInsight?: {
         headline: string;
         summary: string;
@@ -110,15 +78,6 @@ type ApiResponse = {
         riskScore: number;
     }[];
     progressBreakdown?: ProgressRow[];
-};
-
-type PriorityAccount = {
-    id: string;
-    account: string;
-    aiReason: string;
-    aiAction?: string;
-    mrrMinor: number;
-    riskScore: number;
 };
 
 function formatMoney(minor?: number | null, currency = "GBP") {
@@ -143,11 +102,10 @@ function formatDate(value?: string) {
         year: "numeric",
     });
 }
+/** The figures cover this calendar month so far. */
 function formatActivityWindow() {
     const end = new Date();
-    const start = new Date();
-
-    start.setMonth(start.getMonth() - 1);
+    const start = new Date(end.getFullYear(), end.getMonth(), 1);
 
     const formatter = new Intl.DateTimeFormat("en-GB", {
         day: "2-digit",
@@ -174,32 +132,37 @@ function cleanText(value?: string | null) {
         .trim();
 }
 
+/** "vs last month" line for a KPI, from last month's real figure. */
 function trendLabel(
     current: number,
-    pct: number,
+    previous: number | null | undefined,
     type: "money" | "number" | "rate",
     currency = "GBP"
 ) {
-    const direction = pct >= 0 ? "↑" : "↓";
-    const absolutePct = Math.abs(Number(pct || 0));
-
-    let previousValue = "";
-
-    if (type === "rate") {
-        previousValue = `${Math.max(0, Math.round(current - pct))}%`;
-    } else {
-        const previous = current / (1 + pct / 100);
-
-        previousValue =
-            type === "money"
-                ? formatMoney(previous, currency)
-                : String(Math.max(0, Math.round(previous)));
+    if (previous === null || previous === undefined) {
+        return { tone: "flat" as const, text: "No results last month to compare" };
     }
 
-    return {
-        isPositive: pct >= 0,
-        text: `${absolutePct}% ${direction} vs ${previousValue} previous month`,
-    };
+    const shown =
+        type === "money" ? formatMoney(previous, currency) : type === "rate" ? `${previous}%` : String(previous);
+
+    if (current === previous) {
+        return { tone: "flat" as const, text: `Same as last month (${shown})` };
+    }
+
+    const up = current > previous;
+    const arrow = up ? "↑" : "↓";
+    const tone = up ? ("up" as const) : ("down" as const);
+
+    if (type === "rate") {
+        return { tone, text: `${Math.abs(current - previous)} pts ${arrow} vs ${shown} last month` };
+    }
+    if (previous === 0) {
+        return { tone, text: `${arrow} vs ${shown} last month` };
+    }
+
+    const pct = Math.round((Math.abs(current - previous) / previous) * 100);
+    return { tone, text: `${pct}% ${arrow} vs ${shown} last month` };
 }
 
 function outcomeLabel(outcome: ProgressRow["outcome"] | OutcomeFilter) {
@@ -209,12 +172,6 @@ function outcomeLabel(outcome: ProgressRow["outcome"] | OutcomeFilter) {
     return "All";
 }
 
-function getActionIcon(row: ProgressRow) {
-    if (row.outcome === "success") return "✓";
-    if (row.kind === "retry_payment") return "▣";
-    return "✉";
-}
-
 export default function ProgressPage() {
     const router = useRouter();
 
@@ -222,45 +179,15 @@ export default function ProgressPage() {
     const [user, setUser] = useState<User | null>(null);
     const [data, setData] = useState<ApiResponse | null>(null);
     const [loading, setLoading] = useState(true);
-    const [workspaceAi, setWorkspaceAi] = useState<AiWorkspaceRes | null>(null);
-    const [aiLoading, setAiLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const [locked, setLocked] = useState(false);
+    const [claudeRead, setClaudeRead] = useState<NonNullable<ApiResponse["aiInsight"]> | null>(null);
+    const [claudeLoading, setClaudeLoading] = useState(false);
     const [outcomeFilter, setOutcomeFilter] = useState<OutcomeFilter>("all");
     const [page, setPage] = useState(1);
     const [searchQuery, setSearchQuery] = useState("");
 
     const rowsPerPage = 10;
-
-    async function loadWorkspaceAi(currentUser: User) {
-        try {
-            setAiLoading(true);
-
-            const token = await currentUser.getIdToken();
-
-            const res = await fetch("/api/dashboard/ai/insights", {
-                method: "POST",
-                cache: "no-store",
-                headers: {
-                    Authorization: `Bearer ${token}`,
-                    "Content-Type": "application/json",
-                },
-                body: JSON.stringify({ timeframe: "week" }),
-            });
-
-            if (!res.ok) {
-                setWorkspaceAi(null);
-                return;
-            }
-
-            const json = (await res.json()) as AiWorkspaceRes;
-            setWorkspaceAi(json);
-        } catch (err) {
-            console.error("AI LOAD ERROR:", err);
-            setWorkspaceAi(null);
-        } finally {
-            setAiLoading(false);
-        }
-    }
 
     useEffect(() => {
         const auth = getFirebaseAuth();
@@ -305,10 +232,12 @@ export default function ProgressPage() {
                 const json = (await res.json()) as ApiResponse & { error?: string };
 
                 if (res.status === 403 || json.locked) {
-                    throw new Error(
-                        json.message ||
-                        getUpgradeMessage("retention-impact").description
-                    );
+                    if (!cancelled) {
+                        setLocked(true);
+                        setError(json.message || getUpgradeMessage("retention-impact").description);
+                        setData(null);
+                    }
+                    return;
                 }
 
                 if (!res.ok || json.ok === false) {
@@ -326,7 +255,7 @@ export default function ProgressPage() {
                 console.error("Failed to load progress", err);
 
                 if (!cancelled) {
-                    setError("Could not load progress data.");
+                    setError("Something went wrong loading your outcomes. Refresh to try again.");
                     setData(null);
                 }
             } finally {
@@ -336,15 +265,8 @@ export default function ProgressPage() {
 
         void loadProgress();
 
-        const aiTimer = setTimeout(() => {
-            if (!cancelled) {
-                void loadWorkspaceAi(currentUser);
-            }
-        }, 800);
-
         return () => {
             cancelled = true;
-            clearTimeout(aiTimer);
         };
     }, [status, user]);
 
@@ -387,44 +309,6 @@ export default function ProgressPage() {
             ? progressRows.slice((safePage - 1) * rowsPerPage, safePage * rowsPerPage)
             : [];
 
-    const priorityAccounts = useMemo<PriorityAccount[]>(() => {
-        const seen = new Set<string>();
-        const aiActions = workspaceAi?.actions ?? [];
-
-        if (aiActions.length) {
-            return aiActions
-                .filter((action) => action.actionType !== "none")
-                .filter((action) => {
-                    const key = action.customerId || action.customerName;
-
-                    if (seen.has(key)) return false;
-
-                    seen.add(key);
-                    return true;
-                })
-                .slice(0, 4)
-                .map((action) => ({
-                    id: action.customerId,
-                    account: action.customerName,
-                    aiReason: action.reason,
-                    aiAction: action.actionTitle,
-                    mrrMinor: Number(action.mrrAtRiskMinor || 0),
-                    riskScore: Number(action.riskScore || 0),
-                }));
-        }
-
-        return (data?.nextPriorityAccounts ?? [])
-            .filter((item) => {
-                const key = item.id || item.account;
-
-                if (seen.has(key)) return false;
-
-                seen.add(key);
-                return true;
-            })
-            .slice(0, 4);
-    }, [workspaceAi?.actions, data?.nextPriorityAccounts]);
-
     // Impact story, all derived from the actions the API already returns.
     const impact = useMemo(() => {
         const rows = Array.isArray(data?.progressBreakdown) ? data.progressBreakdown : [];
@@ -434,66 +318,140 @@ export default function ProgressPage() {
         const counts = { success: 0, pending: 0, failed: 0 };
         for (const row of rows) counts[row.outcome] += 1;
 
-        const byKind = (["email", "retry_payment"] as ProgressKind[]).map((kind) => {
+        const byKind = (["email", "retry_payment", "notification"] as ProgressKind[]).map((kind) => {
             const ofKind = rows.filter((row) => kindOf(row) === kind);
-            const done = ofKind.filter((row) => row.outcome !== "pending");
             const won = ofKind.filter((row) => row.outcome === "success");
+            const lost = ofKind.filter((row) => row.outcome === "failed");
+            const decided = won.length + lost.length;
             return {
                 kind,
-                label: kind === "email" ? "Retention emails" : "Payment recovery",
+                label:
+                    kind === "email" ? "Retention emails" : kind === "retry_payment" ? "Payment recovery" : "Notifications",
                 total: ofKind.length,
-                successRate: done.length ? Math.round((won.length / done.length) * 100) : 0,
+                success: won.length,
+                failed: lost.length,
+                pending: ofKind.length - decided,
+                successRate: decided ? Math.round((won.length / decided) * 100) : null,
                 savedMinor: won.reduce((sum, row) => sum + Number(row.mrrSavedMinor || 0), 0),
             };
         });
 
-        const wins = rows
+        const topSaves = rows
             .filter((row) => row.outcome === "success")
-            .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
-
-        let running = 0;
-        const cumulative = wins.map((row) => {
-            running += Number(row.mrrSavedMinor || 0);
-            return { label: formatDate(row.date), value: running / 100 };
-        });
-
-        const topSaves = [...wins]
             .sort((a, b) => Number(b.mrrSavedMinor || 0) - Number(a.mrrSavedMinor || 0))
-            .slice(0, 4);
+            .slice(0, 5);
 
-        return { total: rows.length, counts, byKind, cumulative, topSaves, savedMinor: running };
+        return { total: rows.length, counts, byKind, topSaves };
     }, [data?.progressBreakdown]);
 
-    const pct = (value: number) => (impact.total ? Math.round((value / impact.total) * 100) : 0);
+    const previous = data?.previous ?? null;
 
     const mrrTrend = trendLabel(
         Number(kpis?.mrrProtectedMinor || 0),
-        Number(kpis?.mrrProtectedPct || 0),
+        previous?.mrrProtectedMinor,
         "money",
         currency
     );
 
-    const accountsTrend = trendLabel(
-        Number(kpis?.accountsSaved || 0),
-        Number(kpis?.accountsSavedPct || 0),
-        "number"
-    );
+    const accountsTrend = trendLabel(Number(kpis?.accountsSaved || 0), previous?.accountsSaved, "number");
 
-    const actionsTrend = trendLabel(
-        Number(kpis?.actionsExecuted || 0),
-        Number(kpis?.actionsExecutedPct || 0),
-        "number"
-    );
-
-    const successTrend = trendLabel(
-        Number(kpis?.successRate || 0),
-        Number(kpis?.successRatePct || 0),
-        "rate"
-    );
+    const hasResults = impact.counts.success + impact.counts.failed > 0;
+    const successTrend = hasResults
+        ? trendLabel(Number(kpis?.successRate || 0), previous?.successRate, "rate")
+        : { tone: "flat" as const, text: "No results yet this month" };
 
     useEffect(() => {
         setPage(1);
     }, [outcomeFilter]);
+
+    // Claude's read of the same figures; the instant summary shows until it arrives.
+    useEffect(() => {
+        if (!user || !data?.kpis) return;
+
+        const rows = Array.isArray(data.progressBreakdown) ? data.progressBreakdown : [];
+        const major = (minor?: number | null) => Math.round(Number(minor || 0)) / 100;
+        const snapshot = {
+            currency: data.currency || "GBP",
+            source: data.mode === "live" ? "live" : "demo",
+            outcomeWindowDays: 7,
+            thisMonth: {
+                mrrProtected: major(data.kpis.mrrProtectedMinor),
+                accountsSaved: Number(data.kpis.accountsSaved || 0),
+                actions: rows.length,
+                success: impact.counts.success,
+                failed: impact.counts.failed,
+                pending: impact.counts.pending,
+                successRate: hasResults ? Number(data.kpis.successRate || 0) : null,
+            },
+            lastMonth: data.previous
+                ? {
+                    mrrProtected: major(data.previous.mrrProtectedMinor),
+                    accountsSaved: data.previous.accountsSaved,
+                    actions: data.previous.actionsExecuted,
+                    successRate: data.previous.successRate,
+                }
+                : null,
+            byAction: impact.byKind
+                .filter((item) => item.total > 0)
+                .map((item) => ({
+                    action: item.label,
+                    runs: item.total,
+                    success: item.success,
+                    failed: item.failed,
+                    saved: major(item.savedMinor),
+                })),
+            biggestSaves: impact.topSaves.map((row) => ({
+                account: row.account.slice(0, 120),
+                action: row.action.slice(0, 60),
+                saved: major(row.mrrSavedMinor),
+            })),
+            failed: rows
+                .filter((row) => row.outcome === "failed")
+                .slice(0, 6)
+                .map((row) => ({
+                    account: row.account.slice(0, 120),
+                    action: row.action.slice(0, 60),
+                    reason: cleanText(row.aiReason).slice(0, 200),
+                })),
+            // The server's at-risk list, so this doesn't wait for the slower recommendations.
+            needsAttention: (data.nextPriorityAccounts ?? []).slice(0, 4).map((item) => ({
+                account: item.account.slice(0, 120),
+                reason: cleanText(item.aiAction || item.aiReason).slice(0, 200),
+                riskScore: Math.min(100, Math.max(0, Math.round(item.riskScore))),
+                mrr: major(item.mrrMinor),
+            })),
+        };
+
+        let cancelled = false;
+
+        (async () => {
+            try {
+                setClaudeLoading(true);
+                const token = await user.getIdToken();
+                const res = await fetch("/api/progress/summary", {
+                    method: "POST",
+                    cache: "no-store",
+                    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+                    body: JSON.stringify({ snapshot }),
+                });
+                const json = (await res.json().catch(() => null)) as { read?: ApiResponse["aiInsight"] } | null;
+                if (!cancelled) setClaudeRead(res.ok && json?.read ? json.read : null);
+            } catch (err) {
+                console.error("Claude outcomes read failed", err);
+                if (!cancelled) setClaudeRead(null);
+            } finally {
+                if (!cancelled) setClaudeLoading(false);
+            }
+        })();
+
+        return () => {
+            cancelled = true;
+        };
+        // Runs once per load of the figures.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [user, data]);
+
+    const insight = claudeRead ?? data?.aiInsight ?? null;
 
     function goToAccount(id?: string) {
         if (!id) return;
@@ -505,7 +463,7 @@ export default function ProgressPage() {
             <main className={styles.page}>
                 <div className={styles.centerState}>
                     <div className={styles.loader} />
-                    <p>Loading progress...</p>
+                    <p>Loading outcomes...</p>
                 </div>
             </main>
         );
@@ -515,8 +473,17 @@ export default function ProgressPage() {
         return (
             <main className={styles.page}>
                 <div className={styles.errorBox}>
-                    <strong>Progress could not load</strong>
+                    <strong>{locked ? "Outcomes is a Pro feature" : "Outcomes could not load"}</strong>
                     <p>{error}</p>
+                    {locked ? (
+                        <button
+                            type="button"
+                            className={styles.consoleButton}
+                            onClick={() => router.push("/dashboard/settings?tab=manage-plan")}
+                        >
+                            Upgrade to Pro
+                        </button>
+                    ) : null}
                 </div>
             </main>
         );
@@ -567,15 +534,37 @@ export default function ProgressPage() {
         URL.revokeObjectURL(url);
     }
 
+    const tiles = [
+        { label: "MRR protected", value: formatMoney(kpis?.mrrProtectedMinor, currency), trend: mrrTrend },
+        { label: "Accounts saved", value: String(Number(kpis?.accountsSaved || 0)), trend: accountsTrend },
+        {
+            label: "Success rate",
+            value: hasResults ? `${Number(kpis?.successRate || 0)}%` : "—",
+            trend: successTrend,
+        },
+        {
+            label: "Waiting on results",
+            value: String(impact.counts.pending),
+            trend: {
+                tone: "flat" as const,
+                text: impact.counts.pending
+                    ? "Each gets a result within 7 days"
+                    : "Nothing waiting",
+            },
+        },
+    ];
+
+    const kindRows = impact.byKind.filter((item) => item.total > 0);
+    const filterCount = (filter: OutcomeFilter) =>
+        filter === "all" ? impact.total : impact.counts[filter];
+
     return (
         <main className={styles.page}>
             <div className={styles.content}>
                 <header className={styles.header}>
                     <div>
                         <h1 className={styles.title}>Outcomes</h1>
-                        <p className={styles.subtitle}>
-                            Revenue saved, completed workflows and the accounts that still need attention.
-                        </p>
+                        <p className={styles.subtitle}>What your retention actions achieved this month.</p>
                     </div>
 
                     <div className={styles.headerActions}>
@@ -592,239 +581,92 @@ export default function ProgressPage() {
                     </div>
                 </header>
 
-                <section className={styles.kpiStrip} aria-label="Retention metrics">
-                    {[
-                        {
-                            label: "MRR protected",
-                            value: formatMoney(kpis?.mrrProtectedMinor, currency),
-                            trend: mrrTrend,
-                            Icon: PoundSterling,
-                        },
-                        {
-                            label: "Accounts saved",
-                            value: String(Number(kpis?.accountsSaved || 0)),
-                            trend: accountsTrend,
-                            Icon: UserCheck,
-                        },
-                        {
-                            label: "Actions executed",
-                            value: String(Number(kpis?.actionsExecuted || 0)),
-                            trend: actionsTrend,
-                            Icon: Zap,
-                        },
-                        {
-                            label: "Success rate",
-                            value: `${Number(kpis?.successRate || 0)}%`,
-                            trend: successTrend,
-                            Icon: TrendingUp,
-                        },
-                    ].map(({ label, value, trend, Icon }) => (
-                        <div key={label} className={styles.kpiCell}>
-                            <div className={styles.kpiTop}>
-                                <span className={styles.kpiLabel}>{label}</span>
-                                <span className={styles.kpiIcon}>
-                                    <Icon size={15} strokeWidth={1.8} aria-hidden="true" />
-                                </span>
-                            </div>
-                            <div className={styles.kpiValue}>{value}</div>
-                            <div className={`${styles.kpiSubline} ${trend.isPositive ? styles.trendUp : styles.trendDown}`}>
-                                {trend.text}
-                            </div>
+                <section className={styles.kpiGrid} aria-label="This month">
+                    {tiles.map((tile) => (
+                        <div key={tile.label} className={styles.kpi}>
+                            <span className={styles.kpiLabel}>{tile.label}</span>
+                            <strong className={styles.kpiValue}>{tile.value}</strong>
+                            <span className={`${styles.kpiSub} ${styles[`tone_${tile.trend.tone}`]}`}>
+                                {tile.trend.text}
+                            </span>
                         </div>
                     ))}
                 </section>
 
-                {data?.aiInsight?.headline ? (
-                    <section className={styles.insightBanner} aria-label="Impact summary">
-                        <span className={styles.insightIcon}>
-                            <Lightbulb size={15} strokeWidth={1.8} aria-hidden="true" />
-                        </span>
-                        <div className={styles.insightBody}>
-                            <strong>{data.aiInsight.headline}</strong>
-                            {data.aiInsight.summary ? <p>{data.aiInsight.summary}</p> : null}
+                {insight?.headline ? (
+                    <section className={styles.summary} aria-label="Summary" aria-busy={claudeLoading}>
+                        <div className={styles.summaryBody}>
+                            <span className={styles.summarySource}>
+                                {claudeRead
+                                    ? "Summary by Claude"
+                                    : claudeLoading
+                                        ? "Claude is reading your results…"
+                                        : "Summary"}
+                            </span>
+                            <h2 className={styles.summaryHeadline}>{insight.headline}</h2>
+                            {insight.summary ? <p className={styles.summaryText}>{insight.summary}</p> : null}
                         </div>
-                        {data.aiInsight.nextBestAction ? (
-                            <div className={styles.insightNext}>
+                        {insight.nextBestAction ? (
+                            <div className={styles.summaryNext}>
                                 <span>Next best action</span>
-                                <p>{data.aiInsight.nextBestAction}</p>
+                                <p>{insight.nextBestAction}</p>
                             </div>
                         ) : null}
                     </section>
                 ) : null}
 
-                <div className={styles.impactGrid}>
-                    <section className={styles.card} aria-labelledby="saved-title">
-                        <header className={styles.cardHead}>
-                            <div>
-                                <h2 id="saved-title" className={styles.cardTitle}>Revenue protected over time</h2>
-                                <p className={styles.cardText}>
-                                    Running total from the successful actions in the breakdown below.
-                                </p>
-                            </div>
-                            <div className={styles.cardFigure}>
-                                <strong>{formatMoney(impact.savedMinor, currency)}</strong>
-                                <span>
-                                    {impact.counts.success} tracked action{impact.counts.success === 1 ? "" : "s"}
-                                </span>
-                            </div>
-                        </header>
-
-                        <div className={styles.chartBox}>
-                            {impact.cumulative.length > 1 ? (
-                                <EChart
-                                    key={impact.cumulative.map((point) => point.value).join("-")}
-                                    option={mrrProtectedOption(
-                                        impact.cumulative.map((point) => point.label),
-                                        impact.cumulative.map((point) => point.value)
-                                    )}
-                                />
-                            ) : (
-                                <p className={styles.cardEmpty}>
-                                    The chart fills in once a few actions succeed.
-                                </p>
-                            )}
-                        </div>
-                    </section>
-
-                    <section className={styles.card} aria-labelledby="outcomes-title">
-                        <header className={styles.cardHead}>
-                            <div>
-                                <h2 id="outcomes-title" className={styles.cardTitle}>Results</h2>
-                                <p className={styles.cardText}>
-                                    {impact.total} tracked action{impact.total === 1 ? "" : "s"}.
-                                </p>
-                            </div>
-                        </header>
-
-                        <div className={styles.outcomeStats}>
-                            {(["success", "pending", "failed"] as const).map((key) => (
-                                <div key={key} className={styles.outcomeStat}>
-                                    <span className={`${styles.dot} ${styles[`outcome_${key}`]}`}>{outcomeLabel(key)}</span>
-                                    <strong>{impact.counts[key]}</strong>
-                                    <small>{pct(impact.counts[key])}%</small>
-                                </div>
-                            ))}
-                        </div>
-
-                        <table className={styles.kindTable}>
-                            <thead>
-                                <tr>
-                                    <th>By action</th>
-                                    <th className={styles.num}>Runs</th>
-                                    <th className={styles.num}>Success</th>
-                                    <th className={styles.num}>Saved</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {impact.byKind.map((item) => (
-                                    <tr key={item.kind}>
-                                        <td>{item.label}</td>
-                                        <td className={styles.num}>{item.total}</td>
-                                        <td className={styles.num}>{item.total ? `${item.successRate}%` : "—"}</td>
-                                        <td className={styles.num}>{formatMoney(item.savedMinor, currency)}</td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </section>
-                </div>
-
-                <div className={styles.listGrid}>
-                    <section className={styles.card} aria-labelledby="saves-title">
-                        <header className={styles.cardHead}>
-                            <div>
-                                <h2 id="saves-title" className={styles.cardTitle}>Biggest saves</h2>
-                                <p className={styles.cardText}>Accounts where an action protected the most revenue.</p>
-                            </div>
-                        </header>
-
-                        {impact.topSaves.length ? (
-                            <ul className={styles.list}>
-                                {impact.topSaves.map((row) => (
-                                    <li key={row.id}>
-                                        <button
-                                            type="button"
-                                            className={styles.listRow}
-                                            onClick={() => goToAccount(row.customerId || row.accountId)}
-                                        >
-                                            <span className={styles.avatar}>{row.account?.charAt(0)}</span>
-                                            <span className={styles.listMain}>
-                                                <strong>{row.account}</strong>
-                                                <span>
-                                                    {row.action} · {formatDate(row.date)}
-                                                </span>
-                                            </span>
-                                            <span className={styles.saved}>+{formatMoney(row.mrrSavedMinor, currency)}</span>
-                                        </button>
-                                    </li>
-                                ))}
-                            </ul>
-                        ) : (
-                            <p className={styles.cardEmpty}>No successful actions yet.</p>
-                        )}
-                    </section>
-
-                    <section className={styles.card} aria-labelledby="next-title">
-                        <header className={styles.cardHead}>
-                            <div>
-                                <h2 id="next-title" className={styles.cardTitle}>Needs attention next</h2>
-                                <p className={styles.cardText}>Highest-risk accounts recommended for action.</p>
-                            </div>
-                        </header>
-
-                        {priorityAccounts.length ? (
-                            <ul className={styles.list}>
-                                {priorityAccounts.map((item) => {
-                                    const level =
-                                        item.riskScore >= 80
-                                            ? "critical"
-                                            : item.riskScore >= 65
-                                                ? "high"
-                                                : item.riskScore >= 40
-                                                    ? "medium"
-                                                    : "low";
-
-                                    return (
-                                        <li key={item.id || item.account}>
-                                            <button
-                                                type="button"
-                                                className={styles.listRow}
-                                                onClick={() => goToAccount(item.id)}
-                                            >
-                                                <span className={styles.avatar}>{item.account?.charAt(0)}</span>
-                                                <span className={styles.listMain}>
-                                                    <strong>{item.account}</strong>
-                                                    <span>{cleanText(item.aiAction || item.aiReason)}</span>
-                                                </span>
-                                                <span className={styles.listSide}>
-                                                    <span className={`${styles.dot} ${styles[`risk_${level}`]}`}>
-                                                        {Math.round(item.riskScore)}
-                                                    </span>
-                                                    <span className={styles.listMoney}>
-                                                        {formatMoney(item.mrrMinor, currency)}
-                                                    </span>
-                                                </span>
-                                            </button>
-                                        </li>
-                                    );
-                                })}
-                            </ul>
-                        ) : (
-                            <p className={styles.cardEmpty}>Nothing urgent right now.</p>
-                        )}
-                    </section>
-                </div>
-
-                <section className={styles.tableSection} aria-labelledby="breakdown-title">
+                <section className={styles.section} aria-labelledby="working-title">
                     <div className={styles.sectionHead}>
-                        <h2 id="breakdown-title" className={styles.sectionTitle}>
-                            Progress breakdown
-                        </h2>
-                        <p className={styles.sectionText}>Every retention action tracked across your accounts.</p>
+                        <h2 id="working-title" className={styles.sectionTitle}>What&apos;s working</h2>
+                        <p className={styles.sectionText}>Results by type of action this month.</p>
+                    </div>
+
+                    <div className={styles.panel}>
+                        {kindRows.length ? (
+                            <table className={styles.table}>
+                                <thead>
+                                    <tr>
+                                        <th>Action</th>
+                                        <th className={styles.num}>Runs</th>
+                                        <th className={styles.num}>Worked</th>
+                                        <th className={styles.num}>Failed</th>
+                                        <th className={styles.num}>Waiting</th>
+                                        <th className={styles.num}>Success rate</th>
+                                        <th className={styles.num}>MRR protected</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {kindRows.map((item) => (
+                                        <tr key={item.kind}>
+                                            <td className={styles.strong}>{item.label}</td>
+                                            <td className={styles.num}>{item.total}</td>
+                                            <td className={styles.num}>{item.success}</td>
+                                            <td className={styles.num}>{item.failed}</td>
+                                            <td className={styles.num}>{item.pending}</td>
+                                            <td className={styles.num}>
+                                                {item.successRate === null ? "—" : `${item.successRate}%`}
+                                            </td>
+                                            <td className={styles.num}>{formatMoney(item.savedMinor, currency)}</td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        ) : (
+                            <p className={styles.empty}>
+                                Send a retention email or a card update link from an account to see what works.
+                            </p>
+                        )}
+                    </div>
+                </section>
+
+                <section className={styles.section} aria-labelledby="actions-title">
+                    <div className={styles.sectionHead}>
+                        <h2 id="actions-title" className={styles.sectionTitle}>All actions</h2>
+                        <p className={styles.sectionText}>Every retention action this month and its result.</p>
                     </div>
 
                     <div className={styles.toolbar}>
-                        <div className={styles.tabs} role="tablist" aria-label="Filter by outcome">
+                        <div className={styles.tabs} role="tablist" aria-label="Filter by result">
                             {(["all", "success", "pending", "failed"] as OutcomeFilter[]).map((filter) => (
                                 <button
                                     key={filter}
@@ -834,7 +676,8 @@ export default function ProgressPage() {
                                     className={outcomeFilter === filter ? styles.tabActive : undefined}
                                     onClick={() => setOutcomeFilter(filter)}
                                 >
-                                    {outcomeLabel(filter)}
+                                    {filter === "pending" ? "Waiting" : outcomeLabel(filter)}
+                                    <span className={styles.tabCount}>{filterCount(filter)}</span>
                                 </button>
                             ))}
                         </div>
@@ -851,7 +694,7 @@ export default function ProgressPage() {
                         </label>
                     </div>
 
-                    <div className={styles.tableWrap}>
+                    <div className={styles.panel}>
                         {progressRows.length > 0 ? (
                             <>
                                 <table className={styles.table}>
@@ -859,68 +702,47 @@ export default function ProgressPage() {
                                         <tr>
                                             <th>Account</th>
                                             <th>Action</th>
-                                            <th>Outcome</th>
-                                            <th className={styles.num}>Revenue protected</th>
-                                            <th>Risk</th>
+                                            <th>Result</th>
+                                            <th className={styles.num}>MRR protected</th>
+                                            <th className={styles.num}>Risk</th>
                                             <th>Date</th>
                                         </tr>
                                     </thead>
 
                                     <tbody>
                                         {visibleRows.map((row, index) => {
-                                            const riskScore = Math.max(0, Math.min(100, Number(row.riskScore || 0)));
-                                            const riskLevel =
-                                                riskScore >= 80
-                                                    ? "critical"
-                                                    : riskScore >= 65
-                                                        ? "high"
-                                                        : riskScore >= 40
-                                                            ? "medium"
-                                                            : "low";
+                                            const riskScore = Math.max(0, Math.min(100, Math.round(Number(row.riskScore || 0))));
+                                            const id = row.customerId || row.accountId;
 
                                             return (
                                                 <tr
                                                     key={`${row.id}-${index}`}
-                                                    className={styles.clickRow}
-                                                    onClick={() => goToAccount(row.customerId || row.accountId)}
+                                                    className={id ? styles.clickRow : undefined}
+                                                    onClick={() => goToAccount(id)}
                                                 >
                                                     <td>
-                                                        <div className={styles.account}>
-                                                            <span className={styles.avatar}>{row.account?.charAt(0)}</span>
-                                                            <div>
-                                                                <div className={styles.companyName}>{row.account}</div>
-                                                                <div className={styles.muted}>{row.email || fallbackEmail()}</div>
-                                                            </div>
-                                                        </div>
+                                                        <div className={styles.strong}>{row.account}</div>
+                                                        <div className={styles.muted}>{row.email || fallbackEmail()}</div>
                                                     </td>
 
                                                     <td>
-                                                        <div className={styles.actionName}>{row.action}</div>
-                                                        <div className={styles.actionReason}>
-                                                            {cleanText(row.aiReason)}
-                                                        </div>
-                                                        {row.aiSignals?.length ? (
-                                                            <div className={styles.signals}>
-                                                                {row.aiSignals.map((signal) => signal.label).join(" · ")}
-                                                            </div>
-                                                        ) : null}
+                                                        <div>{row.action}</div>
+                                                        <div className={styles.muted}>{cleanText(row.aiReason)}</div>
                                                     </td>
 
                                                     <td>
-                                                        <span className={`${styles.dot} ${styles[`outcome_${row.outcome}`]}`}>
-                                                            {outcomeLabel(row.outcome)}
+                                                        <span className={`${styles.status} ${styles[`status_${row.outcome}`]}`}>
+                                                            {row.outcome === "pending" ? "Waiting" : outcomeLabel(row.outcome)}
                                                         </span>
                                                     </td>
 
-                                                    <td className={styles.num}>{formatMoney(row.mrrSavedMinor, currency)}</td>
-
-                                                    <td>
-                                                        <span className={`${styles.dot} ${styles[`risk_${riskLevel}`]}`}>
-                                                            {riskScore}
-                                                        </span>
+                                                    <td className={styles.num}>
+                                                        {row.outcome === "success" ? formatMoney(row.mrrSavedMinor, currency) : "—"}
                                                     </td>
 
-                                                    <td className={styles.mutedCell}>{formatDate(row.date)}</td>
+                                                    <td className={styles.num}>{riskScore || "—"}</td>
+
+                                                    <td className={styles.muted}>{formatDate(row.date)}</td>
                                                 </tr>
                                             );
                                         })}
@@ -929,7 +751,7 @@ export default function ProgressPage() {
 
                                 <div className={styles.footer}>
                                     <span>
-                                        Showing {(safePage - 1) * rowsPerPage + 1}–
+                                        {(safePage - 1) * rowsPerPage + 1}–
                                         {Math.min(safePage * rowsPerPage, progressRows.length)} of {progressRows.length}
                                     </span>
 
@@ -937,19 +759,16 @@ export default function ProgressPage() {
                                         <button
                                             type="button"
                                             className={styles.consoleButton}
-                                            disabled={page === 1}
-                                            onClick={() => setPage((current) => Math.max(1, current - 1))}
+                                            disabled={safePage === 1}
+                                            onClick={() => setPage(Math.max(1, safePage - 1))}
                                         >
                                             Previous
                                         </button>
-                                        <span>
-                                            Page {page} of {totalPages}
-                                        </span>
                                         <button
                                             type="button"
                                             className={styles.consoleButton}
-                                            disabled={page === totalPages}
-                                            onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
+                                            disabled={safePage === totalPages}
+                                            onClick={() => setPage(Math.min(totalPages, safePage + 1))}
                                         >
                                             Next
                                         </button>
@@ -957,16 +776,11 @@ export default function ProgressPage() {
                                 </div>
                             </>
                         ) : (
-                            <div className={styles.emptyState}>
-                                <strong>
-                                    {searchQuery.trim() ? "No matching accounts found" : "No retention actions yet"}
-                                </strong>
-                                <p>
-                                    {searchQuery.trim()
-                                        ? "Try another account name, email, reason or action."
-                                        : "Actions you run from Cobrai will appear here with their outcome."}
-                                </p>
-                            </div>
+                            <p className={styles.empty}>
+                                {searchQuery.trim()
+                                    ? "No actions match that search."
+                                    : "Actions you send from Cobrai appear here with their result."}
+                            </p>
                         )}
                     </div>
                 </section>
