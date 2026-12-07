@@ -13,6 +13,15 @@ export class HubSpotReconnectError extends Error {
     }
 }
 
+/** A stored token that can't be decrypted, e.g. after TOKEN_ENC_KEY changed. */
+function decryptOrReconnect(value: string) {
+    try {
+        return decrypt(value);
+    } catch {
+        throw new HubSpotReconnectError("Cobrai can't read HubSpot's saved login. Disconnect and connect HubSpot again.");
+    }
+}
+
 type Metadata = Record<string, unknown> & { expiresAt?: string };
 
 function readMetadata(value: unknown): Metadata {
@@ -44,7 +53,7 @@ export async function getHubSpotAccessToken(workspaceId: string): Promise<string
     const metadata = readMetadata(integration.metadata);
     const expiresAt = metadata.expiresAt ? new Date(metadata.expiresAt).getTime() : NaN;
     if (integration.accessTokenEnc && Number.isFinite(expiresAt) && expiresAt - REFRESH_MARGIN_MS > Date.now()) {
-        return decrypt(integration.accessTokenEnc);
+        return decryptOrReconnect(integration.accessTokenEnc);
     }
 
     const clientId = process.env.HUBSPOT_CLIENT_ID;
@@ -58,7 +67,7 @@ export async function getHubSpotAccessToken(workspaceId: string): Promise<string
             grant_type: "refresh_token",
             client_id: clientId,
             client_secret: clientSecret,
-            refresh_token: decrypt(integration.refreshTokenEnc),
+            refresh_token: decryptOrReconnect(integration.refreshTokenEnc),
         }).toString(),
         cache: "no-store",
     });
