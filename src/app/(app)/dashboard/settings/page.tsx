@@ -13,12 +13,24 @@ import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
 const auth = getFirebaseAuth();
 const db = getFirebaseDb();
 
-const twitterBlue = "#1d9bf0";
+const STARTER_FEATURES = [
+    "AI-powered churn insights",
+    "Complete customer list ranked by risk score and MRR",
+    "Customer health scoring",
+    "Limited AI-generated retention emails",
+    "MRR and churn trend charts",
+    "Limited visibility into MRR and churn drivers",
+];
 
-const tabs = [
-    "Profile",
-    "Manage Plan",
-    "Support & Compliance",
+const PRO_FEATURES = [
+    "Everything in Starter",
+    "Claude summaries and questions (500 a month)",
+    "Advanced MRR forecasting",
+    "Churn prediction and retention signals",
+    "Unlimited AI retention emails",
+    "Card update links for failed payments",
+    "Retention execution monitoring",
+    "Full visibility into MRR and churn drivers",
 ];
 
 const TERM_IDS = {
@@ -37,6 +49,12 @@ type ProfileForm = {
 
 type BillingPlan = "free" | "starter" | "pro";
 type LegalModalType = "terms" | "privacy" | "cookie" | null;
+
+const LEGAL_LINKS: { type: Exclude<LegalModalType, null>; label: string }[] = [
+    { type: "terms", label: "Terms and conditions" },
+    { type: "privacy", label: "Privacy policy" },
+    { type: "cookie", label: "Cookie policy" },
+];
 
 type BillingSummary = {
     workspaceId: string | null;
@@ -123,7 +141,8 @@ function SettingsPageContent() {
     const searchParams = useSearchParams();
     const router = useRouter();
 
-    const [activeTab, setActiveTab] = useState("Profile");
+    // Section to scroll to, from links such as ?tab=manage-plan.
+    const [focusSection, setFocusSection] = useState<string | null>(null);
     const [legalModal, setLegalModal] = useState<LegalModalType>(null);
     const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
     const [supportEmail, setSupportEmail] = useState("");
@@ -353,7 +372,9 @@ function SettingsPageContent() {
         const portal = searchParams.get("portal");
 
         if (tab === "manage-plan") {
-            setActiveTab("Manage Plan");
+            setFocusSection("plan");
+        } else if (tab?.startsWith("Support")) {
+            setFocusSection("support");
         }
 
         // Email sending is set up on the Integrations page now; older links still point here.
@@ -363,13 +384,13 @@ function SettingsPageContent() {
         }
 
         if (checkout === "success") {
-            setActiveTab("Manage Plan");
+            setFocusSection("plan");
             setBillingMessage("Checkout completed successfully.");
         } else if (checkout === "cancelled") {
-            setActiveTab("Manage Plan");
+            setFocusSection("plan");
             setBillingMessage("Checkout was cancelled.");
         } else if (portal === "returned") {
-            setActiveTab("Manage Plan");
+            setFocusSection("plan");
             setBillingMessage("Returned from billing portal.");
         }
     }, [searchParams, router]);
@@ -386,6 +407,20 @@ function SettingsPageContent() {
             loadBilling();
         }
     }, [firebaseUser, searchParams]);
+
+    useEffect(() => {
+        if (!legalModal) return;
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === "Escape") setLegalModal(null);
+        };
+        window.addEventListener("keydown", onKey);
+        return () => window.removeEventListener("keydown", onKey);
+    }, [legalModal]);
+
+    useEffect(() => {
+        if (!focusSection || loadingUser) return;
+        document.getElementById(focusSection)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, [focusSection, loadingUser]);
 
     function handleFieldChange(
         e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
@@ -614,736 +649,341 @@ function SettingsPageContent() {
     const trialActive = isTrialActive(billing.trialEndsAt);
     const trialDaysLeft = getTrialDaysLeft(billing.trialEndsAt);
 
+    const planStatus = loadingBilling
+        ? "Checking…"
+        : isDemoMode
+            ? "Demo access"
+            : isFree && trialActive
+                ? `Trial: ${trialDaysLeft} day${trialDaysLeft === 1 ? "" : "s"} left`
+                : isFree
+                    ? "Trial ended"
+                    : billing.hasBilling && billing.billingStatus
+                        ? formatBillingStatus(billing.billingStatus)
+                        : "No active billing";
+    const planStatusGood = isDemoMode || (isFree && trialActive) || billing.billingStatus === "active" || billing.billingStatus === "trialing";
+
+    const dateLabel = isFree ? "Trial ends" : "Renews";
+    const dateValue = loadingBilling
+        ? "Loading…"
+        : isFree && billing.trialEndsAt
+            ? formatDate(billing.trialEndsAt)
+            : !isFree && billing.renewalDate
+                ? formatDate(billing.renewalDate)
+                : "—";
+
+    const show = (value: string, empty = "—") => (loadingUser ? "Loading…" : value || empty);
+    const checkoutDisabled = startingCheckout || loadingBilling || !firebaseUser || !billing.workspaceId;
+
+    const plans = [
+        {
+            id: "starter" as const,
+            name: "Starter",
+            price: "£99",
+            tagline: "Spot churn risk early and prioritise the customers that matter most.",
+            features: STARTER_FEATURES,
+            current: isStarter,
+            cta: "Choose Starter",
+        },
+        {
+            id: "pro" as const,
+            name: "Pro",
+            price: "£299",
+            tagline: "Forecast risk, recover failed payments and scale retention.",
+            features: PRO_FEATURES,
+            current: isPro,
+            cta: "Upgrade to Pro",
+        },
+    ];
 
     return (
         <>
             <main className={styles.page}>
-                <div className={styles.shellNoSidebar}>
-                    <section className={styles.main}>
-                        <div className={styles.topBar}>
-                            <div>
-                                <h1 className={styles.title}>Settings</h1>
-                            </div>
-                        </div>
-
-                        <div className={styles.inlineTabs}>
-                            {tabs.map((tab) => (
-                                <button
-                                    key={tab}
-                                    type="button"
-                                    onClick={() => setActiveTab(tab)}
-                                    className={`${styles.inlineTab} ${activeTab === tab ? styles.inlineTabActive : ""}`}
-                                >
-                                    {tab}
-                                </button>
+                <div className={styles.content}>
+                    <header className={styles.heroCard}>
+                        <p className={styles.eyebrow}>Your account</p>
+                        <h1>Settings</h1>
+                        <p className={styles.heroText}>
+                            Your profile, your plan and billing, and how to reach us. Changes here apply to your
+                            account; workspace tools live on Integrations.
+                        </p>
+                        <nav className={styles.jumpLinks} aria-label="Settings sections">
+                            {[
+                                ["profile", "Profile"],
+                                ["plan", "Plan and billing"],
+                                ["support", "Support"],
+                                ["legal", "Legal"],
+                            ].map(([id, label]) => (
+                                <a key={id} href={`#${id}`}>
+                                    {label}
+                                </a>
                             ))}
+                        </nav>
+                    </header>
+
+                    {/* Profile */}
+                    <section id="profile" className={styles.section}>
+                        <div className={styles.sectionHead}>
+                            <div>
+                                <h2 className={styles.sectionTitle}>Profile</h2>
+                                <p className={styles.sectionText}>How you appear in Cobrai.</p>
+                            </div>
+                            {!isEditingProfile ? (
+                                <button
+                                    type="button"
+                                    className={styles.button}
+                                    onClick={handleStartEdit}
+                                    disabled={loadingUser || !firebaseUser}
+                                >
+                                    Edit
+                                </button>
+                            ) : (
+                                <div className={styles.buttonRow}>
+                                    <button
+                                        type="button"
+                                        className={styles.button}
+                                        onClick={handleCancelEdit}
+                                        disabled={savingProfile}
+                                    >
+                                        Cancel
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className={styles.primaryButton}
+                                        onClick={handleSaveProfile}
+                                        disabled={savingProfile}
+                                    >
+                                        {savingProfile ? "Saving…" : "Save"}
+                                    </button>
+                                </div>
+                            )}
                         </div>
 
-                        <div className={styles.contentGridFull}>
-                            <div className={styles.column}>
-                                {activeTab === "Profile" && (
-                                    <section className={styles.card}>
-                                        <div className={styles.cardHeader}>
-                                            <div>
-                                                <h3 className={styles.cardTitle}>Personal Information</h3>
-                                            </div>
+                        {profileMessage && <p className={styles.notice}>{profileMessage}</p>}
 
-                                            {!isEditingProfile ? (
-                                                <button
-                                                    type="button"
-                                                    className={styles.iconBtn}
-                                                    onClick={handleStartEdit}
-                                                    disabled={loadingUser || !firebaseUser}
-                                                >
-                                                    Edit
-                                                </button>
-                                            ) : (
-                                                <div style={{ display: "flex", gap: 8 }}>
-                                                    <button
-                                                        type="button"
-                                                        className={styles.iconBtn}
-                                                        onClick={handleCancelEdit}
-                                                        disabled={savingProfile}
-                                                    >
-                                                        Cancel
-                                                    </button>
-                                                    <button
-                                                        type="button"
-                                                        className={styles.iconBtn}
-                                                        onClick={handleSaveProfile}
-                                                        disabled={savingProfile}
-                                                    >
-                                                        {savingProfile ? "Saving..." : "Save"}
-                                                    </button>
-                                                </div>
-                                            )}
-                                        </div>
-
-                                        {profileMessage && <p style={{ marginBottom: 12 }}>{profileMessage}</p>}
-
-                                        <div className={styles.profileHeader}>
-                                            <div className={styles.profileInfo}>
-                                                <span className={styles.profileName}>
-                                                    {loadingUser ? "Loading..." : form.name || "User"}
-                                                </span>
-                                                <span className={styles.profileSub}>
-                                                    {loadingUser ? "" : workspaceName || "No company set"}
-                                                </span>
-                                                <span className={styles.profileSub}>
-                                                    {loadingUser ? "" : form.role || "No role set"}
-                                                </span>
-                                                <span className={styles.profileSub}>
-                                                    {loadingUser ? "" : form.location || "No location set"}
-                                                </span>
-                                            </div>
-                                        </div>
-
-                                        <div className={styles.infoGrid}>
-                                            <div className={styles.field}>
-                                                <span className={styles.label}>First and Last Name</span>
-                                                {isEditingProfile ? (
-                                                    <input
-                                                        name="name"
-                                                        value={form.name}
-                                                        onChange={handleFieldChange}
-                                                        className={styles.contactInput}
-                                                    />
-                                                ) : (
-                                                    <span className={styles.value}>
-                                                        {loadingUser ? "Loading..." : form.name || "—"}
-                                                    </span>
-                                                )}
-                                            </div>
-                                            <div className={styles.field}>
-                                                <span className={styles.label}>Company Name</span>
-                                                <span className={styles.value}>
-                                                    {loadingUser ? "Loading..." : workspaceName || "—"}
-                                                </span>
-                                            </div>
-                                            <div className={styles.field}>
-                                                <span className={styles.label}>Email</span>
-                                                <span className={styles.value}>
-                                                    {loadingUser ? "Loading..." : form.email || "—"}
-                                                </span>
-                                            </div>
-
-                                            <div className={styles.field}>
-                                                <span className={styles.label}>Role</span>
-                                                {isEditingProfile ? (
-                                                    <input
-                                                        name="role"
-                                                        value={form.role}
-                                                        onChange={handleFieldChange}
-                                                        className={styles.contactInput}
-                                                    />
-                                                ) : (
-                                                    <span className={styles.value}>
-                                                        {loadingUser ? "Loading..." : form.role || "—"}
-                                                    </span>
-                                                )}
-                                            </div>
-
-                                            <div className={styles.field}>
-                                                <span className={styles.label}>Location</span>
-                                                {isEditingProfile ? (
-                                                    <input
-                                                        name="location"
-                                                        value={form.location}
-                                                        onChange={handleFieldChange}
-                                                        className={styles.contactInput}
-                                                    />
-                                                ) : (
-                                                    <span className={styles.value}>
-                                                        {loadingUser ? "Loading..." : form.location || "—"}
-                                                    </span>
-                                                )}
-                                            </div>
-                                        </div>
-                                    </section>
+                        <div className={`${styles.panel} ${styles.grid}`}>
+                            <div className={styles.cell}>
+                                <span className={styles.rowLabel}>Name</span>
+                                {isEditingProfile ? (
+                                    <input name="name" value={form.name} onChange={handleFieldChange} className={styles.input} />
+                                ) : (
+                                    <span className={styles.rowValue}>{show(form.name)}</span>
                                 )}
-
-                                {activeTab === "Manage Plan" && (
-                                    <section className={styles.card}>
-                                        <div className={styles.cardHeader}>
-                                            <div>
-                                                <h3 className={styles.cardTitle}>Manage Plan</h3>
-                                                <p className={styles.cardSubtext}>
-                                                    {isDemoMode
-                                                        ? "Demo workspace with full feature access. Billing is only needed when you choose a live plan."
-                                                        : "View your current plan and billing details."}
-                                                </p>
-                                            </div>
-                                        </div>
-
-                                        {billingMessage && <p style={{ marginBottom: 12 }}>{billingMessage}</p>}
-
-                                        <div className={styles.pricingSection}>
-                                            <div
-                                                className={styles.currentPlanCard}
-                                                style={{
-                                                    display: "flex",
-                                                    flexDirection: "column",
-                                                    gap: 20,
-                                                    padding: 24,
-                                                }}
-                                            >
-                                                <div
-                                                    className={styles.currentPlanTop}
-                                                    style={{
-                                                        display: "flex",
-                                                        alignItems: "flex-start",
-                                                        justifyContent: "space-between",
-                                                        gap: 16,
-                                                        flexWrap: "wrap",
-                                                    }}
-                                                >
-                                                    <div
-                                                        className={styles.currentPlanInfo}
-                                                        style={{
-                                                            display: "flex",
-                                                            flexDirection: "column",
-                                                            gap: 8,
-                                                            minWidth: 0,
-                                                        }}
-                                                    >
-                                                        <span className={styles.currentPlanLabel} style={{ margin: 0, lineHeight: 1.2 }}>
-                                                            Current Plan
-                                                        </span>
-
-                                                        <h3 className={styles.currentPlanName} style={{ margin: 0, lineHeight: 1.1 }}>
-                                                            {loadingBilling ? "Loading..." : currentPlanName}
-                                                        </h3>
-                                                    </div>
-
-                                                    <span
-                                                        className={
-                                                            isDemoMode || (isFree && trialActive) || billing.hasBilling
-                                                                ? styles.statusConnected
-                                                                : styles.statusDisconnected
-                                                        }
-                                                        style={{
-                                                            alignSelf: "flex-start",
-                                                            whiteSpace: "nowrap",
-                                                        }}
-                                                    >
-                                                        {loadingBilling
-                                                            ? "Checking..."
-                                                            : isDemoMode
-                                                                ? "Demo access"
-                                                                : isFree && trialActive
-                                                                    ? `Trial: ${trialDaysLeft} day${trialDaysLeft === 1 ? "" : "s"} left`
-                                                                    : isFree
-                                                                        ? "Trial expired"
-                                                                        : billing.hasBilling && billing.billingStatus
-                                                                            ? formatBillingStatus(billing.billingStatus)
-                                                                            : "No active billing"}
-                                                    </span>
-                                                </div>
-
-                                                <div
-                                                    className={styles.currentPlanMetaGrid}
-                                                    style={{
-                                                        display: "grid",
-                                                        gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-                                                        gap: 16,
-                                                    }}
-                                                >
-                                                    <div
-                                                        className={styles.currentPlanMetaItem}
-                                                        style={{
-                                                            display: "flex",
-                                                            flexDirection: "column",
-                                                            gap: 6,
-                                                            padding: "14px 16px",
-                                                            border: "1px solid #e8eaee",
-                                                            borderRadius: 12,
-                                                            background: "#ffffff",
-                                                        }}
-                                                    >
-                                                        <span className={styles.currentPlanMetaLabel}>Renewal date</span>
-                                                        <span className={styles.currentPlanMetaValue}>
-                                                            {loadingBilling
-                                                                ? "Loading..."
-                                                                : isFree && billing.trialEndsAt
-                                                                    ? formatDate(billing.trialEndsAt)
-                                                                    : !isFree && billing.renewalDate
-                                                                        ? formatDate(billing.renewalDate)
-                                                                        : "—"}
-                                                        </span>
-                                                    </div>
-
-                                                    <div
-                                                        className={styles.currentPlanMetaItem}
-                                                        style={{
-                                                            display: "flex",
-                                                            flexDirection: "column",
-                                                            gap: 6,
-                                                            padding: "14px 16px",
-                                                            border: "1px solid #e8eaee",
-                                                            borderRadius: 12,
-                                                            background: "#ffffff",
-                                                        }}
-                                                    >
-                                                        <span className={styles.currentPlanMetaLabel}>Billing status</span>
-                                                        <span className={styles.currentPlanMetaValue}>
-                                                            {loadingBilling
-                                                                ? "Loading..."
-                                                                : isDemoMode
-                                                                    ? "Demo mode active"
-                                                                    : isFree && trialActive
-                                                                        ? "Free trial active"
-                                                                        : isFree
-                                                                            ? "Trial expired"
-                                                                            : billing.hasBilling && billing.billingStatus
-                                                                                ? formatBillingStatus(billing.billingStatus)
-                                                                                : "—"}
-                                                        </span>
-                                                    </div>
-                                                </div>
-
-                                                {!isDemoMode && (
-                                                    <div
-                                                        className={styles.currentPlanActions}
-                                                        style={{
-                                                            display: "flex",
-                                                            justifyContent: "flex-start",
-                                                            marginTop: 4,
-                                                        }}
-                                                    >
-                                                        <button
-                                                            type="button"
-                                                            className={styles.pricingPrimaryBtn}
-                                                            onClick={handleManageBilling}
-                                                            disabled={openingPortal || loadingBilling || !billing.workspaceId}
-                                                        >
-                                                            {openingPortal ? "Opening..." : "Manage Billing"}
-                                                        </button>
-                                                    </div>
-                                                )}
-                                            </div>
-
-                                            <div
-                                                className={styles.pricingGrid}
-                                                style={{
-                                                    gap: 20,
-                                                }}
-                                            >
-                                                <div
-                                                    className={styles.pricingCard}
-                                                    style={{
-                                                        padding: 22,
-                                                        borderRadius: 26,
-                                                        border: "1px solid rgba(15, 23, 42, 0.08)",
-                                                        background: "#ffffff",
-                                                    }}
-                                                >
-                                                    <div className={styles.planBadge}>Starter</div>
-
-                                                    <div
-                                                        className={styles.pricingSmallText}
-                                                        style={{
-                                                            marginTop: 10,
-                                                            marginBottom: 14,
-                                                            color: "#0f172a",
-                                                            fontWeight: 650,
-                                                        }}
-                                                    >
-                                                        Try free for 14 days
-                                                    </div>
-
-                                                    <div
-                                                        className={styles.pricingCardTitle}
-                                                        style={{
-                                                            fontSize: "1.5rem",
-                                                            lineHeight: 1.05,
-                                                            letterSpacing: "-0.06em",
-                                                        }}
-                                                    >
-                                                        Spot churn risk early and prioritise the customers that matter most.
-                                                    </div>
-
-                                                    <div
-                                                        className={styles.pricingDescription}
-                                                        style={{
-                                                            fontSize: "0.88rem",
-                                                            lineHeight: 1.5,
-                                                        }}
-                                                    >
-                                                        For SaaS teams that need a clear customer list, risk scoring, revenue visibility, and guided retention actions.
-                                                    </div>
-
-                                                    <div className={styles.pricingRow}>
-                                                        <div className={styles.pricingAmount}>£99</div>
-                                                        <div className={styles.pricingInterval}>/month</div>
-                                                    </div>
-
-                                                    <div className={styles.pricingDivider} />
-
-                                                    <ul className={styles.pricingFeatures}>
-                                                        {[
-                                                            "AI-powered churn insights",
-                                                            "Complete customer list ranked by risk score and MRR",
-                                                            "Customer health scoring",
-                                                            "Limited AI-generated retention emails",
-                                                            "MRR and churn trend charts",
-                                                            "Limited visibility into MRR drivers",
-                                                            "Limited visibility into churn drivers",
-                                                        ].map((feature) => (
-                                                            <li
-                                                                key={feature}
-                                                                style={{
-                                                                    display: "flex",
-                                                                    alignItems: "flex-start",
-                                                                    gap: 10,
-                                                                }}
-                                                            >
-                                                                <span
-                                                                    style={{
-                                                                        width: 18,
-                                                                        height: 18,
-                                                                        minWidth: 18,
-                                                                        borderRadius: 999,
-                                                                        background: "rgba(29, 155, 240, 0.10)",
-                                                                        display: "inline-flex",
-                                                                        alignItems: "center",
-                                                                        justifyContent: "center",
-                                                                        marginTop: 2,
-                                                                    }}
-                                                                >
-                                                                    <Check size={11} strokeWidth={3} color={twitterBlue} />
-                                                                </span>
-                                                                <span>{feature}</span>
-                                                            </li>
-                                                        ))}
-                                                    </ul>
-
-                                                    <button
-                                                        type="button"
-                                                        className={styles.pricingSecondaryBtn}
-                                                        onClick={() => handleUpgrade("starter")}
-                                                        disabled={
-                                                            startingCheckout ||
-                                                            loadingBilling ||
-                                                            !firebaseUser ||
-                                                            !billing.workspaceId ||
-                                                            isStarter
-                                                        }
-                                                    >
-                                                        {isStarter ? "Current Plan" : startingCheckout ? "Redirecting..." : "Choose Starter"}
-                                                    </button>
-                                                </div>
-
-                                                <div
-                                                    className={`${styles.pricingCard} ${styles.pricingCardFeatured}`}
-                                                    style={{
-                                                        position: "relative",
-                                                        padding: 22,
-                                                        borderRadius: 26,
-                                                        border: "1px solid rgba(29, 155, 240, 0.16)",
-                                                        background: "linear-gradient(to bottom, rgba(29,155,240,0.03), #ffffff)",
-                                                        boxShadow: "0 10px 30px rgba(29,155,240,0.06)",
-                                                    }}
-                                                >
-                                                    <span
-                                                        style={{
-                                                            position: "absolute",
-                                                            top: 18,
-                                                            right: 18,
-                                                            padding: "6px 10px",
-                                                            borderRadius: 999,
-                                                            background: twitterBlue,
-                                                            color: "#ffffff",
-                                                            fontSize: 10,
-                                                            fontWeight: 700,
-                                                            letterSpacing: "0.03em",
-                                                        }}
-                                                    >
-                                                        MOST POPULAR
-                                                    </span>
-
-                                                    <div className={styles.planBadgeDark}>Pro</div>
-
-                                                    <div
-                                                        className={styles.pricingSmallText}
-                                                        style={{
-                                                            marginTop: 10,
-                                                            marginBottom: 14,
-                                                            color: "#0f172a",
-                                                            fontWeight: 650,
-                                                        }}
-                                                    >
-                                                        Try free for 14 days
-                                                    </div>
-
-                                                    <div
-                                                        className={styles.pricingCardTitle}
-                                                        style={{
-                                                            fontSize: "1.5rem",
-                                                            lineHeight: 1.05,
-                                                            letterSpacing: "-0.06em",
-                                                        }}
-                                                    >
-                                                        Forecast risk, recover failed payments, and scale retention.
-                                                    </div>
-
-                                                    <div
-                                                        className={styles.pricingDescription}
-                                                        style={{
-                                                            fontSize: "0.88rem",
-                                                            lineHeight: 1.5,
-                                                        }}
-                                                    >
-                                                        For growing SaaS teams that want deeper AI intelligence, full driver visibility, and failed payment follow-up.
-                                                    </div>
-
-                                                    <div className={styles.pricingRow}>
-                                                        <div className={styles.pricingAmount}>£299</div>
-                                                        <div className={styles.pricingInterval}>/month</div>
-                                                    </div>
-
-                                                    <div className={styles.pricingDivider} />
-
-                                                    <ul className={styles.pricingFeatures}>
-                                                        {[
-                                                            "Everything in Starter",
-                                                            "Claude summaries and questions (500 a month)",
-                                                            "Advanced MRR forecasting",
-                                                            "Churn prediction and retention signals",
-                                                            "Unlimited AI retention emails",
-                                                            "Card update links for failed payments",
-                                                            "Retention execution monitoring",
-                                                            "Full visibility into MRR and churn drivers",
-                                                            "Critical account prioritisation",
-                                                        ].map((feature) => (
-                                                            <li
-                                                                key={feature}
-                                                                style={{
-                                                                    display: "flex",
-                                                                    alignItems: "flex-start",
-                                                                    gap: 10,
-                                                                }}
-                                                            >
-                                                                <span
-                                                                    style={{
-                                                                        width: 18,
-                                                                        height: 18,
-                                                                        minWidth: 18,
-                                                                        borderRadius: 999,
-                                                                        background: "rgba(29, 155, 240, 0.10)",
-                                                                        display: "inline-flex",
-                                                                        alignItems: "center",
-                                                                        justifyContent: "center",
-                                                                        marginTop: 2,
-                                                                    }}
-                                                                >
-                                                                    <Check size={11} strokeWidth={3} color={twitterBlue} />
-                                                                </span>
-                                                                <span>{feature}</span>
-                                                            </li>
-                                                        ))}
-                                                    </ul>
-
-                                                    <button
-                                                        type="button"
-                                                        className={styles.pricingPrimaryBtn}
-                                                        onClick={() => handleUpgrade("pro")}
-                                                        disabled={
-                                                            startingCheckout ||
-                                                            loadingBilling ||
-                                                            !firebaseUser ||
-                                                            !billing.workspaceId ||
-                                                            isPro
-                                                        }
-                                                    >
-                                                        {isPro ? "Current Plan" : startingCheckout ? "Redirecting..." : "Upgrade to Pro"}
-                                                    </button>
-                                                </div>
-                                            </div>
-
-                                            {isFree && (
-                                                <p className={styles.cardSubtext} style={{ marginTop: 12 }}>
-                                                    {trialActive
-                                                        ? `Your free trial ends on ${formatDate(
-                                                            billing.trialEndsAt
-                                                        )}. Choose Starter or Pro to keep using Cobrai without interruption.`
-                                                        : "Your free trial has ended. Choose Starter or Pro to continue using Cobrai with your live workspace and billing data."}
-                                                </p>
-                                            )}
-                                        </div>
-                                    </section>
+                            </div>
+                            <div className={styles.cell}>
+                                <span className={styles.rowLabel}>Email</span>
+                                <span className={styles.rowValue}>
+                                    {show(form.email)}
+                                    {isEditingProfile && <span className={styles.hint}>Your sign-in email can't be changed here.</span>}
+                                </span>
+                            </div>
+                            <div className={styles.cell}>
+                                <span className={styles.rowLabel}>Company</span>
+                                <span className={styles.rowValue}>
+                                    {show(workspaceName)}
+                                    {isEditingProfile && <span className={styles.hint}>Comes from your workspace.</span>}
+                                </span>
+                            </div>
+                            <div className={styles.cell}>
+                                <span className={styles.rowLabel}>Role</span>
+                                {isEditingProfile ? (
+                                    <input name="role" value={form.role} onChange={handleFieldChange} className={styles.input} placeholder="e.g. Head of Customer Success" />
+                                ) : (
+                                    <span className={styles.rowValue}>{show(form.role)}</span>
                                 )}
-
-                                {activeTab === "Support & Compliance" && (
-                                    <section className={styles.card}>
-                                        <div className={styles.contactSection}>
-                                            <div className={styles.contactIntro}>
-                                                <h2 className={styles.contactTitle}>Contact support</h2>
-                                                <p className={styles.contactText}>
-                                                    We’ll get back to you within 24 hours.
-                                                </p>
-                                            </div>
-
-                                            <div className={styles.contactCard}>
-                                                {supportMessage && <p style={{ marginBottom: 12 }}>{supportMessage}</p>}
-
-                                                <div className={styles.contactField}>
-                                                    <label className={styles.contactLabel}>Email</label>
-                                                    <input
-                                                        type="email"
-                                                        placeholder="your@email.com"
-                                                        className={styles.contactInput}
-                                                        value={supportEmail}
-                                                        onChange={(e) => setSupportEmail(e.target.value)}
-                                                    />
-                                                </div>
-
-                                                <div className={styles.contactField}>
-                                                    <label className={styles.contactLabel}>Message</label>
-                                                    <textarea
-                                                        placeholder="Describe your issue..."
-                                                        className={styles.contactTextarea}
-                                                        rows={5}
-                                                        value={supportRequest}
-                                                        onChange={(e) => setSupportRequest(e.target.value)}
-                                                    />
-                                                </div>
-
-                                                <button
-                                                    type="button"
-                                                    className={styles.contactSubmit}
-                                                    onClick={handleSendSupportRequest}
-                                                    disabled={sendingSupport || !firebaseUser}
-                                                >
-                                                    {sendingSupport ? "Sending..." : "Send message"}
-                                                </button>
-                                            </div>
-                                        </div>
-
-                                        <div
-                                            style={{
-                                                marginTop: 24,
-                                                paddingTop: 18,
-                                                borderTop: "1px solid #e8eaee",
-                                                display: "flex",
-                                                gap: 10,
-                                                flexWrap: "wrap",
-                                            }}
-                                        >
-                                            <button
-                                                type="button"
-                                                className={styles.iconBtn}
-                                                onClick={() => setLegalModal("terms")}
-                                            >
-                                                Terms & Conditions
-                                            </button>
-
-                                            <button
-                                                type="button"
-                                                className={styles.iconBtn}
-                                                onClick={() => setLegalModal("privacy")}
-                                            >
-                                                Privacy Policy
-                                            </button>
-
-                                            <button
-                                                type="button"
-                                                className={styles.iconBtn}
-                                                onClick={() => setLegalModal("cookie")}
-                                            >
-                                                Cookie Policy
-                                            </button>
-                                        </div>
-                                    </section>
+                            </div>
+                            <div className={styles.cell}>
+                                <span className={styles.rowLabel}>Location</span>
+                                {isEditingProfile ? (
+                                    <input name="location" value={form.location} onChange={handleFieldChange} className={styles.input} placeholder="e.g. London" />
+                                ) : (
+                                    <span className={styles.rowValue}>{show(form.location)}</span>
                                 )}
                             </div>
                         </div>
                     </section>
+
+                    {/* Plan and billing */}
+                    <section id="plan" className={styles.section}>
+                        <div className={styles.sectionHead}>
+                            <div>
+                                <h2 className={styles.sectionTitle}>Plan and billing</h2>
+                                <p className={styles.sectionText}>
+                                    {isDemoMode
+                                        ? "Demo workspace with full access. Billing starts when you choose a plan."
+                                        : "Your current plan and billing details."}
+                                </p>
+                            </div>
+                            {!isDemoMode && billing.stripeCustomerId && (
+                                <button
+                                    type="button"
+                                    className={styles.button}
+                                    onClick={handleManageBilling}
+                                    disabled={openingPortal || loadingBilling || !billing.workspaceId}
+                                >
+                                    {openingPortal ? "Opening…" : "Manage billing"}
+                                </button>
+                            )}
+                        </div>
+
+                        {billingMessage && <p className={styles.notice}>{billingMessage}</p>}
+
+                        <div className={styles.panel}>
+                            <div className={styles.row}>
+                                <span className={styles.rowLabel}>Current plan</span>
+                                <span className={styles.rowValue}>
+                                    <span className={styles.planName}>{loadingBilling ? "Loading…" : currentPlanName}</span>
+                                    <span className={`${styles.pill} ${planStatusGood ? styles.pillGood : styles.pillWarn}`}>
+                                        {planStatus}
+                                    </span>
+                                </span>
+                            </div>
+                            {!isDemoMode && (
+                                <div className={styles.row}>
+                                    <span className={styles.rowLabel}>{dateLabel}</span>
+                                    <span className={styles.rowValue}>{dateValue}</span>
+                                </div>
+                            )}
+                        </div>
+
+                        <div className={styles.plans}>
+                            {plans.map((plan) => (
+                                <div
+                                    key={plan.id}
+                                    className={`${styles.planCard} ${plan.current ? styles.planCurrent : ""}`}
+                                >
+                                    <div className={styles.planTop}>
+                                        <span className={styles.planTitle}>{plan.name}</span>
+                                        {plan.current ? (
+                                            <span className={`${styles.pill} ${styles.pillGood}`}>Current plan</span>
+                                        ) : plan.id === "pro" ? (
+                                            <span className={styles.pill}>Most popular</span>
+                                        ) : null}
+                                    </div>
+                                    <div className={styles.price}>
+                                        {plan.price}
+                                        <span>/month</span>
+                                    </div>
+                                    <p className={styles.tagline}>{plan.tagline}</p>
+                                    <ul className={styles.features}>
+                                        {plan.features.map((feature) => (
+                                            <li key={feature}>
+                                                <Check size={14} strokeWidth={2.25} aria-hidden="true" />
+                                                <span>{feature}</span>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                    <button
+                                        type="button"
+                                        className={plan.id === "pro" ? styles.primaryButton : styles.button}
+                                        onClick={() => handleUpgrade(plan.id)}
+                                        disabled={checkoutDisabled || plan.current}
+                                    >
+                                        {plan.current ? "Current plan" : startingCheckout ? "Redirecting…" : plan.cta}
+                                    </button>
+                                </div>
+                            ))}
+                        </div>
+
+                        {isFree && (
+                            <p className={styles.footnote}>
+                                {trialActive
+                                    ? `Your free trial ends on ${formatDate(billing.trialEndsAt)}. Choose Starter or Pro to keep using Cobrai without interruption.`
+                                    : "Your free trial has ended. Choose Starter or Pro to keep using Cobrai with your live data."}
+                            </p>
+                        )}
+                    </section>
+
+                    <div className={styles.split}>
+                    {/* Support */}
+                    <section id="support" className={styles.section}>
+                        <div className={styles.sectionHead}>
+                            <div>
+                                <h2 className={styles.sectionTitle}>Support</h2>
+                                <p className={styles.sectionText}>We reply within 24 hours.</p>
+                            </div>
+                        </div>
+
+                        <div className={`${styles.panel} ${styles.form}`}>
+                            <label className={styles.field}>
+                                <span>Email</span>
+                                <input
+                                    type="email"
+                                    placeholder="you@company.com"
+                                    className={styles.input}
+                                    value={supportEmail}
+                                    onChange={(e) => setSupportEmail(e.target.value)}
+                                />
+                            </label>
+                            <label className={styles.field}>
+                                <span>Message</span>
+                                <textarea
+                                    placeholder="Tell us what you need help with…"
+                                    className={styles.textarea}
+                                    rows={4}
+                                    value={supportRequest}
+                                    onChange={(e) => setSupportRequest(e.target.value)}
+                                />
+                            </label>
+                            <div className={styles.formFooter}>
+                                <span className={styles.formMessage} role="status">{supportMessage}</span>
+                                <button
+                                    type="button"
+                                    className={styles.primaryButton}
+                                    onClick={handleSendSupportRequest}
+                                    disabled={sendingSupport || !firebaseUser}
+                                >
+                                    {sendingSupport ? "Sending…" : "Send message"}
+                                </button>
+                            </div>
+                        </div>
+                    </section>
+
+                    {/* Legal */}
+                    <section id="legal" className={styles.section}>
+                        <div className={styles.sectionHead}>
+                            <div>
+                                <h2 className={styles.sectionTitle}>Legal</h2>
+                            </div>
+                        </div>
+                        <div className={styles.panel}>
+                            {LEGAL_LINKS.map((link) => (
+                                <button
+                                    key={link.type}
+                                    type="button"
+                                    className={styles.linkRow}
+                                    onClick={() => setLegalModal(link.type)}
+                                >
+                                    <span>{link.label}</span>
+                                    <span className={styles.linkHint}>View</span>
+                                </button>
+                            ))}
+                        </div>
+                    </section>
+                    </div>
                 </div>
             </main>
 
             {legalModal && (
-                <div
-                    style={{
-                        position: "fixed",
-                        inset: 0,
-                        background: "rgba(15, 23, 42, 0.45)",
-                        backdropFilter: "blur(3px)",
-                        zIndex: 1000,
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        padding: 20,
-                    }}
-                    onClick={() => setLegalModal(null)}
-                >
+                <div className={styles.modalBackdrop} onClick={() => setLegalModal(null)}>
                     <div
-                        style={{
-                            width: "100%",
-                            maxWidth: 820,
-                            maxHeight: "85vh",
-                            overflowY: "auto",
-                            background: "#ffffff",
-                            borderRadius: 24,
-                            boxShadow: "0 24px 80px rgba(15, 23, 42, 0.18)",
-                            border: "1px solid rgba(15, 23, 42, 0.08)",
-                        }}
+                        className={styles.modal}
+                        role="dialog"
+                        aria-modal="true"
+                        aria-label={LEGAL_LINKS.find((l) => l.type === legalModal)?.label}
                         onClick={(e) => e.stopPropagation()}
                     >
-                        <div
-                            style={{
-                                display: "flex",
-                                alignItems: "center",
-                                justifyContent: "space-between",
-                                gap: 16,
-                                padding: "22px 24px",
-                                borderBottom: "1px solid #e8eaee",
-                                position: "sticky",
-                                top: 0,
-                                background: "#ffffff",
-                                borderTopLeftRadius: 24,
-                                borderTopRightRadius: 24,
-                            }}
-                        >
-                            <h2
-                                style={{
-                                    margin: 0,
-                                    fontSize: 18,
-                                    fontWeight: 700,
-                                    color: "#111827",
-                                }}
-                            >
-                                {legalModal === "privacy"
-                                    ? "Privacy Policy"
-                                    : legalModal === "terms"
-                                        ? "Terms & Conditions"
-                                        : "Cookie Policy"}
-                            </h2>
-
+                        <div className={styles.modalHead}>
+                            <h2>{LEGAL_LINKS.find((l) => l.type === legalModal)?.label}</h2>
                             <button
                                 type="button"
+                                className={styles.modalClose}
                                 onClick={() => setLegalModal(null)}
-                                style={{
-                                    width: 40,
-                                    height: 40,
-                                    borderRadius: 999,
-                                    border: "0",
-                                    background: "#f3f4f6",
-                                    color: "#111827",
-                                    fontSize: 26,
-                                    lineHeight: 1,
-                                    cursor: "pointer",
-                                }}
                                 aria-label="Close"
                             >
                                 ×
                             </button>
                         </div>
-
-                        <div
-                            style={{
-                                padding: "22px 24px 28px",
-                            }}
-                        >
+                        <div className={styles.modalBody}>
                             <div
                                 {...{
                                     name: "termly-embed",
