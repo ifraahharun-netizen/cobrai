@@ -6,6 +6,8 @@ import { ratelimit } from "@/lib/rateLimit";
 import { AuthError, getWorkspaceFromRequest } from "@/lib/auth/getWorkspaceFromRequest";
 import { ClaudeNotConfiguredError, ClaudeRefusedError } from "@/lib/ai/claudeCustomerBehaviour";
 import {
+    AccountBriefRequestSchema,
+    briefAccount,
     draftThreadReply,
     readThread,
     ThreadRequestSchema,
@@ -24,6 +26,7 @@ const CACHE_HOURS = 12;
 const BodySchema = z.discriminatedUnion("action", [
     z.object({ action: z.literal("triage"), input: TriageRequestSchema }),
     z.object({ action: z.literal("summary"), input: ThreadRequestSchema }),
+    z.object({ action: z.literal("account"), input: AccountBriefRequestSchema }),
     z.object({
         action: z.literal("draft"),
         input: ThreadRequestSchema,
@@ -32,8 +35,8 @@ const BodySchema = z.discriminatedUnion("action", [
 ]);
 
 /**
- * Claude in the inbox: sort conversations by urgency, summarise one, or write
- * a reply. The page sends what it shows (validated here). Nothing is sent.
+ * Claude in the inbox: sort conversations by urgency, summarise one, brief
+ * you on the account, or write a reply. The page sends what it shows (validated here). Nothing is sent.
  */
 export async function POST(req: Request) {
     try {
@@ -45,7 +48,7 @@ export async function POST(req: Request) {
         }
         const body = parsed.data;
 
-        // Triage and summaries are cached; a draft is always written fresh.
+        // Triage, summaries and account briefs are cached; a draft is always written fresh.
         const type =
             body.action === "draft"
                 ? null
@@ -78,6 +81,9 @@ export async function POST(req: Request) {
         } else if (body.action === "summary") {
             result = await readThread(body.input);
             await recordClaudeUsage(workspaceId, "inbox_summary");
+        } else if (body.action === "account") {
+            result = await briefAccount(body.input);
+            await recordClaudeUsage(workspaceId, "inbox_account");
         } else {
             result = { body: await draftThreadReply(body.input, body.instruction || null) };
             await recordClaudeUsage(workspaceId, "inbox_draft");

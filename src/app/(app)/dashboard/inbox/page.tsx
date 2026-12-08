@@ -29,7 +29,7 @@ import {
     threadInFolder,
     type InboxAccount,
     type InboxFolder, type InboxMessageView, type InboxThread } from "@/lib/inbox";
-import type { ThreadRead, TriageRequest, ThreadRequest } from "@/lib/ai/claudeInbox";
+import type { AccountBrief, AccountBriefRequest, ThreadRead, TriageRequest, ThreadRequest } from "@/lib/ai/claudeInbox";
 import ClaudeMark from "../analytics/ClaudeMark";
 import ReplyEditor, { type ReplyEditorHandle } from "./ReplyEditor";
 import styles from "./inbox.module.css";
@@ -135,7 +135,7 @@ function PriorityFlags({ triage, size = "md" }: { triage: Triage; size?: "sm" | 
                 <Flag size={size === "sm" ? 10 : 11} strokeWidth={2} aria-hidden="true" />
                 {PRIORITY_LABEL[triage.priority]}
             </span>
-            <span className={styles.flagTopic}>{triage.topic}</span>
+            <span className={`${styles.flagTopic} ${styles[`topic_${triage.topic}`] ?? ""}`}>{triage.topic}</span>
         </span>
     );
 }
@@ -157,6 +157,9 @@ export default function InboxPage() {
     const [triage, setTriage] = useState<Record<string, Triage>>({});
     const [reads, setReads] = useState<Record<string, { loading: boolean; read?: ThreadRead; error?: string }>>({});
     const [writer, setWriter] = useState({ key: "", instruction: "", busy: false, error: "" });
+    const [briefs, setBriefs] = useState<Record<string, { loading: boolean; brief?: AccountBrief; error?: string }>>({});
+    // The right-hand panel: account details, or Claude (summary, reply writer, account brief).
+    const [panelTab, setPanelTab] = useState<"account" | "claude">("account");
     const [query, setQuery] = useState("");
     const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
     // Messages whose quoted history ("On Mon, Sam wrote: …") is shown.
@@ -339,6 +342,189 @@ export default function InboxPage() {
                 [thread.key]: { loading: false, error: error instanceof Error ? error.message : "Claude couldn't summarise this." },
             }));
         }
+    }
+
+    /** What Claude sees about the account behind a conversation. */
+    function accountInput(thread: InboxThread): AccountBriefRequest | null {
+        const account = thread.account;
+        if (!account) return null;
+        const days = (iso: string | null) =>
+            iso ? Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000)) : null;
+        const last = [...thread.messages].reverse().find((message) => message.direction === "inbound");
+        return {
+            currency: "GBP",
+            customer: account.name.slice(0, 120),
+            account: {
+                status: (account.status || "Active").slice(0, 40),
+                plan: account.plan ? account.plan.slice(0, 60) : null,
+                seats: Math.max(0, Math.round(account.seats)),
+                mrr: Math.max(0, account.mrr),
+                riskScore: Math.min(100, Math.max(0, account.riskScore)),
+                previousRiskScore:
+                    account.previousRiskScore == null ? null : Math.min(100, Math.max(0, account.previousRiskScore)),
+                daysSinceActive: days(account.lastActiveAt),
+                activeDays30d: account.activeDays30d == null ? null : Math.min(30, Math.max(0, account.activeDays30d)),
+                monthsAsCustomer: Math.floor((days(account.customerSince) ?? 0) / 30),
+                unpaid: { count: account.unpaid.count, amount: Math.max(0, account.unpaid.amount) },
+                riskReasons: account.riskReasons.slice(0, 3).map((reason) => reason.slice(0, 160)),
+                recentOutreach: account.recentActions.slice(0, 3).map((action) => ({
+                    title: action.title.slice(0, 120),
+                    daysAgo: days(action.at) ?? 0,
+                    result: action.status === "failed" ? "failed" : action.replied ? "replied" : action.opened ? "opened" : "no response",
+                })),
+            },
+            latestFromCustomer: last ? splitQuotedReply(last.bodyText).body.slice(0, 1500) : null,
+        };
+    }
+
+    async function briefMe(thread: InboxThread) {
+        const input = accountInput(thread);
+        const key = thread.customerId ?? thread.key;
+        if (!input) return;
+        setBriefs((current) => ({ ...current, [key]: { loading: true } }));
+        try {
+            const brief = await callClaude<AccountBrief>({ action: "account", input });
+            setBriefs((current) => ({ ...current, [key]: { loading: false, brief } }));
+        } catch (error) {
+            setBriefs((current) => ({
+                ...current,
+                [key]: { loading: false, error: error instanceof Error ? error.message : "Claude couldn't brief you on this account." },
+            }));
+        }
+    }
+
+    /** The Claude tab in the right-hand panel. */
+    function renderClaudeTab(thread: InboxThread) {
+        const sorted = thread.needsReply ? triage[thread.key] : undefined;
+        const read = reads[thread.key];
+        const brief = briefs[thread.customerId ?? thread.key];
+        const writing = writer.busy && writer.key === thread.key;
+        return (
+            <div className={styles.claudePanel}>
+                <section className={styles.claudeSection}>
+                    <div className={styles.claudeSectionHead}>
+                        <h3>Conversation</h3>
+                        {!read?.read ? (
+                            <button
+                                type="button"
+                                className={styles.claudeButton}
+                                onClick={() => void summarise(thread)}
+                                disabled={read?.loading}
+                            >
+                                {read?.loading ? "Reading…" : "Summarise"}
+                            </button>
+                        ) : null}
+                    </div>
+                    {sorted ? (
+                        <div className={styles.claudeFlagLine}>
+                            <PriorityFlags triage={sorted} size="sm" />
+                        </div>
+                    ) : null}
+                    {sorted && !read?.read ? <p className={styles.claudeReason}>{sorted.reason}</p> : null}
+                    {!sorted && !read?.read && !read?.loading && !read?.error ? (
+                        <p className={styles.claudeHint}>Get a short summary, what they want and a next step.</p>
+                    ) : null}
+                    {read?.error ? <p className={styles.claudeError}>{read.error}</p> : null}
+                    {read?.read ? (
+                        <>
+                            <p className={styles.claudeSummary}>{read.read.summary}</p>
+                            <dl className={styles.claudeFacts}>
+                                <div>
+                                    <dt>They want</dt>
+                                    <dd>{read.read.customerWants}</dd>
+                                </div>
+                                <div>
+                                    <dt>Mood</dt>
+                                    <dd>
+                                        <span className={`${styles.mood} ${styles[`mood_${read.read.mood}`]}`}>{read.read.mood}</span>
+                                    </dd>
+                                </div>
+                                <div>
+                                    <dt>Next step</dt>
+                                    <dd>{read.read.nextStep}</dd>
+                                </div>
+                            </dl>
+                        </>
+                    ) : null}
+                </section>
+
+                <section className={styles.claudeSection}>
+                    <div className={styles.claudeSectionHead}>
+                        <h3>Write a reply</h3>
+                    </div>
+                    <textarea
+                        className={styles.claudeInput}
+                        rows={3}
+                        value={writer.key === thread.key ? writer.instruction : ""}
+                        onChange={(event) =>
+                            setWriter({ key: thread.key, instruction: event.target.value.slice(0, 500), busy: false, error: "" })
+                        }
+                        onKeyDown={(event) => {
+                            if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+                                event.preventDefault();
+                                void writeWithClaude(thread);
+                            }
+                        }}
+                        placeholder="What should it say? (optional) e.g. offer a call on Wednesday"
+                        aria-label="Instructions for Claude"
+                        disabled={writing}
+                    />
+                    <div className={styles.claudeRow}>
+                        <span className={styles.claudeHint}>Goes into the reply box for you to edit.</span>
+                        <button
+                            type="button"
+                            className={styles.claudeButtonDark}
+                            onClick={() => void writeWithClaude(thread)}
+                            disabled={writing}
+                        >
+                            {writing ? "Writing…" : draft.text ? "Rewrite" : "Write reply"}
+                        </button>
+                    </div>
+                    {writer.error && writer.key === thread.key ? <p className={styles.claudeError}>{writer.error}</p> : null}
+                </section>
+
+                <section className={styles.claudeSection}>
+                    <div className={styles.claudeSectionHead}>
+                        <h3>About this account</h3>
+                        {thread.account && !brief?.brief ? (
+                            <button
+                                type="button"
+                                className={styles.claudeButton}
+                                onClick={() => void briefMe(thread)}
+                                disabled={brief?.loading}
+                            >
+                                {brief?.loading ? "Reading…" : "Brief me"}
+                            </button>
+                        ) : null}
+                    </div>
+                    {!thread.account ? (
+                        <p className={styles.claudeHint}>
+                            This email address doesn&apos;t match a customer in Cobrai, so there&apos;s no account to brief you on.
+                        </p>
+                    ) : null}
+                    {thread.account && !brief?.brief && !brief?.loading && !brief?.error ? (
+                        <p className={styles.claudeHint}>How the account is doing, what to watch out for and where the opportunity is.</p>
+                    ) : null}
+                    {brief?.error ? <p className={styles.claudeError}>{brief.error}</p> : null}
+                    {brief?.brief ? (
+                        <>
+                            <p className={styles.claudeHeadline}>{brief.brief.headline}</p>
+                            <p className={styles.claudeSummary}>{brief.brief.situation}</p>
+                            <dl className={styles.claudeFacts}>
+                                <div>
+                                    <dt>Watch out</dt>
+                                    <dd>{brief.brief.watchOut}</dd>
+                                </div>
+                                <div>
+                                    <dt>Opportunity</dt>
+                                    <dd>{brief.brief.opportunity}</dd>
+                                </div>
+                            </dl>
+                        </>
+                    ) : null}
+                </section>
+            </div>
+        );
     }
 
     async function writeWithClaude(thread: InboxThread) {
@@ -735,6 +921,18 @@ export default function InboxPage() {
                                     ) : null}
                                     <button
                                         type="button"
+                                        className={`${styles.iconButton} ${showAccount && panelTab === "claude" ? styles.iconButtonOn : ""}`}
+                                        onClick={() => {
+                                            setShowAccount(true);
+                                            setPanelTab("claude");
+                                        }}
+                                        aria-label="Ask Claude"
+                                        title="Ask Claude: summary, reply and account brief"
+                                    >
+                                        <ClaudeMark size={15} />
+                                    </button>
+                                    <button
+                                        type="button"
                                         className={styles.iconButton}
                                         onClick={() => setShowAccount((v) => !v)}
                                         aria-pressed={showAccount}
@@ -749,56 +947,6 @@ export default function InboxPage() {
                                     </button>
                                 </div>
                             </div>
-
-                            {(() => {
-                                const sorted = selected.needsReply ? triage[selected.key] : undefined;
-                                const state = reads[selected.key];
-                                return (
-                                    <div className={styles.claudeCard} aria-live="polite">
-                                        <div className={styles.claudeCardHead}>
-                                            <span className={styles.claudeTag}>
-                                                <ClaudeMark size={13} />
-                                                Summary
-                                            </span>
-                                            {!state?.read ? (
-                                                <button
-                                                    type="button"
-                                                    className={styles.claudeButton}
-                                                    onClick={() => void summarise(selected)}
-                                                    disabled={state?.loading}
-                                                >
-                                                    {state?.loading ? "Reading…" : "Summarise"}
-                                                </button>
-                                            ) : null}
-                                        </div>
-                                        {sorted && !state?.read ? <p className={styles.claudeReason}>{sorted.reason}</p> : null}
-                                        {state?.error ? <p className={styles.claudeError}>{state.error}</p> : null}
-                                        {state?.read ? (
-                                            <>
-                                                <p className={styles.claudeSummary}>{state.read.summary}</p>
-                                                <dl className={styles.claudeFacts}>
-                                                    <div>
-                                                        <dt>They want</dt>
-                                                        <dd>{state.read.customerWants}</dd>
-                                                    </div>
-                                                    <div>
-                                                        <dt>Mood</dt>
-                                                        <dd>
-                                                            <span className={`${styles.mood} ${styles[`mood_${state.read.mood}`]}`}>
-                                                                {state.read.mood}
-                                                            </span>
-                                                        </dd>
-                                                    </div>
-                                                    <div>
-                                                        <dt>Next step</dt>
-                                                        <dd>{state.read.nextStep}</dd>
-                                                    </div>
-                                                </dl>
-                                            </>
-                                        ) : null}
-                                    </div>
-                                );
-                            })()}
 
                             <div className={styles.emails} ref={messagesRef}>
                                 {selected.messages.map((message, index) => {
@@ -933,39 +1081,6 @@ export default function InboxPage() {
                                             {notice.text}
                                         </p>
                                     ) : null}
-                                    <div className={styles.writer}>
-                                        <ClaudeMark size={14} />
-                                        <input
-                                            value={writer.key === selected.key ? writer.instruction : ""}
-                                            onChange={(event) =>
-                                                setWriter({ key: selected.key, instruction: event.target.value.slice(0, 500), busy: false, error: "" })
-                                            }
-                                            onKeyDown={(event) => {
-                                                if (event.key === "Enter") {
-                                                    event.preventDefault();
-                                                    void writeWithClaude(selected);
-                                                }
-                                            }}
-                                            placeholder="Tell Claude what to say (optional), e.g. offer a call on Wednesday"
-                                            aria-label="Instructions for Claude"
-                                            disabled={writer.busy && writer.key === selected.key}
-                                        />
-                                        <button
-                                            type="button"
-                                            className={styles.writerButton}
-                                            onClick={() => void writeWithClaude(selected)}
-                                            disabled={writer.busy && writer.key === selected.key}
-                                        >
-                                            {writer.busy && writer.key === selected.key
-                                                ? "Writing…"
-                                                : draft.text
-                                                    ? "Rewrite"
-                                                    : "Write reply"}
-                                        </button>
-                                    </div>
-                                    {writer.error && writer.key === selected.key ? (
-                                        <p className={styles.claudeError}>{writer.error}</p>
-                                    ) : null}
                                     <div className={styles.composeBox}>
                                         <div className={styles.composeField}>
                                             <span>To</span>
@@ -1010,6 +1125,9 @@ export default function InboxPage() {
                 {selected && showAccount ? (
                     <AccountPanel
                         thread={selected}
+                        tab={panelTab}
+                        onTab={setPanelTab}
+                        claude={renderClaudeTab(selected)}
                         onOpenAccount={(id) => router.push(`/dashboard/accounts-at-risk/${id}`)}
                     />
                 ) : null}
@@ -1020,9 +1138,15 @@ export default function InboxPage() {
 
 function AccountPanel({
     thread,
+    tab,
+    onTab,
+    claude,
     onOpenAccount,
 }: {
     thread: InboxThread;
+    tab: "account" | "claude";
+    onTab: (tab: "account" | "claude") => void;
+    claude: React.ReactNode;
     onOpenAccount: (id: string) => void;
 }) {
     const account = thread.account ?? null;
@@ -1041,7 +1165,34 @@ function AccountPanel({
                 </div>
             </div>
 
-            {account ? (
+            <div className={styles.panelTabs} role="tablist" aria-label="Side panel">
+                <button
+                    type="button"
+                    role="tab"
+                    aria-selected={tab === "account"}
+                    className={tab === "account" ? styles.panelTabActive : undefined}
+                    onClick={() => onTab("account")}
+                >
+                    Account
+                </button>
+                <button
+                    type="button"
+                    role="tab"
+                    aria-selected={tab === "claude"}
+                    aria-label="Claude"
+                    title="Claude"
+                    className={tab === "claude" ? styles.panelTabActive : undefined}
+                    onClick={() => onTab("claude")}
+                >
+                    <ClaudeMark size={15} />
+                </button>
+            </div>
+
+            {tab === "claude" ? (
+                <div className={styles.panelScroll} role="tabpanel">
+                    {claude}
+                </div>
+            ) : account ? (
                 <div className={styles.panelScroll}>
                     <div className={`${styles.acctStatus} ${styles[`acctStatus_${tone}`]}`}>
                         <span className={styles.statusDot} aria-hidden="true" />
