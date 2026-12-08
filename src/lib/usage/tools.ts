@@ -1,5 +1,5 @@
 /**
- * Mixpanel: the tool Cobrai reads product usage from. This module
+ * Mixpanel and PostHog: the tools Cobrai reads product usage from. This module
  * talks to its API only; it never touches the database.
  *
  * Results are complete or they fail: usage from half the events would look
@@ -7,9 +7,9 @@
  */
 import { ToolError, toolFailed, toolRequest } from "@/lib/integrations/toolRequest";
 
-export const USAGE_TOOLS = ["mixpanel"] as const;
+export const USAGE_TOOLS = ["mixpanel", "posthog"] as const;
 export type UsageTool = (typeof USAGE_TOOLS)[number];
-export const USAGE_TOOL_NAMES: Record<UsageTool, string> = { mixpanel: "Mixpanel" };
+export const USAGE_TOOL_NAMES: Record<UsageTool, string> = { mixpanel: "Mixpanel", posthog: "PostHog" };
 
 export function isUsageTool(value: string): value is UsageTool {
     return (USAGE_TOOLS as readonly string[]).includes(value);
@@ -18,6 +18,7 @@ export function isUsageTool(value: string): value is UsageTool {
 // Our server calls these hosts with the customer's key, so nothing else is allowed.
 const HOSTS = {
     mixpanel: { us: "mixpanel.com", eu: "eu.mixpanel.com", in: "in.mixpanel.com" },
+    posthog: { us: "us.posthog.com", eu: "eu.posthog.com" },
 } as const;
 const MIXPANEL_EXPORT_HOSTS = { us: "data.mixpanel.com", eu: "data-eu.mixpanel.com", in: "data-in.mixpanel.com" };
 
@@ -203,6 +204,82 @@ export async function fetchMixpanelUsage(credentials: MixpanelCredentials, now =
             const user = byId.get(id);
             if (user) merge(usage, email, user);
         }
+    }
+    return usage;
+}
+
+// ---------------------------------------------------------------------------
+// PostHog: one HogQL query with a personal API key (Query read scope), which
+// adds up each person's events by day inside PostHog.
+
+export type PosthogCredentials = {
+    region: keyof (typeof HOSTS)["posthog"];
+    projectId: string;
+    apiKey: string;
+};
+
+const POSTHOG_TIMEOUT_MS = 120_000;
+// HogQL returns at most this many rows. A full page may be missing people.
+const POSTHOG_MAX_ROWS = 50_000;
+// Fired by the SDK itself, not by someone using the product.
+const POSTHOG_IGNORED_EVENTS = ["$identify", "$set", "$groupidentify", "$create_alias", "$feature_flag_called"];
+
+async function posthogQuery(credentials: PosthogCredentials, query: string) {
+    const { region, projectId, apiKey } = credentials;
+    if (!isUsageRegion("posthog", region) || !/^\d{1,12}$/.test(projectId)) throw toolFailed("PostHog", 401, "events");
+    const { ok, status, data } = await toolRequest(
+        "PostHog",
+        `https://${HOSTS.posthog[region]}/api/projects/${projectId}/query/`,
+        {
+            method: "POST",
+            headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json", Accept: "application/json" },
+            body: JSON.stringify({ query: { kind: "HogQLQuery", query }, name: "cobrai-usage" }),
+        },
+        POSTHOG_TIMEOUT_MS
+    );
+    if (status === 404) throw new ToolError("PostHog couldn't find that project. Check the project ID and region.");
+    if (!ok) throw toolFailed("PostHog", status, "events");
+    return Array.isArray(data?.results) ? (data.results as unknown[][]) : [];
+}
+
+/** Throws unless the key can query events in this project. */
+export async function checkPosthog(credentials: PosthogCredentials) {
+    await posthogQuery(credentials, "SELECT count() FROM events WHERE timestamp >= now() - INTERVAL 1 DAY");
+}
+
+export async function fetchPosthogUsage(credentials: PosthogCredentials): Promise<UsageByEmail> {
+    const ignored = POSTHOG_IGNORED_EVENTS.map((e) => `'${e}'`).join(", ");
+    // Days counted back from today (0), in UTC like Mixpanel.
+    const daysAgo = "dateDiff('day', toDate(toTimeZone(timestamp, 'UTC')), toDate(toTimeZone(now(), 'UTC')))";
+    const rows = await posthogQuery(
+        credentials,
+        `SELECT person.properties.email AS email,
+                groupUniqArray(${daysAgo}) AS days,
+                countIf(${daysAgo} BETWEEN 1 AND 14) AS current,
+                countIf(${daysAgo} BETWEEN 15 AND 28) AS previous
+         FROM events
+         WHERE timestamp >= toStartOfDay(toTimeZone(now(), 'UTC')) - INTERVAL ${USAGE_DAYS - 1} DAY
+           AND event NOT IN (${ignored})
+           AND person.properties.email LIKE '%@%'
+         GROUP BY email
+         LIMIT ${POSTHOG_MAX_ROWS}`
+    );
+    if (rows.length >= POSTHOG_MAX_ROWS) {
+        throw new ToolError(`Cobrai can read up to ${(POSTHOG_MAX_ROWS - 1).toLocaleString("en-GB")} active users from PostHog.`);
+    }
+
+    const usage: UsageByEmail = new Map();
+    for (const row of rows) {
+        if (!Array.isArray(row)) continue;
+        const [email, days, current, previous] = row;
+        const user = emptyUsage();
+        for (const day of Array.isArray(days) ? days : []) {
+            const n = Number(day);
+            if (Number.isInteger(n) && n >= 0 && n < USAGE_DAYS) user.days.add(n);
+        }
+        user.current = Number(current) || 0;
+        user.previous = Number(previous) || 0;
+        merge(usage, email, user);
     }
     return usage;
 }

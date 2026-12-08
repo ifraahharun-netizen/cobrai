@@ -75,7 +75,7 @@ export function ToolCard({ tool, status, loaded, panel, busy, error, ...on }: Pr
                         <strong>Disconnect {tool.name}?</strong>{" "}
                         {alerts
                             ? "Alerts will stop. You'll need the webhook URL to connect again."
-                            : ["zendesk", "intercom", "mixpanel"].includes(tool.key)
+                            : ["zendesk", "intercom", "mixpanel", "posthog"].includes(tool.key)
                                 ? "Its data will stop counting towards risk scores."
                                 : "Cobrai will stop syncing. Data already synced stays in Cobrai."}
                     </p>

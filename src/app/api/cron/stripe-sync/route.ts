@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { timingSafeEqual } from "crypto";
 import { prisma } from "@/lib/prisma";
 import { runHubSpotSync } from "@/lib/hubspot/runSync";
+import { runSalesforceSync } from "@/lib/salesforce/runSync";
 import { runDataSync, type DataTool } from "@/lib/support/sync";
 import { SUPPORT_TOOLS } from "@/lib/support/tools";
 import { USAGE_TOOLS } from "@/lib/usage/tools";
@@ -105,10 +106,30 @@ export async function GET(req: Request) {
         }
     }
 
+    // Salesforce the same way, after HubSpot.
+    const salesforce = { total: 0, synced: 0, failed: 0 };
+    const salesforceRows = await prisma.integration.findMany({
+        where: { provider: "salesforce", status: "connected" },
+        select: { workspaceId: true },
+        orderBy: { lastSyncedAt: { sort: "asc", nulls: "first" } },
+    });
+    salesforce.total = salesforceRows.length;
+    for (const row of salesforceRows) {
+        if (Date.now() - started > TIME_BUDGET_MS) break;
+        try {
+            await runSalesforceSync(row.workspaceId);
+            salesforce.synced += 1;
+        } catch {
+            // runSalesforceSync logs and records the reason on the card.
+            salesforce.failed += 1;
+        }
+    }
+
     return NextResponse.json({
         ok: true,
         tools,
         hubspot,
+        salesforce,
         total: workspaces.length,
         synced: results.filter((r) => r.ok).length,
         failed: results.filter((r) => !r.ok).length,

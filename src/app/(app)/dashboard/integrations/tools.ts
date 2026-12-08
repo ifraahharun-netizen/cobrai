@@ -5,6 +5,7 @@ import {
     SiHubspot,
     SiIntercom,
     SiMixpanel,
+    SiPosthog,
     SiPaddle,
     SiQuickbooks,
     SiResend,
@@ -15,7 +16,7 @@ import {
     SiZendesk,
 } from "react-icons/si";
 
-export type ToolCategory = "Customer data" | "Alerts" | "Product usage";
+export type ToolCategory = "Customer data" | "Support" | "Alerts" | "Product usage";
 
 /**
  * How a tool connects:
@@ -54,21 +55,22 @@ export type ToolInfo = {
 
 export const CATEGORIES: Array<{ name: ToolCategory; text: string }> = [
     { name: "Customer data", text: "Where Cobrai reads your revenue, renewals and account activity." },
+    { name: "Support", text: "Open tickets and conversations, often a sign an account is struggling." },
     { name: "Alerts", text: "Hear about at-risk accounts where you work." },
     { name: "Product usage", text: "Logins and feature use, often the earliest sign of churn." },
 ];
 
 // The tools shown on the page for now. To bring one back, add its key here.
-const SHOWN = ["stripe", "hubspot", "resend", "slack"];
+const SHOWN = ["stripe", "hubspot", "salesforce", "intercom", "zendesk", "resend", "slack", "posthog"];
 
 const ALL_TOOLS: ToolInfo[] = [
     { key: "stripe", name: "Stripe", website: "stripe.com", category: "Customer data", method: "oauth", Icon: SiStripe, colour: "#635bff", desc: "Subscriptions, MRR, failed payments and renewals from your billing.", signals: ["Revenue", "Payment failures", "Plan changes"] },
     { key: "paddle", name: "Paddle", category: "Customer data", method: "soon", Icon: SiPaddle, colour: "#c79400", desc: "Subscriptions and payments for software businesses.", signals: ["MRR", "Renewals", "Dunning"] },
     { key: "quickbooks", name: "QuickBooks", category: "Customer data", method: "soon", Icon: SiQuickbooks, colour: "#2ca01c", desc: "Invoices, overdue payments and accounts receivable.", signals: ["Invoices", "Overdue payments"] },
     { key: "hubspot", name: "HubSpot", website: "hubspot.com", category: "Customer data", method: "oauth", Icon: SiHubspot, colour: "#ff7a59", desc: "Companies, lifecycle stage and recent CRM activity.", signals: ["Companies", "Lifecycle stage", "Last activity"] },
-    { key: "intercom", name: "Intercom", category: "Customer data", method: "oauth", Icon: SiIntercom, colour: "#286efa", desc: "Open conversations for each account, added to its risk score.", signals: ["Open conversations"] },
+    { key: "intercom", name: "Intercom", website: "intercom.com", category: "Support", method: "oauth", Icon: SiIntercom, colour: "#286efa", desc: "Open conversations for each account, added to its risk score.", signals: ["Open conversations"] },
     {
-        key: "zendesk", name: "Zendesk", category: "Customer data", method: "form", Icon: SiZendesk, colour: "#03363d",
+        key: "zendesk", name: "Zendesk", website: "zendesk.com", category: "Support", method: "form", Icon: SiZendesk, colour: "#03363d",
         desc: "Unresolved tickets for each account, added to its risk score.", signals: ["Unresolved tickets"],
         steps: [
             "In Zendesk Admin Center, open Apps and integrations, then APIs, then OAuth clients.",
@@ -81,7 +83,7 @@ const ALL_TOOLS: ToolInfo[] = [
             { name: "clientSecret", label: "Secret", type: "password" },
         ],
     },
-    { key: "salesforce", name: "Salesforce", category: "Customer data", method: "soon", Icon: SiSalesforce, colour: "#00a1e0", desc: "Accounts, opportunities and renewals from your CRM.", signals: ["Opportunities", "Accounts", "Renewals"] },
+    { key: "salesforce", name: "Salesforce", website: "salesforce.com", category: "Customer data", method: "oauth", Icon: SiSalesforce, colour: "#00a1e0", desc: "Accounts, account type and recent CRM activity.", signals: ["Accounts", "Account type", "Last activity"] },
     { key: "resend", name: "Resend", website: "resend.com", category: "Alerts", method: "domain", Icon: SiResend, colour: "#000000", desc: "Send retention emails from your own domain.", signals: ["Sending domain", "Delivery", "Opens"] },
     {
         key: "slack", name: "Slack", website: "slack.com", category: "Alerts", method: "webhook", Icon: SiSlack, colour: "#4a154b",
@@ -119,6 +121,20 @@ const ALL_TOOLS: ToolInfo[] = [
             { name: "secret", label: "Service account secret", type: "password" },
         ],
     },
+    {
+        key: "posthog", name: "PostHog", website: "posthog.com", category: "Product usage", method: "form", Icon: SiPosthog, colour: "#f54e00",
+        desc: "How often each account uses your product, added to its risk score.", signals: ["Active days", "Usage change", "Last active"],
+        steps: [
+            "In PostHog, open your account settings, then Personal API keys, and create a key.",
+            "Limit it to your project and give it the Query read scope only. Copy the key (shown once).",
+            "Add your project ID, which is in project settings. Your users need an email on their person profile.",
+        ],
+        fields: [
+            { name: "region", label: "Region", type: "select", options: [{ value: "us", label: "US Cloud" }, { value: "eu", label: "EU Cloud" }] },
+            { name: "projectId", label: "Project ID", type: "text", placeholder: "12345" },
+            { name: "apiKey", label: "Personal API key", type: "password", placeholder: "phx_…" },
+        ],
+    },
     { key: "ga4", name: "Google Analytics 4", category: "Product usage", method: "soon", Icon: SiGoogleanalytics, colour: "#e37400", desc: "Website sessions, funnels and product events.", signals: ["Sessions", "Funnels", "Events"] },
 ];
 
@@ -131,12 +147,17 @@ export function connectErrorMessage(code: string) {
             return "HubSpot didn't complete the connection. Try again.";
         case "intercom_oauth_error":
             return "Intercom didn't complete the connection. Try again.";
+        case "salesforce_oauth_error":
+            return "Salesforce didn't complete the connection. Try again.";
+        case "salesforce_no_api":
+            return "Salesforce didn't allow API access. Your Salesforce edition and user need API access.";
         case "stripe_oauth_error":
             return "Stripe didn't complete the connection. Try again.";
         case "invalid_oauth_state":
             return "That connect link expired. Start again from this page.";
         case "hubspot_not_configured":
         case "intercom_not_configured":
+        case "salesforce_not_configured":
         case "missing_stripe_env":
             return "This connection isn't set up on Cobrai yet. Contact support.";
         case "no_workspace":
