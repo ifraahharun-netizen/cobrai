@@ -6,8 +6,7 @@ import { Download, Gauge, HeartPulse, PoundSterling, Search, UsersRound } from "
 import styles from "./risk.module.css";
 import { getFirebaseAuth } from "@/lib/firebase.client";
 import { onAuthStateChanged } from "firebase/auth";
-import { useRouter, useSearchParams } from "next/navigation";
-import type { PlanTier } from "@/lib/permissions";
+import { useRouter } from "next/navigation";
 import type { ActionFirstRecommendation, Insight } from "@/lib/ai/types";
 import { getDemoStory } from "@/lib/demo/story";
 
@@ -54,19 +53,30 @@ type ApiResponse = {
     hasLiveData?: boolean;
     rows: RiskRow[];
     total: number;
-    criticalTotal?: number;
     page: number;
     pageSize: number;
     summary: Summary;
 };
 
-type DashboardSummaryResponse = {
-    ok?: boolean;
-    tier?: PlanTier;
-    trialEndsAt?: string | null;
-};
-
 const PAGE_SIZE = 10;
+
+type SortKey = "risk" | "mrr" | "lastActiveAt";
+type SortDir = "asc" | "desc";
+
+const SORT_OPTIONS: { value: `${SortKey}-${SortDir}`; label: string }[] = [
+    { value: "risk-desc", label: "Highest risk" },
+    { value: "risk-asc", label: "Lowest risk" },
+    { value: "mrr-desc", label: "Highest MRR" },
+    { value: "mrr-asc", label: "Lowest MRR" },
+    { value: "lastActiveAt-desc", label: "Most recently active" },
+    { value: "lastActiveAt-asc", label: "Least recently active" },
+];
+
+function sortValue(row: RiskRow, key: SortKey) {
+    if (key === "risk") return row.riskScore;
+    if (key === "mrr") return row.mrr;
+    return row.lastActiveAt ? new Date(row.lastActiveAt).getTime() : 0;
+}
 
 // Demo rows and header come from the shared demo story, so Accounts matches
 // the Dashboard, Metrics and the account pages. MRR here is pounds.
@@ -201,12 +211,6 @@ function initials(name: string) {
         .toUpperCase();
 }
 
-function isTrialActive(trialEndsAt?: string | null) {
-    if (!trialEndsAt) return false;
-    const trialMs = new Date(trialEndsAt).getTime();
-    return Number.isFinite(trialMs) && trialMs > Date.now();
-}
-
 function getProfileId(row: RiskRow) {
     return row.customerId || row.id;
 }
@@ -230,45 +234,26 @@ async function authedPost(url: string, token: string, body?: unknown) {
 }
 export default function AccountsAtRiskClient() {
     const router = useRouter();
-    const searchParams = useSearchParams();
 
     const [rows, setRows] = useState<RiskRow[]>([]);
     const [loading, setLoading] = useState(true);
     const [page, setPage] = useState(1);
     const [total, setTotal] = useState(DEMO_ROWS.length);
-    const [criticalTotal, setCriticalTotal] = useState(
-        DEMO_ROWS.filter((row) => row.riskScore >= 85).length
-    );
 
     const [search, setSearch] = useState("");
-    const [filter, setFilter] = useState<"all" | "critical">("all");
-    const [tier, setTier] = useState<PlanTier>("starter");
-    const [trialEndsAt, setTrialEndsAt] = useState<string | null>(null);
-    const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+    const [sort, setSort] = useState<`${SortKey}-${SortDir}`>("risk-desc");
+    const [sortKey, sortDir] = sort.split("-") as [SortKey, SortDir];
 
     const [summary, setSummary] = useState<Summary>(DEMO_SUMMARY);
     const [hasLiveData, setHasLiveData] = useState(false);
     const [workspaceAi, setWorkspaceAi] = useState<AiWorkspaceRes | null>(null);
-    const canUseCriticalFilter =
-        tier === "pro" || !hasLiveData || isTrialActive(trialEndsAt);
-
-    useEffect(() => {
-        if (searchParams.get("filter") === "critical") {
-            setFilter("critical");
-        }
-    }, [searchParams]);
 
     useEffect(() => {
         setPage(1);
-    }, [search, filter]);
+    }, [search, sort]);
 
     const demoFilteredRows = useMemo(() => {
-        let sourceRows =
-            filter === "critical"
-                ? DEMO_ROWS.filter(
-                    (row) => row.riskScore >= 85 || row.riskLevel === "critical"
-                )
-                : DEMO_ROWS;
+        let sourceRows = DEMO_ROWS;
 
         const query = search.trim().toLowerCase();
 
@@ -282,8 +267,9 @@ export default function AccountsAtRiskClient() {
             });
         }
 
-        return sourceRows;
-    }, [filter, search]);
+        const mul = sortDir === "asc" ? 1 : -1;
+        return [...sourceRows].sort((a, b) => (sortValue(a, sortKey) - sortValue(b, sortKey)) * mul);
+    }, [sortKey, sortDir, search]);
 
     useEffect(() => {
         const auth = getFirebaseAuth();
@@ -292,11 +278,8 @@ export default function AccountsAtRiskClient() {
             if (!user) {
                 setRows([]);
                 setTotal(demoFilteredRows.length);
-                setCriticalTotal(DEMO_ROWS.filter((row) => row.riskScore >= 85).length);
                 setSummary(DEMO_SUMMARY);
                 setHasLiveData(false);
-                setTier("starter");
-                setTrialEndsAt(null);
                 setLoading(false);
                 return;
             }
@@ -306,13 +289,14 @@ export default function AccountsAtRiskClient() {
             try {
                 setLoading(true);
 
-                const [accountsRes, summaryRes, aiRes] = await Promise.allSettled([
+                const [accountsRes, aiRes] = await Promise.allSettled([
                     fetch(
                         `/api/dashboard/accounts-at-risk?${new URLSearchParams({
                             page: String(page),
                             pageSize: String(PAGE_SIZE),
                             q: search,
-                            riskFilter: filter === "critical" ? "critical" : "all",
+                            sort: sortKey,
+                            dir: sortDir,
                         }).toString()}`,
                         {
                             headers: {
@@ -321,12 +305,6 @@ export default function AccountsAtRiskClient() {
                             cache: "no-store",
                         }
                     ),
-                    fetch("/api/dashboard/summary", {
-                        headers: {
-                            Authorization: `Bearer ${token}`,
-                        },
-                        cache: "no-store",
-                    }),
                     authedPost("/api/dashboard/ai/insights", token, {
                         timeframe: "week",
                     }) as Promise<AiWorkspaceRes>,
@@ -336,12 +314,7 @@ export default function AccountsAtRiskClient() {
                     throw new Error("Accounts request failed");
                 }
 
-                if (summaryRes.status !== "fulfilled") {
-                    throw new Error("Summary request failed");
-                }
-
                 const data: ApiResponse = await accountsRes.value.json();
-                const summaryData: DashboardSummaryResponse = await summaryRes.value.json();
 
                 if (aiRes.status === "fulfilled") {
                     setWorkspaceAi(aiRes.value);
@@ -349,23 +322,18 @@ export default function AccountsAtRiskClient() {
                     setWorkspaceAi(null);
                 }
 
-                setTier(summaryData?.tier === "pro" ? "pro" : "starter");
-                setTrialEndsAt(summaryData?.trialEndsAt ?? null);
-
                 const liveRows = Array.isArray(data?.rows) ? data.rows : [];
                 const liveMode = Boolean(data?.ok && data?.hasLiveData);
 
                 if (liveMode) {
                     setRows(liveRows);
                     setTotal(Number(data.total || 0));
-                    setCriticalTotal(Number(data.criticalTotal || 0));
                     setSummary(data.summary || DEMO_SUMMARY);
                     setHasLiveData(true);
                 } else {
                     setRows([]);
                     setTotal(demoFilteredRows.length);
-                    setCriticalTotal(DEMO_ROWS.filter((row) => row.riskScore >= 85).length);
-                    setSummary(DEMO_SUMMARY);
+                        setSummary(DEMO_SUMMARY);
                     setHasLiveData(false);
                 }
             } catch (err) {
@@ -375,18 +343,15 @@ export default function AccountsAtRiskClient() {
 
                 setRows([]);
                 setTotal(demoFilteredRows.length);
-                setCriticalTotal(DEMO_ROWS.filter((row) => row.riskScore >= 85).length);
                 setSummary(DEMO_SUMMARY);
                 setHasLiveData(false);
-                setTier("starter");
-                setTrialEndsAt(null);
             } finally {
                 setLoading(false);
             }
         });
 
         return () => unsub();
-    }, [page, search, filter, demoFilteredRows.length]);
+    }, [page, search, sortKey, sortDir, demoFilteredRows.length]);
 
     const aiActionsByCustomerId = useMemo(() => {
         const map = new Map<string, ActionFirstRecommendation>();
@@ -517,21 +482,6 @@ export default function AccountsAtRiskClient() {
         }
     }, [page, totalPages]);
 
-    const allButtonCount = hasLiveData ? total : DEMO_ROWS.length;
-
-    const criticalButtonCount = hasLiveData
-        ? criticalTotal
-        : DEMO_ROWS.filter((row) => row.riskScore >= 85).length;
-
-    const handleCriticalClick = () => {
-        if (!canUseCriticalFilter) {
-            setShowUpgradeModal(true);
-            return;
-        }
-
-        setFilter("critical");
-    };
-
     const handleDownloadCsv = async () => {
         if (!hasLiveData) {
             downloadCustomerCsv(demoFilteredRows);
@@ -554,7 +504,8 @@ export default function AccountsAtRiskClient() {
                     page: "1",
                     pageSize: "10000",
                     q: search,
-                    riskFilter: filter === "critical" ? "critical" : "all",
+                    sort: sortKey,
+                    dir: sortDir,
                 }).toString()}`,
                 {
                     headers: {
@@ -640,26 +591,16 @@ export default function AccountsAtRiskClient() {
 
                     <section className={styles.tableSection} aria-label="Accounts list">
                         <div className={styles.toolbar}>
-                            <div className={styles.tabs} role="tablist" aria-label="Filter accounts">
-                                <button
-                                    type="button"
-                                    role="tab"
-                                    aria-selected={filter === "all"}
-                                    className={filter === "all" ? styles.tabActive : undefined}
-                                    onClick={() => setFilter("all")}
-                                >
-                                    All <span>{allButtonCount}</span>
-                                </button>
-                                <button
-                                    type="button"
-                                    role="tab"
-                                    aria-selected={filter === "critical"}
-                                    className={filter === "critical" ? styles.tabActive : undefined}
-                                    onClick={handleCriticalClick}
-                                >
-                                    Critical <span>{criticalButtonCount}</span>
-                                </button>
-                            </div>
+                            <label className={styles.sort}>
+                                <span>Sort by</span>
+                                <select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)}>
+                                    {SORT_OPTIONS.map((option) => (
+                                        <option key={option.value} value={option.value}>
+                                            {option.label}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
 
                             <label className={styles.search}>
                                 <Search size={14} strokeWidth={1.8} aria-hidden="true" />
@@ -769,53 +710,6 @@ export default function AccountsAtRiskClient() {
                     </section>
                 </div>
             </div>
-
-            {showUpgradeModal ? (
-                <div className={styles.modalOverlay}>
-                    <div className={styles.modal}>
-                        <div className={styles.modalTop}>
-                            <div>
-                                <div className={styles.modalTitle}>
-                                    Unlock critical-risk filtering
-                                </div>
-                                <p className={styles.modalText}>
-                                    Upgrade to Pro to filter your highest-risk accounts and focus on
-                                    the customers most likely to churn.
-                                </p>
-                            </div>
-
-                            <button
-                                type="button"
-                                className={styles.iconBtn}
-                                onClick={() => setShowUpgradeModal(false)}
-                            >
-                                ✕
-                            </button>
-                        </div>
-
-                        <div className={styles.modalActions}>
-                            <button
-                                type="button"
-                                className={styles.viewBtn}
-                                onClick={() => setShowUpgradeModal(false)}
-                            >
-                                Not now
-                            </button>
-
-                            <button
-                                type="button"
-                                className={styles.primaryBtn}
-                                onClick={() => {
-                                    setShowUpgradeModal(false);
-                                    router.push("/dashboard/settings?tab=manage-plan");
-                                }}
-                            >
-                                Upgrade to Pro
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            ) : null}
         </>
     );
 }

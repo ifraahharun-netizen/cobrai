@@ -2,7 +2,7 @@
 
 import { getUsage } from "@/lib/usage/current";
 import { getOpenTickets } from "@/lib/support/openTickets";
-import OpenAI from "openai";
+import Anthropic from "@anthropic-ai/sdk";
 import { Prisma } from "@prisma/client";
 import prisma from "@/lib/prisma";
 
@@ -12,6 +12,7 @@ import { cleanAndValidateInsights } from "./cleanAndValidateInsights";
 import { buildRunType, PROMPT_VERSION } from "./buildRunType";
 import { buildActionFirstRecommendations } from "./actionFirst";
 import { checkAiUsageLimit, recordAiUsageRun } from "./aiUsage";
+import { claudeLimitResponse } from "./claudeUsage";
 
 import type {
     ActionFirstRecommendation,
@@ -26,9 +27,17 @@ import type {
 import { buildAccountRisk } from "../risk/buildAccountRisk";
 
 
-const client = new OpenAI({
-    apiKey: process.env.OPENAI_API_KEY,
-});
+import { CLAUDE_BEHAVIOUR_MODEL } from "./claudeCustomerBehaviour";
+
+// Credentials come from ANTHROPIC_API_KEY (or another Anthropic credential).
+const client = new Anthropic();
+
+/** The JSON object in Claude's reply, tolerating a code fence around it. */
+function extractJsonObject(text: string): string {
+    const start = text.indexOf("{");
+    const end = text.lastIndexOf("}");
+    return start >= 0 && end > start ? text.slice(start, end + 1) : "{}";
+}
 
 const CACHE_MINUTES = 30;
 function normalizeCurrency(value?: string | null) {
@@ -221,7 +230,7 @@ function buildOperationalSummary(args: {
                 {
                     label: "View priority accounts",
                     type: "view_failed_accounts",
-                    href: "/dashboard/accounts-at-risk?filter=critical",
+                    href: "/dashboard/accounts-at-risk",
                     tone: "neutral",
                 },
             ]
@@ -808,18 +817,6 @@ export async function generateWorkspaceInsights(args: {
     // =========================================================
 
 
-    console.log("[AI DEBUG]", {
-        hasOpenAiKey: !!process.env.OPENAI_API_KEY,
-        tier: workspace?.tier,
-        demoMode: workspace?.demoMode,
-        isTrialActive,
-    });
-
-    if (!process.env.OPENAI_API_KEY) {
-        return buildAndSaveFallback("fallback", {
-            reason: "OPENAI_API_KEY missing",
-        });
-    }
 
     // =========================================================
     // USAGE LIMITS
@@ -837,14 +834,15 @@ export async function generateWorkspaceInsights(args: {
             workspace?.demoMode ?? false,
     });
 
-    console.log("[AI USAGE DECISION]", usageDecision);
-
-    const shouldForceOpenAi =
+    const shouldAlwaysUseClaude =
         workspace?.tier === "pro" ||
         workspace?.demoMode === true ||
         isTrialActive;
 
-    if (!usageDecision.allowed && !shouldForceOpenAi) {
+    // Every plan, Pro, trial and demo included, also shares the monthly Claude allowance.
+    const overClaudeAllowance = (await claudeLimitResponse(args.workspaceId)) !== null;
+
+    if ((!usageDecision.allowed && !shouldAlwaysUseClaude) || overClaudeAllowance) {
         await recordAiUsageRun({
             workspaceId: args.workspaceId,
             source: "blocked_limit",
@@ -856,26 +854,27 @@ export async function generateWorkspaceInsights(args: {
                 limit: usageDecision.limit,
                 used: usageDecision.used,
                 remaining: usageDecision.remaining,
-                reason: usageDecision.reason,
+                reason: overClaudeAllowance ? "limit_reached" : usageDecision.reason,
             },
         });
     }
     // =========================================================
-    // OPENAI
+    // CLAUDE
     // =========================================================
 
     try {
-        const completion =
-            await client.chat.completions.create({
-                model: "gpt-4o-mini",
-
-                temperature: 0.7,
-
-                messages: [
+        const response =
+            await client.beta.messages.create({
+                model: CLAUDE_BEHAVIOUR_MODEL,
+                max_tokens: 16000,
+                output_config: { effort: "low" },
+                betas: ["server-side-fallback-2026-07-01"],
+                fallbacks: "default",
+                system: [
                     {
-                        role: "developer",
-
-                        content: `
+                        type: "text",
+                        cache_control: { type: "ephemeral" },
+                        text: `
 You are Cobrai.
 
 Cobrai is an AI-powered retention intelligence platform for SaaS companies.
@@ -995,26 +994,27 @@ Return JSON with this exact top-level shape:
 For forecast.nextMonthMrr, return minor units only.
 Example: £1,200.50 should be 120050.
 
-Return STRICT JSON.
+Return only the JSON object, with no other text before or after it.
 `,
                     },
-
+                ],
+                messages: [
                     {
                         role: "user",
-
-                        content:
-                            JSON.stringify(payload),
+                        content: JSON.stringify(payload),
                     },
                 ],
-
-                response_format: {
-                    type: "json_object",
-                },
             });
 
-        const content =
-            completion.choices[0]?.message
-                ?.content ?? "{}";
+        if (response.stop_reason === "refusal") {
+            throw new Error("Claude declined to generate workspace insights");
+        }
+
+        const content = extractJsonObject(
+            response.content
+                .map((block) => (block.type === "text" ? block.text : ""))
+                .join("")
+        );
 
         let parsed: AiResponse | null =
             null;
@@ -1038,7 +1038,7 @@ Return STRICT JSON.
 
         if (!insights.length && !parsed?.businessNarrative) {
             throw new Error(
-                "OpenAI returned empty insights and no business narrative"
+                "Claude returned empty insights and no business narrative"
             );
         }
 
@@ -1349,19 +1349,14 @@ Return STRICT JSON.
 
             source:
                 source === "ai"
-                    ? "openai"
+                    ? "claude_insights"
                     : "fallback",
 
             timeframe,
 
-            tokensIn:
-                completion.usage
-                    ?.prompt_tokens ?? 0,
+            tokensIn: response.usage.input_tokens,
 
-            tokensOut:
-                completion.usage
-                    ?.completion_tokens ??
-                0,
+            tokensOut: response.usage.output_tokens,
         }).catch(() => null);
 
         return {
@@ -1385,7 +1380,7 @@ Return STRICT JSON.
                 PROMPT_VERSION,
         };
     } catch (err) {
-        console.error("[OpenAI insights failed]", err);
+        console.error("[Claude insights failed]", err);
 
         return buildAndSaveFallback(
             "fallback_after_error",

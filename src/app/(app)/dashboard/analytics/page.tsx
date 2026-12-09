@@ -4,7 +4,6 @@ import {
     useCallback,
     useEffect,
     useMemo,
-    useRef,
     useState,
     type Dispatch,
     type ReactNode,
@@ -24,32 +23,20 @@ import { getDemoRecoveryQueue } from "@/lib/demo/customers";
 import { buildDemoSeries } from "@/lib/demo/analytics";
 import { getDemoStory } from "@/lib/demo/story";
 
-import {
-    DEMO_CARD_UPDATE_NOTE,
-    DEMO_CARD_UPDATE_URL,
-    withCardUpdateLink,
-} from "@/lib/stripe-connect/cardUpdate";
-import { getEmailRecommendation } from "@/lib/emailRecommendations";
 
 import {
     Users,
     ChevronDown,
-    Hourglass,
     ShieldCheck,
-    ArrowRight,
     PoundSterling,
     TriangleAlert,
     TrendingDown,
-    Search,
     Download,
-    Mail,
     CalendarDays,
     TrendingUp,
     ChevronRight,
     LayoutGrid,
     Repeat,
-    ListChecks,
-    Check,
 } from "lucide-react";
 
 // Only the gradient helper is used here; the core build keeps the full library out of this page.
@@ -66,10 +53,6 @@ import type { ActionFirstRecommendation, Insight } from "@/lib/ai/types";
 import styles from "./analytics.module.css";
 import ClaudeMetricsRead from "./ClaudeMetricsRead";
 import AskClaudePanel, { type AskRequest } from "./AskClaudePanel";
-import RetentionEmailModal from "../_components/RetentionEmailModal";
-import { extrasToSend, useEmailExtras } from "../_components/useEmailExtras";
-import { parseEmailExtras } from "@/lib/emailCta";
-import { requestEmailDraft, type ClaudeDraft } from "@/lib/emailDraftClient";
 import metricStyles from "./metrics.module.css";
 import type { MetricsSnapshot } from "@/lib/ai/claudeMetricsRead";
 import type { AskAccount } from "@/lib/ai/claudeMetricsAsk";
@@ -80,8 +63,6 @@ import MetricsNav, { type NavItem } from "./MetricsNav";
 import InfoTip from "./InfoTip";
 import RevenueMovementCard from "./RevenueMovementCard";
 import CohortHeatmap from "./CohortHeatmap";
-import RetentionCurveCard from "./RetentionCurveCard";
-import AccountDrawer, { type DrawerAccount } from "./AccountDrawer";
 import {
     buildDemoCohorts,
     buildMrrMovement,
@@ -291,7 +272,7 @@ type DashboardSummary = {
     }>;
 };
 
-const METRICS_VIEWS = ["overview", "retention", "accounts", "ask"] as const;
+const METRICS_VIEWS = ["overview", "retention", "ask"] as const;
 type MetricsView = (typeof METRICS_VIEWS)[number];
 
 const VIEW_META: Record<MetricsView, { title: string; subtitle: string }> = {
@@ -302,10 +283,6 @@ const VIEW_META: Record<MetricsView, { title: string; subtitle: string }> = {
     retention: {
         title: "Retention",
         subtitle: "How much revenue you keep, and how long each month's new customers stay.",
-    },
-    accounts: {
-        title: "Accounts to act on",
-        subtitle: "Accounts with revenue at stake, ranked by impact, each with a suggested next step.",
     },
     ask: {
         title: "Ask Claude",
@@ -765,144 +742,6 @@ function buildCurrentMonthDailySeries(series: ChartPoint[]): ChartPoint[] {
             y: Number(Math.max(0, base + variation).toFixed(2)),
         };
     });
-}
-
-function buildRolling30DaySeries(
-    series: ChartPoint[]
-) {
-    const valid = series.filter(
-        (point): point is { x: string; y: number } =>
-            typeof point.y === "number" && Number.isFinite(point.y)
-    );
-
-    if (!valid.length) return [];
-
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-
-    const startDate = new Date(today);
-    startDate.setDate(today.getDate() - 29);
-
-    const dailyPoints = valid
-        .map((point): { date: Date; value: number } | null => {
-            if (!/^\d{4}-\d{2}-\d{2}(?:[T\s]|$)/.test(point.x)) return null;
-            const parsed = new Date(point.x);
-            if (Number.isNaN(parsed.getTime())) return null;
-            parsed.setHours(0, 0, 0, 0);
-            return { date: parsed, value: point.y };
-        })
-        .filter((point): point is { date: Date; value: number } => point !== null)
-        .filter((point: { date: Date; value: number }) =>
-            point.date >= startDate && point.date <= today
-        )
-        .sort((a, b) => a.date.getTime() - b.date.getTime());
-
-    if (dailyPoints.length === 30) {
-        return dailyPoints.map((point): ChartPoint => ({
-            x: point.date.toISOString().slice(0, 10),
-            y: point.value,
-        }));
-    }
-
-    const current = valid[valid.length - 1].y;
-    const previous = valid.length > 1 ? valid[valid.length - 2].y : current;
-    const start = previous + (current - previous) * 0.18;
-
-    return Array.from({ length: 30 }, (_, index) => {
-        const date = new Date(startDate);
-        date.setDate(startDate.getDate() + index);
-
-        const progress = index / 29;
-        const base = start + (current - start) * progress;
-        const variation = current * 0.012 * Math.sin(index * 1.35);
-        const value = Math.max(0, base + variation);
-
-        return {
-            x: date.toISOString().slice(0, 10),
-            y: Number(value.toFixed(2)),
-        };
-    });
-}
-
-function buildRolling30DayChurnSeries(series: ChartPoint[]): ChartPoint[] {
-    const valid = series.filter(
-        (point): point is { x: string; y: number } =>
-            typeof point.y === "number" && Number.isFinite(point.y)
-    );
-
-    if (!valid.length) return [];
-
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-
-    const startDate = new Date(today);
-    startDate.setDate(today.getDate() - 29);
-
-    const datedPoints = valid
-        .map((point): { date: Date; value: number } | null => {
-            if (!/^\d{4}-\d{2}-\d{2}(?:[T\s]|$)/.test(point.x)) return null;
-            const parsed = new Date(point.x);
-            if (Number.isNaN(parsed.getTime())) return null;
-            parsed.setHours(0, 0, 0, 0);
-            return { date: parsed, value: point.y };
-        })
-        .filter((point): point is { date: Date; value: number } => point !== null)
-        .filter((point) => point.date >= startDate && point.date <= today)
-        .sort((a, b) => a.date.getTime() - b.date.getTime());
-
-    if (datedPoints.length === 30) {
-        return datedPoints.map((point) => ({
-            x: point.date.toISOString().slice(0, 10),
-            y: Number(Math.max(0, point.value).toFixed(2)),
-        }));
-    }
-
-    const recent = valid.slice(-6).map((point) => point.y);
-    const current = recent[recent.length - 1];
-    const previous = recent.length > 1 ? recent[recent.length - 2] : current;
-    const average = recent.reduce((sum, value) => sum + value, 0) / recent.length;
-    const observedRange = Math.max(...recent) - Math.min(...recent);
-    const amplitude = Math.max(current * 0.055, observedRange * 0.38, 0.08);
-    const startingValue = previous + (average - previous) * 0.34;
-
-    return Array.from({ length: 30 }, (_, index): ChartPoint => {
-        const date = new Date(startDate);
-        date.setDate(startDate.getDate() + index);
-
-        const progress = index / 29;
-        const trend = startingValue + (current - startingValue) * progress;
-        const weeklyMovement = Math.sin(index * 0.78) * amplitude;
-        const secondaryMovement = Math.sin(index * 1.91 + 0.7) * amplitude * 0.42;
-        const eventMovement =
-            index === 7 || index === 19
-                ? amplitude * 0.9
-                : index === 12 || index === 25
-                    ? -amplitude * 0.72
-                    : 0;
-        const taper = 0.72 + progress * 0.28;
-        const value = Math.max(0, trend + (weeklyMovement + secondaryMovement + eventMovement) * taper);
-
-        return {
-            x: date.toISOString().slice(0, 10),
-            y: Number(value.toFixed(2)),
-        };
-    });
-}
-
-function formatRollingDateRange() {
-    const end = new Date();
-    end.setHours(0, 0, 0, 0);
-
-    const start = new Date(end);
-    start.setDate(end.getDate() - 29);
-
-    const formatter = new Intl.DateTimeFormat(getBrowserLocale(), {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-    });
-
-    return `${formatter.format(start)} – ${formatter.format(end)}`;
 }
 
 function formatPerformanceAxisLabel(value: string) {
@@ -1934,23 +1773,12 @@ function getQueueInitials(name: string) {
         .join("") || "AC";
 }
 
-function getQueueDomain(row: RecoveryQueueItem) {
-    if (row.email?.includes("@")) return row.email.split("@")[1];
-    return `${row.name.toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, 22) || "account"}.com`;
-}
-
 /** Subscriber chart colours. */
 function getQueueTone(type?: RecoveryQueueItem["type"]) {
     if (type === "upsell_opportunity" || type === "expansion_momentum") return "green";
     if (type === "reactivation") return "amber";
     if (type === "billing_recovery" || type === "immediate_attention") return "blue";
     return "blue";
-}
-
-function getQueueImpactLabel(row: RecoveryQueueItem) {
-    if (row.confidence >= 80 || row.type === "immediate_attention") return "High";
-    if (row.confidence >= 55) return "Medium";
-    return "Low";
 }
 
 function isBillingRecoveryRow(row: RecoveryQueueItem) {
@@ -2049,7 +1877,6 @@ export default function AnalyticsPage() {
     const [automation, setAutomation] = useState<AutomationStatusRes | null>(null);
     const [insights, setInsights] = useState<InsightsFeedRes | null>(null);
     const [attention, setAttention] = useState<AttentionRes | null>(null);
-    const [actionToast, setActionToast] = useState<string | null>(null);
     const [mrrTimeseries, setMrrTimeseries] = useState<TimeseriesRes | null>(null);
     const [churnTimeseries, setChurnTimeseries] = useState<TimeseriesRes | null>(null);
     const [mauTimeseries, setMauTimeseries] = useState<TimeseriesRes | null>(null);
@@ -2059,16 +1886,11 @@ export default function AnalyticsPage() {
 
 
     const [workspaceAi, setWorkspaceAi] = useState<AiWorkspaceRes | null>(null);
-    const [upgradeOpen, setUpgradeOpen] = useState(false);
 
 
-    const [emailModalOpen, setEmailModalOpen] = useState(false);
-    const [emailModalRow, setEmailModalRow] = useState<RecoveryQueueItem | null>(null);
 
     const [askRequest, setAskRequest] = useState<AskRequest | null>(null);
     const [exportOpen, setExportOpen] = useState(false);
-    const [mrrView, setMrrView] = useState<"trend" | "30d">("trend");
-    const [churnView, setChurnView] = useState<"trend" | "30d">("trend");
     const [period, setPeriod] = useState<PeriodKey>("12m");
     // Which Metrics view is open; kept in the URL hash so it survives a reload.
     const [view, setView] = useState<MetricsView>(() => {
@@ -2080,70 +1902,10 @@ export default function AnalyticsPage() {
     const compare = false;
     const [chartNotes, setChartNotes] = useState<ChartNote[]>([]);
     const [flashCard, setFlashCard] = useState<string | null>(null);
-    const [drawerRow, setDrawerRow] = useState<RecoveryQueueItem | null>(null);
-    const [handledIds, setHandledIds] = useState<string[]>(() => {
-        if (typeof window === "undefined") return [];
-        try {
-            const saved = JSON.parse(window.localStorage.getItem("cobrai.metrics.handled") || "[]");
-            return Array.isArray(saved) ? saved.filter((id) => typeof id === "string") : [];
-        } catch {
-            return [];
-        }
-    });
     const [nowTick, setNowTick] = useState(() => Date.now());
-    const [accountsTab, setAccountsTab] = useState<"open" | "handled" | "all">("open");
-    const [emailSubject, setEmailSubject] = useState("");
-    const [emailBody, setEmailBody] = useState("");
-    const [emailSender, setEmailSender] = useState<{
-        senderName?: string;
-        companyName?: string;
-        senderEmail?: string | null;
-        verified?: boolean;
-    } | null>(null);
-
-    // Who retention emails are signed by, as on the account page.
-    useEffect(() => {
-        if (!user) return;
-        let cancelled = false;
-
-        (async () => {
-            try {
-                const res = await fetch("/api/automation/send-email", {
-                    cache: "no-store",
-                    headers: { Authorization: `Bearer ${await user.getIdToken()}` },
-                });
-                const json = await res.json();
-                if (!cancelled && json?.ok && json.sender) setEmailSender(json.sender);
-            } catch {
-                // The sign-off falls back to the user's name.
-            }
-        })();
-
-        return () => {
-            cancelled = true;
-        };
-    }, [user]);
-
-    const [cardLinkNote, setCardLinkNote] = useState<string | null>(null);
-    const emailCompanyName = emailSender?.companyName || summary?.workspaceName || "Your company";
-    // Bumped whenever the email changes, so a slow link can't land in another one.
-    const emailDraftRef = useRef(0);
-    // The card update link in the open email, so Claude can rewrite around it.
-    const cardLinkRef = useRef<string | null>(null);
-    const { extras: emailExtras, change: changeEmailExtras, reset: resetEmailExtras } = useEmailExtras(user?.uid ?? null);
-    const [cardLink, setCardLink] = useState<string | null>(null);
-    const [sendingEmail, setSendingEmail] = useState(false);
-    const [sendEmailError, setSendEmailError] = useState<string | null>(null);
-
-
     const RECOVERY_ROWS_PER_PAGE = 8;
     const [recoveryPage, setRecoveryPage] = useState(0);
-    const [recoverySearchQuery, setRecoverySearchQuery] = useState("");
-    const [recoveryFilter, setRecoveryFilter] = useState("all");
-    const [recoveryFilterOpen, setRecoveryFilterOpen] = useState(false);
     const [recoveryQueue, setRecoveryQueue] = useState<RecoveryQueueData | null>(null);
-    const [recoveryLoading, setRecoveryLoading] = useState(false);
-    const [recoveryError, setRecoveryError] = useState<string | null>(null);
 
     const [drawerOpen, setDrawerOpen] = useState(false);
     const [drawerView, setDrawerView] = useState<DrawerView>("mrr");
@@ -2160,186 +1922,6 @@ export default function AnalyticsPage() {
         setDrawerView(view);
         setDrawerOpen(true);
     };
-    const openRecoveryEmailModal = (row: RecoveryQueueItem) => {
-        const actionText = `${row.suggestedAction || ""} ${row.action || ""} ${row.reason || ""} ${row.whyNow || ""}`.toLowerCase();
-
-        const isPayment = isBillingRecoveryRow(row);
-        const kind =
-            isPayment ||
-                actionText.includes("billing") ||
-                actionText.includes("payment") ||
-                actionText.includes("invoice")
-                ? "billing"
-                : actionText.includes("inactive") ||
-                    actionText.includes("usage") ||
-                    actionText.includes("engagement")
-                    ? "inactive"
-                    : "checkin";
-
-        const reasonText =
-            kind === "billing"
-                ? `${row.reason || row.whyNow || "Billing issue detected"} billing invoice payment failed`
-                : kind === "inactive"
-                    ? `${row.reason || row.whyNow || "Low account activity"} usage inactive activity dropped`
-                    : row.reason || row.whyNow || "retention follow-up";
-
-        const recommendation = getEmailRecommendation({
-            accountName: row.name,
-            reason: reasonText,
-            senderName: emailSender?.senderName || user?.displayName || "Team",
-            companyName: emailCompanyName,
-        });
-
-        setEmailModalRow(row);
-        setEmailSubject(recommendation.subject);
-        setEmailBody(recommendation.message);
-        resetEmailExtras();
-        setSendEmailError(null);
-        setEmailModalOpen(true);
-
-        const draft = ++emailDraftRef.current;
-        setCardLinkNote(null);
-        cardLinkRef.current = null;
-        setCardLink(null);
-        if (!isPayment) return;
-        if (summary?.demoMode === true) {
-            cardLinkRef.current = DEMO_CARD_UPDATE_URL;
-            setCardLink(DEMO_CARD_UPDATE_URL);
-            setEmailBody(withCardUpdateLink(recommendation.message, DEMO_CARD_UPDATE_URL));
-            setCardLinkNote(DEMO_CARD_UPDATE_NOTE);
-            return;
-        }
-        void addCardUpdateLink(draft);
-    };
-
-    const addCardUpdateLink = async (draft: number) => {
-        if (!user) return;
-        setCardLinkNote("Adding the card update link…");
-
-        let note: string | null = null;
-        try {
-            const res = await fetch("/api/automation/card-update-link", {
-                cache: "no-store",
-                headers: { Authorization: `Bearer ${await user.getIdToken()}` },
-            });
-            const json = await res.json().catch(() => null);
-            if (!res.ok || !json?.url) throw new Error(json?.error || "Couldn’t get the card update link.");
-            if (draft === emailDraftRef.current) {
-                cardLinkRef.current = json.url;
-                setCardLink(json.url);
-                setEmailBody((body) => withCardUpdateLink(body, json.url));
-            }
-        } catch (e) {
-            note = `Card update link not added. ${e instanceof Error ? e.message : ""}`.trim();
-        }
-        if (draft === emailDraftRef.current) setCardLinkNote(note);
-    };
-
-    const writeWithClaude = async (instruction: string, earlier: string[]): Promise<ClaudeDraft> => {
-        if (!user || !emailModalRow) throw new Error("Sign in again to use Claude.");
-
-        return requestEmailDraft({
-            token: await user.getIdToken(),
-            account: {
-                name: emailModalRow.name,
-                opportunity: emailModalRow.opportunity || formatQueueType(emailModalRow.type),
-                reason: emailModalRow.whyNow || emailModalRow.reason || "",
-                suggestedAction: emailModalRow.suggestedAction || emailModalRow.action || "",
-            },
-            senderName: emailSender?.senderName || user.displayName || "Team",
-            companyName: emailCompanyName,
-            subject: emailSubject,
-            message: emailBody,
-            cardLink: () => cardLinkRef.current,
-            cardOnButton: emailExtras.buttons.some((button) => button.url === cardLink),
-            instruction,
-            earlier,
-        });
-    };
-
-    const closeRecoveryEmailModal = () => {
-        if (sendingEmail) return;
-
-        emailDraftRef.current += 1;
-        setCardLinkNote(null);
-        setEmailModalOpen(false);
-        setEmailModalRow(null);
-        setSendEmailError(null);
-    };
-
-    const sendRecoveryEmail = async () => {
-        if (!user || !emailModalRow) return;
-
-        if (!emailModalRow.email) {
-            setSendEmailError("No email on this account.");
-            return;
-        }
-
-        if (!emailSubject.trim()) {
-            setSendEmailError("Add an email subject.");
-            return;
-        }
-
-        if (!emailBody.trim()) {
-            setSendEmailError("Add an email message.");
-            return;
-        }
-
-        const extras = parseEmailExtras(extrasToSend(emailExtras, emailCompanyName));
-        if (extras.error !== undefined) {
-            setSendEmailError(extras.error);
-            return;
-        }
-
-        setSendingEmail(true);
-        setSendEmailError(null);
-
-        try {
-            const token = await user.getIdToken();
-
-            const response = await fetch("/api/automation/send-email", {
-                method: "POST",
-                cache: "no-store",
-                headers: {
-                    Authorization: `Bearer ${token}`,
-                    "Content-Type": "application/json",
-                },
-                body: JSON.stringify({
-                    to: emailModalRow.email,
-                    subject: emailSubject.trim(),
-                    body: emailBody.trim(),
-                    extras: extras.value,
-                    accountId:
-                        emailModalRow.accountRiskId ||
-                        emailModalRow.customerId ||
-                        emailModalRow.id,
-                }),
-            });
-
-            const json = await response.json().catch(() => null);
-
-            if (!response.ok || !json?.ok) {
-                if (json?.code === "STARTER_EMAIL_LIMIT_REACHED") {
-                    setUpgradeOpen(true);
-                    closeRecoveryEmailModal();
-                    return;
-                }
-
-                throw new Error(json?.error || "Failed to send email");
-            }
-
-            setActionToast(`Retention email sent to ${emailModalRow.name}.`);
-            emailDraftRef.current += 1;
-            setCardLinkNote(null);
-            setEmailModalOpen(false);
-            setEmailModalRow(null);
-        } catch (error: any) {
-            setSendEmailError(error?.message || "Couldn’t send email.");
-        } finally {
-            setSendingEmail(false);
-        }
-    };
-
     const isPaymentRecoveryRow = (row: RecoveryQueueItem) => {
         const actionText = `${row.suggestedAction || ""} ${row.action || ""} ${row.reason || ""} ${row.whyNow || ""}`.toLowerCase();
 
@@ -3132,9 +2714,6 @@ export default function AnalyticsPage() {
             try {
                 if (!user || !hasAiRevenueAccess) return;
 
-                setRecoveryLoading(true);
-                setRecoveryError(null);
-
                 const res = (await authedGet(
                     "/api/dashboard/revenue-recovery-queue",
                     user
@@ -3152,10 +2731,7 @@ export default function AnalyticsPage() {
                 if (cancelled) return;
 
                 setRecoveryQueue(null);
-                setRecoveryError(e?.message ?? "Failed to load revenue recovery queue");
-            } finally {
-                if (cancelled) return;
-                setRecoveryLoading(false);
+                console.error("[Metrics] revenue recovery queue failed:", e);
             }
         }
 
@@ -3222,48 +2798,7 @@ export default function AnalyticsPage() {
                     ? "orange"
                     : "red";
 
-    const filteredRecoveryRows = useMemo(() => {
-        const query = recoverySearchQuery.trim().toLowerCase();
-
-        return safeRecoveryQueue.rows.filter((row) => {
-            const opportunity = (row.opportunity || formatQueueType(row.type)).toLowerCase();
-            const impact = getQueueImpactLabel(row).toLowerCase();
-            const suggestedAction = (row.suggestedAction || row.action || "").toLowerCase();
-            const searchableText = [
-                row.name,
-                row.email || "",
-                getQueueDomain(row),
-                opportunity,
-                suggestedAction,
-            ]
-                .join(" ")
-                .toLowerCase();
-
-            const matchesSearch = !query || searchableText.includes(query);
-            const matchesFilter =
-                recoveryFilter === "all" ||
-                (recoveryFilter.startsWith("opportunity:") &&
-                    opportunity.includes(recoveryFilter.replace("opportunity:", ""))) ||
-                (recoveryFilter.startsWith("impact:") &&
-                    impact === recoveryFilter.replace("impact:", "")) ||
-                (recoveryFilter === "action:payment" && isBillingRecoveryRow(row)) ||
-                (recoveryFilter === "action:email" &&
-                    !isBillingRecoveryRow(row) &&
-                    suggestedAction.includes("email")) ||
-                (recoveryFilter === "action:check-in" &&
-                    (suggestedAction.includes("check-in") || suggestedAction.includes("check in"))) ||
-                (recoveryFilter === "action:expansion" &&
-                    (suggestedAction.includes("upgrade") ||
-                        suggestedAction.includes("expansion") ||
-                        suggestedAction.includes("annual plan")));
-
-            return matchesSearch && matchesFilter;
-        });
-    }, [
-        safeRecoveryQueue.rows,
-        recoverySearchQuery,
-        recoveryFilter,
-    ]);
+    const filteredRecoveryRows = safeRecoveryQueue.rows;
 
     const recoveryPageCount = Math.max(
         1,
@@ -3272,11 +2807,7 @@ export default function AnalyticsPage() {
 
     useEffect(() => {
         setRecoveryPage(0);
-    }, [
-        safeRecoveryQueue.rows.length,
-        recoverySearchQuery,
-        recoveryFilter,
-    ]);
+    }, [safeRecoveryQueue.rows.length]);
 
     const visibleRecoveryRows = filteredRecoveryRows.slice(
         recoveryPage * RECOVERY_ROWS_PER_PAGE,
@@ -3872,11 +3403,6 @@ export default function AnalyticsPage() {
                 : 0,
     };
 
-    function getAccountHref(id: string) {
-        return id
-            ? `/dashboard/accounts-at-risk/${id}`
-            : "/dashboard/accounts-at-risk";
-    }
     function getAccountInitial(name: string) {
         const trimmed = name.trim();
         return trimmed ? trimmed.charAt(0).toUpperCase() : "?";
@@ -3998,46 +3524,6 @@ export default function AnalyticsPage() {
         };
     }, [visibleMrrSeries]);
 
-    const mrrForecastChart = useMemo(() => {
-        const rollingSeries = buildRolling30DaySeries(mrrSeries);
-        const safeSeries = rollingSeries.length
-            ? rollingSeries
-            : buildRolling30DaySeries([{ x: new Date().toISOString(), y: currentMrr }]);
-
-        const values = safeSeries.map((point: ChartPoint) => Number(point.y || 0));
-        const forecastStartIndex = Math.max(1, values.length - 7);
-        const actual = values.map((value, index) => index <= forecastStartIndex ? value : null);
-        const forecast = values.map((value, index) => index < forecastStartIndex ? null : value);
-
-        return {
-            labels: safeSeries.map((point: ChartPoint) =>
-                formatPerformanceAxisLabel(point.x)
-            ),
-            actual,
-            forecast,
-        };
-    }, [mrrSeries, currentMrr]);
-
-    const revenueImpactDateRange = useMemo(() => formatRollingDateRange(), []);
-
-    const churnImpactChart = useMemo(() => {
-        const rollingSeries = buildRolling30DayChurnSeries(churnSeries);
-        const values = rollingSeries.map((point: ChartPoint) => Number(point.y || 0));
-        const forecastStartIndex = Math.max(1, values.length - 7);
-
-        return {
-            labels: rollingSeries.map((point: ChartPoint) =>
-                formatPerformanceAxisLabel(point.x)
-            ),
-            actual: values.map((value, index) =>
-                index <= forecastStartIndex ? value : null
-            ),
-            prediction: values.map((value, index) =>
-                index < forecastStartIndex ? null : value
-            ),
-        };
-    }, [churnSeries]);
-
     const churnTrendChart = useMemo(() => {
         const base = visibleChurnSeries
             .filter(
@@ -4141,211 +3627,7 @@ export default function AnalyticsPage() {
         ],
     }), [mrrTrendChart, workspaceCurrency]);
 
-    const mrrMiniForecastOption = useMemo<EChartsOption>(() => ({
-        backgroundColor: "transparent",
-        animation: false,
-        tooltip: {
-            trigger: "axis",
-            backgroundColor: "#ffffff",
-            borderColor: "#e8eef6",
-            borderWidth: 1,
-            padding: 8,
-            textStyle: {
-                color: "#0f172a",
-                fontSize: 11,
-                fontWeight: 600,
-            },
-            valueFormatter: (value: any) =>
-                typeof value === "number"
-                    ? formatMoneyAmount(value, workspaceCurrency)
-                    : "—",
-        },
-        grid: {
-            top: 6,
-            right: 4,
-            bottom: 24,
-            left: 4,
-            containLabel: false,
-        },
-        xAxis: {
-            type: "category",
-            boundaryGap: false,
-            data: mrrForecastChart.labels,
-            axisLine: {
-                show: true,
-                lineStyle: { color: "#eef1f5", width: 1 },
-            },
-            axisTick: { show: false },
-            axisLabel: {
-                show: true,
-                color: "#9ca3af",
-                fontSize: 9,
-                margin: 9,
-                interval: "auto",
-                hideOverlap: true,
-            },
-        },
-        yAxis: {
-            type: "value",
-            scale: true,
-            axisLine: {
-                show: true,
-                lineStyle: { color: "#eef1f5", width: 1 },
-            },
-            axisTick: { show: false },
-            axisLabel: {
-                show: true,
-                color: "#9ca3af",
-                fontSize: 9,
-                margin: 9,
-                interval: "auto",
-                hideOverlap: true,
-            },
-            splitLine: { show: false },
-        },
-        series: [
-            {
-                name: "Actual MRR",
-                type: "line",
-                smooth: false,
-                showSymbol: false,
-                data: mrrForecastChart.actual,
-                lineStyle: {
-                    width: 2,
-                    color: "#1D9BF0",
-                },
-                areaStyle: {
-                    opacity: 1,
-                    color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-                        { offset: 0, color: "rgba(29,155,240,0.14)" },
-                        { offset: 0.72, color: "rgba(29,155,240,0.035)" },
-                        { offset: 1, color: "rgba(29,155,240,0)" },
-                    ]),
-                },
-                emphasis: { disabled: true },
-            },
-            {
-                name: "Forecast",
-                type: "line",
-                smooth: false,
-                showSymbol: false,
-                data: mrrForecastChart.forecast,
-                lineStyle: {
-                    width: 2,
-                    color: "#1D9BF0",
-                    type: "dashed",
-                },
-                itemStyle: {
-                    color: "#1D9BF0",
-                    borderColor: "#ffffff",
-                    borderWidth: 2,
-                },
-                emphasis: { disabled: true },
-            },
-        ],
-    }), [mrrForecastChart, workspaceCurrency]);
 
-    const churnImpactOption = useMemo<EChartsOption>(() => ({
-        backgroundColor: "transparent",
-        animation: false,
-        tooltip: {
-            trigger: "axis",
-            backgroundColor: "#ffffff",
-            borderColor: "#e8eef6",
-            borderWidth: 1,
-            padding: 8,
-            textStyle: {
-                color: "#0f172a",
-                fontSize: 11,
-                fontWeight: 600,
-            },
-            valueFormatter: (value: any) =>
-                typeof value === "number" ? `${value.toFixed(1)}%` : "—",
-        },
-        grid: {
-            top: 6,
-            right: 4,
-            bottom: 24,
-            left: 4,
-            containLabel: false,
-        },
-        xAxis: {
-            type: "category",
-            boundaryGap: false,
-            data: churnImpactChart.labels,
-            axisLine: {
-                show: true,
-                lineStyle: { color: "#eef1f5", width: 1 },
-            },
-            axisTick: { show: false },
-            axisLabel: {
-                show: true,
-                color: "#9ca3af",
-                fontSize: 9,
-                margin: 9,
-                interval: "auto",
-                hideOverlap: true,
-            },
-        },
-        yAxis: {
-            type: "value",
-            scale: true,
-            min: 0,
-            axisLine: {
-                show: true,
-                lineStyle: { color: "#eef1f5", width: 1 },
-            },
-            axisTick: { show: false },
-            axisLabel: {
-                show: true,
-                color: "#9ca3af",
-                fontSize: 9,
-                margin: 9,
-                formatter: (value: number) => `${value.toFixed(1)}%`,
-            },
-            splitLine: { show: false },
-        },
-        series: [
-            {
-                name: "Churn",
-                type: "line",
-                smooth: false,
-                showSymbol: false,
-                data: churnImpactChart.actual,
-                lineStyle: {
-                    width: 2,
-                    color: "#8b83df",
-                },
-                areaStyle: {
-                    opacity: 1,
-                    color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-                        { offset: 0, color: "rgba(139,131,223,0.14)" },
-                        { offset: 0.72, color: "rgba(139,131,223,0.035)" },
-                        { offset: 1, color: "rgba(139,131,223,0)" },
-                    ]),
-                },
-                emphasis: { disabled: true },
-            },
-            {
-                name: "Churn prediction",
-                type: "line",
-                smooth: false,
-                showSymbol: false,
-                data: churnImpactChart.prediction,
-                lineStyle: {
-                    width: 2,
-                    color: "#8b83df",
-                    type: "dashed",
-                },
-                itemStyle: {
-                    color: "#8b83df",
-                    borderColor: "#ffffff",
-                    borderWidth: 2,
-                },
-                emphasis: { disabled: true },
-            },
-        ],
-    }), [churnImpactChart]);
 
     const churnTrendMiniOption = useMemo<EChartsOption>(() => ({
         backgroundColor: "transparent",
@@ -4422,25 +3704,6 @@ export default function AnalyticsPage() {
         ],
     }), [churnTrendChart]);
 
-    const subscriberChartSummary = useMemo(() => {
-        const current = subscriberChartRows[subscriberChartRows.length - 1] ?? null;
-        const previous = subscriberChartRows[subscriberChartRows.length - 2] ?? null;
-
-        const currentTotal = Number(current?.totalSubscribers || 0);
-        const previousTotal = Number(previous?.totalSubscribers || 0);
-        const deltaPct =
-            previousTotal > 0
-                ? ((currentTotal - previousTotal) / previousTotal) * 100
-                : null;
-
-        return {
-            currentTotal,
-            previousTotal,
-            deltaPct,
-        };
-    }, [subscriberChartRows]);
-
-
     // Same chart style as the dashboard.
     // Compact money on the MRR axis (£2.4k), percent on the churn axis.
     const compactMoney = useMemo(() => {
@@ -4460,53 +3723,6 @@ export default function AnalyticsPage() {
         () => toDashboardChart(churnTrendMiniOption, { yFormat: (v) => `${v}%` }),
         [churnTrendMiniOption]
     );
-    // Subscribers: total subscribers as a thin line, like the MRR and churn charts.
-    const subscribersLineOption = useMemo<EChartsOption>(() => {
-        const rows = subscriberChartRows.map((row) => {
-            const monthDate = new Date(`${row.month}-01T00:00:00`);
-            return {
-                month: formatMonthLong(row.month).slice(0, 3),
-                tooltipMonth: Number.isNaN(monthDate.getTime())
-                    ? row.month
-                    : new Intl.DateTimeFormat(getBrowserLocale(), { month: "short", year: "numeric" }).format(monthDate),
-                total: Math.round(Number(row.totalSubscribers || 0)),
-                returning: Math.round(Number(row.retained || 0)),
-                fresh: Math.round(Number(row.newSubscribers ?? row.trials ?? 0)),
-                churned: Math.round(Number(row.churned || 0)),
-            };
-        });
-        const line = (label: string, value: number) =>
-            `<div style="display:flex;justify-content:space-between;gap:24px;margin-top:5px"><span style="color:rgba(255,255,255,.7)">${label}</span><b style="font-weight:500;color:#fff">${value}</b></div>`;
-        return toDashboardChart(
-            {
-                tooltip: {
-                    trigger: "axis",
-                    formatter: (params: unknown) => {
-                        const items = Array.isArray(params) ? params : [params];
-                        const row = rows[Number((items[0] as { dataIndex?: number })?.dataIndex ?? 0)];
-                        if (!row) return "";
-                        return (
-                            `<div style="min-width:170px"><div style="font-weight:500;color:#fff;margin-bottom:2px">${row.tooltipMonth}</div>` +
-                            line("Subscribers", row.total) +
-                            `<div style="height:1px;background:rgba(255,255,255,.14);margin:7px 0 2px"></div>` +
-                            line("Returning", row.returning) +
-                            line("New", row.fresh) +
-                            line("Cancelled", row.churned) +
-                            `</div>`
-                        );
-                    },
-                },
-                xAxis: { type: "category", boundaryGap: false, data: rows.map((row) => row.month) },
-                yAxis: { type: "value", scale: true, splitNumber: 4 },
-                series: [{ name: "Subscribers", type: "line", data: rows.map((row) => row.total), lineStyle: { color: DASH_BLUE } }],
-            },
-            { lineColour: DASH_BLUE }
-        );
-    }, [subscriberChartRows]);
-
-    const dashMrrMiniForecastOption = useMemo(() => toDashboardChart(mrrMiniForecastOption, { lineColour: MRR_GREEN }), [mrrMiniForecastOption]);
-    const dashChurnImpactOption = useMemo(() => toDashboardChart(churnImpactOption, { lineColour: CHURN_VIOLET }), [churnImpactOption]);
-
     /* ---------------------------------------------------------------------- */
     /* Period, comparison, Claude's chart notes, movement and cohorts          */
     /* ---------------------------------------------------------------------- */
@@ -4647,16 +3863,16 @@ export default function AnalyticsPage() {
     // Headline numbers for the Retention view.
     const retentionKpis = useMemo(() => {
         const r = computeRetention(mrrMovement);
-        const churnValues = churnTrendChart.values.filter((v) => Number.isFinite(v));
-        const avgChurn = churnValues.length ? churnValues.reduce((a, b) => a + b, 0) / churnValues.length : null;
+        const has = mrrMovement.length > 0;
         return {
             nrr: r?.nrr ?? null,
             grr: r?.grr ?? null,
             net: r?.net ?? null,
-            avgChurn,
-            lifetimeMonths: avgChurn && avgChurn > 0 ? 100 / avgChurn : null,
+            // Major units, same estimates as the Revenue movement chart.
+            lost: has ? mrrMovement.reduce((sum, m) => sum + m.churned + m.contraction, 0) : null,
+            expansion: has ? mrrMovement.reduce((sum, m) => sum + m.expansion, 0) : null,
         };
-    }, [mrrMovement, churnTrendChart.values]);
+    }, [mrrMovement]);
 
     const cohorts = useMemo(
         () => (isDemoMode ? buildDemoCohorts(churnSeries, allActivityRows) : []),
@@ -4691,16 +3907,25 @@ export default function AnalyticsPage() {
     const churnWindow = windowChange(churnTrendChart.values);
     const windowLabel = mrrRange === "current" ? "this month" : periodLabel.toLowerCase();
 
+    // Accounts to act on moved to the Accounts page; old links go there.
+    useEffect(() => {
+        if (window.location.hash === "#accounts") router.replace("/dashboard/accounts-at-risk");
+    }, [router]);
+
     // Follow the URL hash (back/forward buttons, pasted links) to the matching view.
     useEffect(() => {
         const onHash = () => {
             const hash = window.location.hash.replace("#", "");
+            if (hash === "accounts") {
+                router.replace("/dashboard/accounts-at-risk");
+                return;
+            }
             if ((METRICS_VIEWS as readonly string[]).includes(hash)) setView(hash as MetricsView);
             else if (!hash) setView("overview");
         };
         window.addEventListener("hashchange", onHash);
         return () => window.removeEventListener("hashchange", onHash);
-    }, []);
+    }, [router]);
 
     // ⌘K / Ctrl+K opens Ask Claude.
     useEffect(() => {
@@ -4725,21 +3950,6 @@ export default function AnalyticsPage() {
         return () => window.clearInterval(timer);
     }, []);
 
-    const rowKey = (row: RecoveryQueueItem) => `${row.id}:${row.type || "recovery"}`;
-    const isHandled = (row: RecoveryQueueItem) => handledIds.includes(rowKey(row));
-
-    function toggleHandled(row: RecoveryQueueItem) {
-        const key = rowKey(row);
-        setHandledIds((current) => {
-            const next = current.includes(key) ? current.filter((id) => id !== key) : [...current, key];
-            try {
-                window.localStorage.setItem("cobrai.metrics.handled", JSON.stringify(next.slice(-500)));
-            } catch {
-                // Not critical.
-            }
-            return next;
-        });
-    }
 
     const handleChartNotes = useCallback((notes: ChartNote[]) => setChartNotes(notes), []);
 
@@ -4924,25 +4134,6 @@ export default function AnalyticsPage() {
         setExportOpen(false);
     }
 
-    const closeAccountDrawer = useCallback(() => setDrawerRow(null), []);
-
-    const drawerAccount: DrawerAccount | null = drawerRow
-        ? {
-            name: drawerRow.name,
-            email: drawerRow.email,
-            domain: getQueueDomain(drawerRow),
-            opportunity: drawerRow.opportunity || formatQueueType(drawerRow.type),
-            tone: getQueueTone(drawerRow.type),
-            priority: getQueueImpactLabel(drawerRow),
-            value: formatCurrencyFromMinor(Number(drawerRow.valueMinor || 0), workspaceCurrency),
-            confidence: Number(drawerRow.confidence || 0),
-            whyNow: drawerRow.whyNow || drawerRow.reason,
-            suggestedAction: drawerRow.suggestedAction || drawerRow.action,
-            lastEvent: drawerRow.lastEventAt ? formatExactDate(drawerRow.lastEventAt) : null,
-            isPayment: isBillingRecoveryRow(drawerRow),
-        }
-        : null;
-
     const skeleton = (
         <div className={metricStyles.pageSkeleton} aria-busy="true" aria-label="Loading metrics">
             <div className={metricStyles.skHeader}><span /><span /></div>
@@ -4952,17 +4143,15 @@ export default function AnalyticsPage() {
         </div>
     );
 
-    const openCount = queueRows.filter((row) => !isHandled(row)).length;
+    // This month's new sign-ups and cancellations, shown under the Subscribers tile.
+    const latestSubscribers = subscriberChartRows[subscriberChartRows.length - 1];
+    const subscriberFlowLabel = latestSubscribers
+        ? `${Math.round(Number(latestSubscribers.newSubscribers ?? latestSubscribers.trials ?? 0))} new, ${Math.round(Number(latestSubscribers.churned || 0))} cancelled`
+        : null;
+
     const navItems: NavItem[] = [
         { id: "overview", label: "Overview", icon: <LayoutGrid size={16} strokeWidth={1.7} />, group: "Analytics" },
         { id: "retention", label: "Retention", icon: <Repeat size={16} strokeWidth={1.7} />, group: "Analytics" },
-        {
-            id: "accounts",
-            label: "Accounts to act on",
-            icon: <ListChecks size={16} strokeWidth={1.7} />,
-            badge: hasAiRevenueAccess && openCount ? openCount : null,
-            group: "Act",
-        },
         { id: "ask", label: "Ask Claude", icon: <ClaudeMark size={15} />, badge: "⌘K", group: "Act" },
     ];
 
@@ -4976,27 +4165,6 @@ export default function AnalyticsPage() {
         }
         document.getElementById("metrics-top")?.scrollIntoView({ block: "start" });
     }
-
-    // Accounts view: Open / Handled / All, highest priority and value first.
-    const PRIORITY_RANK: Record<string, number> = { High: 0, Medium: 1, Low: 2 };
-    const accountCounts = {
-        open: filteredRecoveryRows.filter((row) => !isHandled(row)).length,
-        handled: filteredRecoveryRows.filter((row) => isHandled(row)).length,
-        all: filteredRecoveryRows.length,
-    };
-    const accountRows = filteredRecoveryRows
-        .filter((row) => (accountsTab === "all" ? true : accountsTab === "handled" ? isHandled(row) : !isHandled(row)))
-        .sort(
-            (a, b) =>
-                (PRIORITY_RANK[getQueueImpactLabel(a)] ?? 3) - (PRIORITY_RANK[getQueueImpactLabel(b)] ?? 3) ||
-                Number(b.valueMinor || 0) - Number(a.valueMinor || 0)
-        );
-    const accountPageCount = Math.max(1, Math.ceil(accountRows.length / RECOVERY_ROWS_PER_PAGE));
-    const accountPage = Math.min(recoveryPage, accountPageCount - 1);
-    const accountPageRows = accountRows.slice(
-        accountPage * RECOVERY_ROWS_PER_PAGE,
-        (accountPage + 1) * RECOVERY_ROWS_PER_PAGE
-    );
 
     let content: ReactNode = null;
 
@@ -5059,20 +4227,6 @@ export default function AnalyticsPage() {
                     </div>
                 </div>
                 ) : null}
-                {actionToast ? (
-                    <div className={styles.actionToast}>
-                        <span>{actionToast}</span>
-
-                        <button
-                            type="button"
-                            className={styles.actionToastBtn}
-                            onClick={() => router.push("/dashboard/progress")}
-                        >
-                            View Retention Impact
-                        </button>
-                    </div>
-                ) : null}
-
                 {/* Ask Claude page: stays mounted while hidden so the chat isn't lost. */}
                 <AskClaudePanel
                     variant="page"
@@ -5101,13 +4255,13 @@ export default function AnalyticsPage() {
                     <KpiTile
                         label="Revenue at risk"
                         icon={<TriangleAlert size={14} strokeWidth={1.8} aria-hidden="true" />}
-                        info="Monthly revenue you could lose: customers showing signs they may cancel or not pay, such as failed payments or falling usage. Losses only. Recoverable revenue on the Accounts tab is a different measure, as it also counts upgrade opportunities."
+                        info="Monthly revenue you could lose: customers showing signs they may cancel or not pay, such as failed payments or falling usage."
                         value={formatCurrencyFromMinor(demoKpis.mrrAtRisk, workspaceCurrency)}
                         change={atRiskChange}
                         changeLabel="vs previous month"
                         better="down"
                         actionLabel="View accounts"
-                        onAction={() => selectView("accounts")}
+                        onAction={() => router.push("/dashboard/accounts-at-risk")}
                     />
                     <KpiTile
                         label="Churn rate"
@@ -5126,10 +4280,8 @@ export default function AnalyticsPage() {
                         info="Customers with a paid subscription right now. Growth here with steady churn means your customer base is compounding."
                         value={String(subscriberTotal)}
                         change={kpiCompare.subs.change}
-                        changeLabel={kpiCompare.subs.label}
+                        changeLabel={subscriberFlowLabel ? `${kpiCompare.subs.label} · ${subscriberFlowLabel}` : kpiCompare.subs.label}
                         better="up"
-                        actionLabel="View chart"
-                        onAction={() => jumpTo("metrics-subscribers")}
                     />
                 </div>
 
@@ -5165,47 +4317,15 @@ export default function AnalyticsPage() {
                                         />
                                     </h3>
                                 </div>
-                                {hasAiRevenueAccess ? (
-                                    <div className={metricStyles.segmented} role="tablist" aria-label="MRR view">
-                                        <button type="button" role="tab" aria-selected={mrrView === "trend"} onClick={() => setMrrView("trend")}>
-                                            Trend
-                                        </button>
-                                        <button type="button" role="tab" aria-selected={mrrView === "30d"} onClick={() => setMrrView("30d")}>
-                                            30 days
-                                        </button>
-                                    </div>
-                                ) : null}
                                 <ExplainButton
                                     onClick={() =>
                                         openAsk(
-                                            mrrView === "30d"
-                                                ? "Explain the 30-day revenue trend and forecast: are we on track, and what would close the gap to the forecast goal?"
-                                                : "Explain the MRR trend: what's changed over the period, what's likely driving it, and what it means for us."
+                                            "Explain the MRR trend: what's changed over the period, what's likely driving it, and what it means for us."
                                         )
                                     }
                                 />
                             </div>
 
-                            {mrrView === "30d" && hasAiRevenueAccess ? (
-                                <>
-                                    <div className={styles.revenueOverviewValueRow}>
-                                        <strong>
-                                            {formatCurrencyFromMinor(
-                                                safeRecoveryQueue.currentMrrMinor,
-                                                safeRecoveryQueue.currency || workspaceCurrency
-                                            )}
-                                        </strong>
-                                        <span>{Math.round(forecastProgressPct)}% of forecast goal · {revenueImpactDateRange}</span>
-                                    </div>
-                                    <div className={styles.revenueOverviewLegend}>
-                                        <span><i className={styles.legendRevenue} />Revenue</span>
-                                        <span><i className={styles.legendForecast} />Forecast</span>
-                                    </div>
-                                    <div className={styles.revenueOverviewChart}>
-                                        <EChart option={dashMrrMiniForecastOption} />
-                                    </div>
-                                </>
-                            ) : (
                                 <>
                                     <div className={styles.revenueOverviewValueRow}>
                                         <strong>
@@ -5246,7 +4366,6 @@ export default function AnalyticsPage() {
                                         </ul>
                                     ) : null}
                                 </>
-                            )}
 
                             {hasAiRevenueAccess ? (
                                 <div className={metricStyles.statsGrid}>
@@ -5306,41 +4425,15 @@ export default function AnalyticsPage() {
                                         />
                                     </h3>
                                 </div>
-                                {hasAiRevenueAccess ? (
-                                    <div className={metricStyles.segmented} role="tablist" aria-label="Churn view">
-                                        <button type="button" role="tab" aria-selected={churnView === "trend"} onClick={() => setChurnView("trend")}>
-                                            Trend
-                                        </button>
-                                        <button type="button" role="tab" aria-selected={churnView === "30d"} onClick={() => setChurnView("30d")}>
-                                            30 days
-                                        </button>
-                                    </div>
-                                ) : null}
                                 <ExplainButton
                                     onClick={() =>
                                         openAsk(
-                                            churnView === "30d"
-                                                ? "Explain the 30-day churn trend and forecast: is churn getting better or worse, and what's most likely to reduce it?"
-                                                : "Explain the churn trend: what's changed over the period, what's likely driving it, and what it means for us."
+                                            "Explain the churn trend: what's changed over the period, what's likely driving it, and what it means for us."
                                         )
                                     }
                                 />
                             </div>
 
-                            {churnView === "30d" && hasAiRevenueAccess ? (
-                                <>
-                                    <div className={styles.revenueOverviewValueRow}>
-                                        <strong>{formatPct(churnHoverData.current)}</strong>
-                                        <span>{formatDeltaPpLabel(drawerInsights.churn.deltaPp)} vs previous month · {revenueImpactDateRange}</span>
-                                    </div>
-                                    <div className={styles.revenueOverviewLegend}>
-                                        <span><i className={styles.legendChurn} />Churn</span>
-                                    </div>
-                                    <div className={styles.revenueOverviewChart}>
-                                        <EChart option={dashChurnImpactOption} />
-                                    </div>
-                                </>
-                            ) : (
                                 <>
                                     <div className={styles.revenueOverviewValueRow}>
                                         <strong>{formatPct(demoKpis.churnPct)}</strong>
@@ -5375,7 +4468,6 @@ export default function AnalyticsPage() {
                                         </ul>
                                     ) : null}
                                 </>
-                            )}
 
                             {hasAiRevenueAccess ? (
                                 <div className={metricStyles.statsGrid}>
@@ -5428,193 +4520,6 @@ export default function AnalyticsPage() {
                             ) : null}
                         </div>
 
-                        {/* Subscribers */}
-                        <div className={metricStyles.gridSection}>
-                            <h2>Customers and recovery</h2>
-                            <p>Who is staying, who is new, and the revenue you can still win back.</p>
-                        </div>
-
-                        {/* Subscribers: same layout as the MRR and churn cards */}
-                        <div id="metrics-subscribers" className={`${styles.revenueOverviewCard} ${metricStyles.gridCard} ${flash("metrics-subscribers")}`}>
-                            <div className={styles.revenueOverviewHeader}>
-                                <div>
-                                    <h3>
-                                        Subscribers
-                                        <InfoTip
-                                            label="Subscribers"
-                                            text="Active subscribers each month. The list below splits this month into returning customers, new sign-ups and cancellations, so you can see whether growth comes from keeping customers or only from winning new ones."
-                                        />
-                                    </h3>
-                                </div>
-                                <ExplainButton
-                                    onClick={() =>
-                                        openAsk(
-                                            "Explain the subscriber chart: how is our user base growing or shrinking, and is it healthy?"
-                                        )
-                                    }
-                                />
-                            </div>
-
-                            <div className={styles.revenueOverviewValueRow}>
-                                <strong>{Math.round(subscriberChartSummary.currentTotal).toLocaleString()}</strong>
-                                {subscriberChartSummary.deltaPct !== null ? (
-                                    <span className={metricStyles.headDelta}>
-                                        <b className={subscriberChartSummary.deltaPct >= 0 ? metricStyles.deltaGood : metricStyles.deltaBad}>
-                                            {subscriberChartSummary.currentTotal - subscriberChartSummary.previousTotal >= 0 ? "+" : "−"}
-                                            {Math.abs(Math.round(subscriberChartSummary.currentTotal - subscriberChartSummary.previousTotal))} (
-                                            {Math.abs(subscriberChartSummary.deltaPct).toFixed(1)}%)
-                                        </b>
-                                        <span>· vs last month</span>
-                                    </span>
-                                ) : null}
-                            </div>
-
-                            <div className={styles.revenueOverviewChart}>
-                                <EChart option={subscribersLineOption} />
-                            </div>
-
-                            {(() => {
-                                const latest = subscriberChartRows[subscriberChartRows.length - 1];
-                                const returning = Math.round(Number(latest?.retained || 0));
-                                const fresh = Math.round(Number(latest?.newSubscribers ?? latest?.trials ?? 0));
-                                const churned = Math.round(Number(latest?.churned || 0));
-                                const net = fresh - churned;
-                                return (
-                                    <div className={metricStyles.statsGrid}>
-                                        <div>
-                                            <span>Returning subscribers</span>
-                                            <strong>{returning}</strong>
-                                            <small className={styles.statComparison}>
-                                                {renderDelta(retainedUsersDeltaPct)}
-                                                <span>vs previous month</span>
-                                            </small>
-                                        </div>
-                                        <div>
-                                            <span>New subscribers</span>
-                                            <strong>{fresh}</strong>
-                                            <small className={styles.statComparison}>
-                                                {renderDelta(acquiredUsersDeltaPct)}
-                                                <span>vs previous month</span>
-                                            </small>
-                                        </div>
-                                        <div>
-                                            <span>Cancelled</span>
-                                            <strong>{churned}</strong>
-                                            <small className={styles.statComparison}>
-                                                <span>vs previous month</span>
-                                            </small>
-                                        </div>
-                                        <div>
-                                            <span>Net change</span>
-                                            <strong className={net >= 0 ? metricStyles.deltaGood : metricStyles.deltaBad}>
-                                                {net >= 0 ? "+" : "−"}{Math.abs(net)}
-                                            </strong>
-                                            <small className={styles.statComparison}>
-                                                <span>vs previous month</span>
-                                            </small>
-                                        </div>
-                                    </div>
-                                );
-                            })()}
-                        </div>
-
-                        {/* Recoverable revenue: total, then each action as a ranked row with a blue share bar */}
-                        {hasAiRevenueAccess ? (
-                            <section
-                                id="metrics-risk"
-                                className={`${styles.revenueOverviewCard} ${metricStyles.gridCard} ${metricStyles.recoverCard} ${flash("metrics-risk")}`}
-                                aria-labelledby="recoverable-title"
-                            >
-                                <div className={styles.revenueOverviewHeader}>
-                                    <div>
-                                        <h3 id="recoverable-title">
-                                            Recoverable revenue
-                                            <InfoTip
-                                                label="Recoverable revenue"
-                                                text="Revenue you can still save or grow, grouped by what it takes: fixing failed payments, re-engaging quiet accounts, or offering upgrades. It includes upgrade opportunities, so it is a different figure from Revenue at risk, which counts possible losses only. Start with the biggest group."
-                                            />
-                                        </h3>
-                                    </div>
-                                    <ExplainButton
-                                        label="What should I do first?"
-                                        onClick={() =>
-                                            openAsk(
-                                                "Looking at where the revenue at stake sits by opportunity type, what should I do first this week, and with which accounts?"
-                                            )
-                                        }
-                                    />
-                                </div>
-
-                                <div className={styles.revenueOverviewValueRow}>
-                                    <strong>{formatCurrencyFromMinor(riskGroups.total, workspaceCurrency)}</strong>
-                                    <span className={metricStyles.headDelta}>
-                                        <span>
-                                            to save or grow across {queueRows.length} {queueRows.length === 1 ? "account" : "accounts"} · includes upgrades
-                                        </span>
-                                    </span>
-                                </div>
-
-                                {riskGroups.total > 0 ? (
-                                    <ol className={metricStyles.recoverBars}>
-                                        {riskGroups.list.map((group) => {
-                                            const share = (group.valueMinor / riskGroups.total) * 100;
-                                            return (
-                                                <li key={group.label}>
-                                                    <div className={metricStyles.recoverBarTop}>
-                                                        <span className={metricStyles.recoverBarName}>
-                                                            {group.label}
-                                                            <small>
-                                                                {group.accounts} {group.accounts === 1 ? "account" : "accounts"}
-                                                            </small>
-                                                        </span>
-                                                        <span className={metricStyles.recoverBarValue}>
-                                                            {formatCurrencyFromMinor(group.valueMinor, workspaceCurrency)}
-                                                            <small>{Math.round(share)}%</small>
-                                                        </span>
-                                                    </div>
-                                                    <span className={metricStyles.recoverBarTrack} aria-hidden="true">
-                                                        <b style={{ width: `${Math.max(2, share)}%` }} />
-                                                    </span>
-                                                </li>
-                                            );
-                                        })}
-                                    </ol>
-                                ) : (
-                                    <p className={metricStyles.recoverEmpty}>
-                                        Nothing to recover right now. Accounts that need action will show here.
-                                    </p>
-                                )}
-
-                                {queueRows.length ? (
-                                    <div className={metricStyles.recoverTop}>
-                                        <p className={metricStyles.recoverTopLabel}>Biggest accounts</p>
-                                        <ul>
-                                            {[...queueRows]
-                                                .sort((a, b) => Number(b.valueMinor || 0) - Number(a.valueMinor || 0))
-                                                .slice(0, 3)
-                                                .map((row) => (
-                                                    <li key={row.id}>
-                                                        <span className={metricStyles.recoverTopName}>
-                                                            {row.name}
-                                                            <small>{row.opportunity || formatQueueType(row.type)}</small>
-                                                        </span>
-                                                        <strong>{formatCurrencyFromMinor(Number(row.valueMinor || 0), workspaceCurrency)}</strong>
-                                                    </li>
-                                                ))}
-                                        </ul>
-                                    </div>
-                                ) : null}
-
-                                <button
-                                    type="button"
-                                    className={metricStyles.cardFooterLink}
-                                    onClick={() => selectView("accounts")}
-                                >
-                                    View accounts to act on
-                                    <ArrowRight size={14} strokeWidth={1.8} aria-hidden="true" />
-                                </button>
-                            </section>
-                        ) : null}
                     </section>
                     </>
                     ) : null}
@@ -5625,7 +4530,7 @@ export default function AnalyticsPage() {
                         <KpiTile
                             label="Net revenue retention"
                             icon={<Repeat size={14} strokeWidth={1.8} aria-hidden="true" />}
-                            info="Starting revenue plus upgrades, minus downgrades and cancellations, as a share of starting revenue. Uses the same figures as the Revenue movement chart below. Above 100% means existing customers grow faster than you lose them."
+                            info="How much of the revenue from the customers you had at the start of the period you still have, counting their upgrades, downgrades and cancellations. New customers are left out. Above 100% means existing customers grow faster than you lose them."
                             value={retentionKpis.nrr !== null ? `${retentionKpis.nrr.toFixed(1)}%` : "—"}
                             change={null}
                             changeLabel={`${periodLabel.toLowerCase()} · estimated`}
@@ -5634,33 +4539,28 @@ export default function AnalyticsPage() {
                         <KpiTile
                             label="Gross revenue retention"
                             icon={<ShieldCheck size={14} strokeWidth={1.8} aria-hidden="true" />}
-                            info="Starting revenue minus downgrades and cancellations, as a share of starting revenue. Only losses count, so it shows how well you hold on to what you already have. Uses the same figures as the Revenue movement chart below."
+                            info="How much of the revenue from the customers you had at the start of the period you still have, counting only downgrades and cancellations. New customers and upgrades are left out, so it shows how well you hold on to what you already have."
                             value={retentionKpis.grr !== null ? `${retentionKpis.grr.toFixed(1)}%` : "—"}
                             change={null}
                             changeLabel={`${periodLabel.toLowerCase()} · estimated`}
                             better="up"
                         />
                         <KpiTile
-                            label="Avg monthly churn"
+                            label="Revenue lost"
                             icon={<TrendingDown size={14} strokeWidth={1.8} aria-hidden="true" />}
-                            info="The average share of subscribers who cancelled each month over the period."
-                            value={retentionKpis.avgChurn !== null ? `${retentionKpis.avgChurn.toFixed(1)}%` : "—"}
+                            info="Monthly revenue lost to cancellations and downgrades over the period. Uses the same figures as the Revenue movement chart below."
+                            value={retentionKpis.lost !== null ? formatMajor(retentionKpis.lost) : "—"}
                             change={null}
-                            changeLabel={periodLabel.toLowerCase()}
+                            changeLabel={`${periodLabel.toLowerCase()} · estimated`}
                             better="down"
-                            actionLabel="View chart"
-                            onAction={() => {
-                                selectView("overview");
-                                window.setTimeout(() => jumpTo("metrics-churn"), 50);
-                            }}
                         />
                         <KpiTile
-                            label="Avg customer lifetime"
-                            icon={<Hourglass size={14} strokeWidth={1.8} aria-hidden="true" />}
-                            info="Roughly how long a customer stays, worked out as 1 ÷ average monthly churn. Lower churn means customers stay longer."
-                            value={retentionKpis.lifetimeMonths !== null ? `${Math.round(retentionKpis.lifetimeMonths)} months` : "—"}
+                            label="Expansion revenue"
+                            icon={<TrendingUp size={14} strokeWidth={1.8} aria-hidden="true" />}
+                            info="Extra monthly revenue from existing customers upgrading or adding seats over the period. Uses the same figures as the Revenue movement chart below."
+                            value={retentionKpis.expansion !== null ? formatMajor(retentionKpis.expansion) : "—"}
                             change={null}
-                            changeLabel="based on average churn"
+                            changeLabel={`${periodLabel.toLowerCase()} · estimated`}
                             better="up"
                         />
                     </div>
@@ -5673,276 +4573,12 @@ export default function AnalyticsPage() {
                         onExplain={openAsk}
                     />
 
-                    <section className={`${metricStyles.retentionGrid} ${metricStyles.fullRow}`}>
-                        <RetentionCurveCard cohorts={cohorts} isDemo={isDemoMode} onExplain={openAsk} />
+                    <div className={metricStyles.fullRow}>
                         <CohortHeatmap cohorts={cohorts} isDemo={isDemoMode} onExplain={openAsk} />
-                    </section>
+                    </div>
                     </>
                     ) : null}
 
-                    {view === "accounts" && !hasAiRevenueAccess ? (
-                        <div className={metricStyles.emptyState}>
-                            <strong>Accounts to act on is part of Pro</strong>
-                            <span>Upgrade to see which accounts have revenue at stake and what to do next.</span>
-                        </div>
-                    ) : null}
-
-                    {view === "accounts" && hasAiRevenueAccess ? (
-                        <section className={`${metricStyles.acctCard} ${metricStyles.fullRow}`} aria-label="Accounts to act on">
-                            <div className={metricStyles.acctToolbar}>
-                                <div className={metricStyles.acctTabs} role="tablist" aria-label="Account status">
-                                    {([
-                                        ["open", "Open"],
-                                        ["handled", "Handled"],
-                                        ["all", "All"],
-                                    ] as const).map(([key, label]) => (
-                                        <button
-                                            key={key}
-                                            type="button"
-                                            role="tab"
-                                            aria-selected={accountsTab === key}
-                                            onClick={() => {
-                                                setAccountsTab(key);
-                                                setRecoveryPage(0);
-                                            }}
-                                        >
-                                            {label}
-                                            <span>{accountCounts[key]}</span>
-                                        </button>
-                                    ))}
-                                </div>
-
-                                <div className={metricStyles.acctTools}>
-                                    <label className={metricStyles.acctSearch}>
-                                        <Search size={14} strokeWidth={1.8} aria-hidden="true" />
-                                        <input
-                                            type="search"
-                                            value={recoverySearchQuery}
-                                            onChange={(event) => setRecoverySearchQuery(event.target.value)}
-                                            placeholder="Search accounts"
-                                            aria-label="Search accounts"
-                                        />
-                                    </label>
-                                    <select
-                                        className={metricStyles.acctSelect}
-                                        value={recoveryFilter}
-                                        onChange={(event) => setRecoveryFilter(event.target.value)}
-                                        aria-label="Filter accounts"
-                                    >
-                                        <option value="all">All types</option>
-                                        <optgroup label="Opportunity">
-                                            <option value="opportunity:immediate attention">Immediate attention</option>
-                                            <option value="opportunity:billing recovery">Billing recovery</option>
-                                            <option value="opportunity:upsell opportunity">Upsell opportunity</option>
-                                            <option value="opportunity:reactivation">Reactivation</option>
-                                            <option value="opportunity:expansion momentum">Expansion momentum</option>
-                                        </optgroup>
-                                        <optgroup label="Priority">
-                                            <option value="impact:high">High priority</option>
-                                            <option value="impact:medium">Medium priority</option>
-                                            <option value="impact:low">Low priority</option>
-                                        </optgroup>
-                                        <optgroup label="Next step">
-                                            <option value="action:payment">Email card link</option>
-                                            <option value="action:email">Send email</option>
-                                            <option value="action:check-in">Check-in</option>
-                                            <option value="action:expansion">Expansion</option>
-                                        </optgroup>
-                                    </select>
-                                </div>
-                            </div>
-
-                            <div className={metricStyles.acctTableWrap}>
-                                <table className={metricStyles.acctTable}>
-                                    <thead>
-                                        <tr>
-                                            <th scope="col">Account</th>
-                                            <th scope="col">Priority</th>
-                                            <th scope="col">Opportunity</th>
-                                            <th scope="col" className={metricStyles.acctNum}>At stake</th>
-                                            <th scope="col">Next step</th>
-                                            <th scope="col"><span className={metricStyles.srOnly}>Actions</span></th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {recoveryLoading ? (
-                                            <tr>
-                                                <td colSpan={6} className={metricStyles.acctEmpty}>Loading accounts…</td>
-                                            </tr>
-                                        ) : recoveryError ? (
-                                            <tr>
-                                                <td colSpan={6} className={metricStyles.acctEmpty}>{recoveryError}</td>
-                                            </tr>
-                                        ) : accountPageRows.length === 0 ? (
-                                            <tr>
-                                                <td colSpan={6} className={metricStyles.acctEmpty}>
-                                                    <strong>
-                                                        {accountsTab === "open" && accountCounts.all > 0
-                                                            ? "All caught up"
-                                                            : accountsTab === "handled"
-                                                                ? "Nothing marked handled yet"
-                                                                : "No accounts found"}
-                                                    </strong>
-                                                    <span>
-                                                        {accountsTab === "open" && accountCounts.all > 0
-                                                            ? "Every account in this list has been handled."
-                                                            : recoverySearchQuery || recoveryFilter !== "all"
-                                                                ? "Try a different search or filter."
-                                                                : "Accounts with revenue at stake appear here automatically."}
-                                                    </span>
-                                                </td>
-                                            </tr>
-                                        ) : (
-                                            accountPageRows.map((row) => {
-                                                const priority = getQueueImpactLabel(row);
-                                                const nextStep = row.suggestedAction || row.action || "Review account";
-                                                const isPayment = isBillingRecoveryRow(row);
-                                                const handled = isHandled(row);
-                                                return (
-                                                    <tr
-                                                        key={`${row.id}-${row.type || "recovery"}`}
-                                                        className={handled ? metricStyles.acctRowHandled : undefined}
-                                                        onClick={() => setDrawerRow(row)}
-                                                    >
-                                                        <td>
-                                                            <button
-                                                                type="button"
-                                                                className={metricStyles.acctName}
-                                                                onClick={(event) => {
-                                                                    event.stopPropagation();
-                                                                    setDrawerRow(row);
-                                                                }}
-                                                            >
-                                                                <span className={metricStyles.acctAvatar} aria-hidden="true">
-                                                                    {row.name.trim().charAt(0).toUpperCase() || "?"}
-                                                                </span>
-                                                                <span>
-                                                                    <strong>{row.name}</strong>
-                                                                    <small>{row.email || getQueueDomain(row)}</small>
-                                                                </span>
-                                                            </button>
-                                                        </td>
-                                                        <td>
-                                                            <span className={`${metricStyles.acctPriority} ${metricStyles[`prio_${priority.toLowerCase()}`] ?? ""}`}>
-                                                                <i aria-hidden="true" />
-                                                                {priority}
-                                                            </span>
-                                                        </td>
-                                                        <td className={metricStyles.acctMuted}>{row.opportunity || formatQueueType(row.type)}</td>
-                                                        <td className={metricStyles.acctNum}>
-                                                            {formatCurrencyFromMinor(Number(row.valueMinor || 0), workspaceCurrency)}
-                                                        </td>
-                                                        <td className={metricStyles.acctStep}>{nextStep}</td>
-                                                        <td className={metricStyles.acctActions}>
-                                                            {handled ? (
-                                                                <span className={metricStyles.acctDone}>
-                                                                    <Check size={13} strokeWidth={2} aria-hidden="true" />
-                                                                    Handled
-                                                                </span>
-                                                            ) : (
-                                                                <button
-                                                                    type="button"
-                                                                    className={metricStyles.acctBtn}
-                                                                    onClick={(event) => {
-                                                                        event.stopPropagation();
-                                                                        openRecoveryEmailModal(row);
-                                                                    }}
-                                                                >
-                                                                    <Mail size={13} strokeWidth={1.8} aria-hidden="true" />
-                                                                    {isPayment ? "Email card link" : "Email"}
-                                                                </button>
-                                                            )}
-                                                            <button
-                                                                type="button"
-                                                                className={`${metricStyles.acctIconBtn} ${handled ? metricStyles.acctIconBtnOn : ""}`}
-                                                                onClick={(event) => {
-                                                                    event.stopPropagation();
-                                                                    toggleHandled(row);
-                                                                }}
-                                                                aria-pressed={handled}
-                                                                aria-label={handled ? `Mark ${row.name} not handled` : `Mark ${row.name} handled`}
-                                                                title={handled ? "Mark not handled" : "Mark handled"}
-                                                            >
-                                                                <Check size={14} strokeWidth={2} aria-hidden="true" />
-                                                            </button>
-                                                        </td>
-                                                    </tr>
-                                                );
-                                            })
-                                        )}
-                                    </tbody>
-                                </table>
-                            </div>
-
-                            <div className={metricStyles.acctFooter}>
-                                <span>
-                                    {accountRows.length
-                                        ? `${accountPage * RECOVERY_ROWS_PER_PAGE + 1}–${Math.min(
-                                            (accountPage + 1) * RECOVERY_ROWS_PER_PAGE,
-                                            accountRows.length
-                                        )} of ${accountRows.length}`
-                                        : "0 accounts"}
-                                    {" · "}
-                                    {formatCurrencyFromMinor(
-                                        accountRows.reduce((sum, row) => sum + Number(row.valueMinor || 0), 0),
-                                        workspaceCurrency
-                                    )}{" "}
-                                    at stake
-                                </span>
-                                <div className={metricStyles.acctPager}>
-                                    <button
-                                        type="button"
-                                        disabled={accountPage <= 0}
-                                        onClick={() => setRecoveryPage(Math.max(0, accountPage - 1))}
-                                    >
-                                        Previous
-                                    </button>
-                                    <button
-                                        type="button"
-                                        disabled={accountPage >= accountPageCount - 1}
-                                        onClick={() => setRecoveryPage(Math.min(accountPageCount - 1, accountPage + 1))}
-                                    >
-                                        Next
-                                    </button>
-                                </div>
-                            </div>
-                        </section>
-                    ) : null}
-
-
-
-                    {emailModalOpen && emailModalRow ? (
-                        <RetentionEmailModal
-                            key={`${emailModalRow.type}-${emailModalRow.id}`}
-                            name={emailModalRow.name}
-                            to={emailModalRow.email || null}
-                            opportunity={emailModalRow.opportunity || formatQueueType(emailModalRow.type)}
-                            value={formatCurrencyFromMinor(Number(emailModalRow.valueMinor || 0), workspaceCurrency)}
-                            from={[
-                                emailSender?.senderName || user?.displayName || "Team",
-                                emailSender?.senderEmail ? `<${emailSender.senderEmail}>` : emailSender?.companyName,
-                            ].filter(Boolean).join(emailSender?.senderEmail ? " " : ", ")}
-                            senderReady={emailSender?.verified !== false}
-                            draft={{
-                                subject: emailSubject,
-                                message: emailBody,
-                            }}
-                            note={cardLinkNote}
-                            error={sendEmailError}
-                            sending={sendingEmail}
-                            onChange={(change) => {
-                                if (change.subject !== undefined) setEmailSubject(change.subject);
-                                if (change.message !== undefined) setEmailBody(change.message);
-                            }}
-                            companyName={emailCompanyName}
-                            extras={emailExtras}
-                            cardLink={cardLink}
-                            onExtras={changeEmailExtras}
-                            onWrite={writeWithClaude}
-                            onClose={closeRecoveryEmailModal}
-                            onSend={sendRecoveryEmail}
-                        />
-                    ) : null}
                 </div >
             </>
 
@@ -5964,30 +4600,6 @@ export default function AnalyticsPage() {
             ) : (
                 content
             )}
-            <AccountDrawer
-                account={drawerAccount}
-                handled={drawerRow ? isHandled(drawerRow) : false}
-                onClose={closeAccountDrawer}
-                onPrimary={() => {
-                    if (!drawerRow) return;
-                    const row = drawerRow;
-                    setDrawerRow(null);
-                    openRecoveryEmailModal(row);
-                }}
-                onAsk={() => {
-                    if (!drawerRow) return;
-                    const row = drawerRow;
-                    setDrawerRow(null);
-                    openAsk(
-                        `Tell me about ${row.name}: why are they in the queue (${row.whyNow || row.reason}), how urgent is it, and how should I approach "${row.suggestedAction || row.action}"?`
-                    );
-                }}
-                onToggleHandled={() => drawerRow && toggleHandled(drawerRow)}
-                onOpenAccount={() => {
-                    if (!drawerRow) return;
-                    router.push(getAccountHref(drawerRow.accountRiskId || drawerRow.id));
-                }}
-            />
         </div>
     );
 }

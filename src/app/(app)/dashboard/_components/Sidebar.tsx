@@ -15,7 +15,7 @@ type NavItem = {
 const nav: NavItem[] = [
     { label: "Overview", href: "/dashboard", icon: "fi fi-rr-apps" },
     { label: "Accounts", href: "/dashboard/accounts-at-risk", icon: "fi fi-rr-users-alt" },
-    { label: "Retention Impact", href: "/dashboard/progress", icon: "fi fi-rr-shield-check" },
+    { label: "Outcomes", href: "/dashboard/progress", icon: "fi fi-rr-shield-check" },
     { label: "Inbox", href: "/dashboard/inbox", icon: "fi fi-rr-envelope" },
     { label: "Metrics", href: "/dashboard/analytics", icon: "fi fi-rr-chart-line-up" },
     { label: "Integrations", href: "/dashboard/integrations", icon: "fi fi-rr-apps-add" },
