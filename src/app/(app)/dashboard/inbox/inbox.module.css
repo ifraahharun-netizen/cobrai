@@ -564,9 +564,14 @@
 /* Email-style reader */
 .readerHead {
     align-items: center;
+    /* When the column is narrow the buttons drop to their own line
+       instead of squeezing the subject to nothing. */
+    flex-wrap: wrap;
+    row-gap: 10px;
 }
 
 .readerTitle {
+    flex: 1 1 180px;
     min-width: 0;
 }
 
@@ -579,8 +584,9 @@
 
 .readerMetaLine {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 10px;
+    gap: 4px 10px;
     margin-top: 6px;
     font-size: 12px;
     color: var(--faint);
@@ -1107,6 +1113,28 @@
     }
 }
 
+/* Too narrow for four columns: the account panel slides over the conversation
+   instead of wrapping underneath it. Below 860px everything stacks. */
+@media (min-width: 861px) and (max-width: 1100px) {
+    .shellWithPanel {
+        position: relative;
+    }
+
+    .shellWithPanel .panelClose {
+        display: inline-flex;
+    }
+
+    .shellWithPanel .panel {
+        position: absolute;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 5;
+        width: min(320px, 85%);
+        box-shadow: -8px 0 24px rgba(0, 0, 0, 0.08);
+    }
+}
+
 @media (max-width: 860px) {
     .page {
         padding: 24px 16px;
@@ -1114,7 +1142,8 @@
 
     .shell,
     .shellWithPanel {
-        grid-template-columns: 1fr;
+        /* minmax(0, …): a plain 1fr won't shrink below its widest child. */
+        grid-template-columns: minmax(0, 1fr);
         height: auto;
     }
 
@@ -1959,4 +1988,53 @@
 .topic_Feedback {
     background: #ccfbf1;
     color: #0f766e;
+}
+
+/* "Send again" on a reply that failed or was only saved. */
+.metaAction {
+    border: 1px solid var(--line-soft);
+    background: transparent;
+    border-radius: 6px;
+    padding: 2px 8px;
+    font: inherit;
+    font-size: 12px;
+    color: inherit;
+    cursor: pointer;
+}
+
+.metaAction:hover:not(:disabled) {
+    background: rgba(0, 0, 0, 0.04);
+}
+
+.metaAction:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+/* Close button inside the account panel: only where the panel overlays the conversation. */
+.panelClose {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    margin-left: auto;
+    flex: none;
+    border: 1px solid var(--line-soft);
+    border-radius: 8px;
+    background: #fff;
+    color: inherit;
+    cursor: pointer;
+}
+
+.panelClose:hover {
+    background: rgba(0, 0, 0, 0.04);
+}
+
+/* The dashboard pads pages by 8px (not 24px) below 760px, so pull out by the
+   same amount; otherwise the inbox's right edge is cut off on phones. */
+@media (max-width: 760px) {
+    .page {
+        margin: -8px;
+    }
 }
