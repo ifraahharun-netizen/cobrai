@@ -1,17 +1,17 @@
 /* Inbox: three-pane mail layout in the Console style used across the dashboard. */
 
 .page {
-    --ink: #1f1e1b;
-    --muted: #6f6e69;
-    --faint: #9a9893;
-    --line: #ebebeb;
-    --line-soft: #f3f3f3;
-    --wash: #fafafa;
-    --accent: #c96442;
+    --ink: var(--tc-1f1e1b, #1f1e1b);
+    --muted: var(--tc-6f6e69, #6f6e69);
+    --faint: var(--tc-9a9893, #9a9893);
+    --line: var(--tc-ebebeb, #ebebeb);
+    --line-soft: var(--tc-f3f3f3, #f3f3f3);
+    --wash: var(--tc-fafafa, #fafafa);
+    --accent: var(--tc-c96442, #c96442);
     min-height: 100vh;
     margin: -24px;
     padding: 40px 48px 40px;
-    background: #ffffff;
+    background: var(--tc-ffffff, #ffffff);
     color: var(--ink);
     display: flex;
     flex-direction: column;
@@ -72,15 +72,15 @@
 .banner code {
     padding: 1px 5px;
     border-radius: 4px;
-    background: #fff;
+    background: var(--tc-ffffff, #fff);
     border: 1px solid var(--line);
     font-size: 12px;
 }
 
 .error {
-    border-color: #f1d3cc;
-    background: #fdf5f3;
-    color: #a2412b;
+    border-color: var(--tc-f1d3cc, #f1d3cc);
+    background: var(--tc-fdf5f3, #fdf5f3);
+    color: var(--tc-a2412b, #a2412b);
 }
 
 /* Shell */
@@ -92,7 +92,7 @@
     border: 1px solid var(--line);
     border-radius: 10px;
     overflow: hidden;
-    background: #fff;
+    background: var(--tc-ffffff, #fff);
 }
 
 /* Folders */
@@ -102,7 +102,7 @@
     gap: 2px;
     padding: 12px 8px;
     border-right: 1px solid var(--line);
-    background: #fff;
+    background: var(--tc-ffffff, #fff);
 }
 
 .folder {
@@ -136,13 +136,13 @@
 }
 
 .folder:hover {
-    background: #f5f5f5;
+    background: var(--tc-f5f5f5, #f5f5f5);
     color: var(--ink);
 }
 
 .folderActive,
 .folderActive:hover {
-    background: #f0f0f0;
+    background: var(--tc-f0f0f0, #f0f0f0);
     color: var(--ink);
     font-weight: 500;
 }
@@ -172,7 +172,7 @@
 }
 
 .search:focus-within {
-    border-color: #d4d4d4;
+    border-color: var(--tc-d4d4d4, #d4d4d4);
 }
 
 .search input {
@@ -200,7 +200,7 @@
     padding: 12px 14px;
     border: 0;
     border-bottom: 1px solid var(--line-soft);
-    background: #fff;
+    background: var(--tc-ffffff, #fff);
     font: inherit;
     text-align: left;
     color: var(--ink);
@@ -213,7 +213,7 @@
 
 .rowActive,
 .rowActive:hover {
-    background: #f5f5f5;
+    background: var(--tc-f5f5f5, #f5f5f5);
     box-shadow: inset 2px 0 0 var(--ink);
 }
 
@@ -225,7 +225,7 @@
     width: 30px;
     height: 30px;
     border-radius: 50%;
-    background: #f2f2f2;
+    background: var(--tc-f2f2f2, #f2f2f2);
     color: var(--muted);
     font-size: 11px;
     font-weight: 600;
@@ -311,7 +311,7 @@
     width: 6px;
     height: 6px;
     border-radius: 50%;
-    background: #a9b8c9;
+    background: var(--tc-a9b8c9, #a9b8c9);
 }
 
 .rowTags .tagReply::before {
@@ -319,7 +319,7 @@
 }
 
 .rowTags .tagFailed::before {
-    background: #c2412d;
+    background: var(--tc-c2412d, #c2412d);
 }
 
 .unreadDot {
@@ -390,7 +390,7 @@
     padding: 0 12px;
     border: 1px solid var(--line);
     border-radius: 6px;
-    background: #fff;
+    background: var(--tc-ffffff, #fff);
     color: var(--ink);
     font: inherit;
     font-size: 13px;
@@ -405,11 +405,11 @@
 .buttonPrimary {
     border-color: var(--ink);
     background: var(--ink);
-    color: #fff;
+    color: var(--tc-ffffff, #fff);
 }
 
 .buttonPrimary:hover {
-    background: #34332f;
+    background: var(--tc-34332f, #34332f);
 }
 
 .buttonPrimary:disabled {
@@ -430,7 +430,7 @@
     padding: 14px 16px;
     border: 1px solid var(--line);
     border-radius: 8px;
-    background: #fff;
+    background: var(--tc-ffffff, #fff);
 }
 
 .messageMine {
@@ -495,11 +495,11 @@
 }
 
 .metaBad {
-    color: #b23a26;
+    color: var(--tc-b23a26, #b23a26);
 }
 
 .metaWarn {
-    color: #9a6a12;
+    color: var(--tc-9a6a12, #9a6a12);
 }
 
 /* Composer */
@@ -524,7 +524,7 @@
 }
 
 .composer textarea:focus {
-    border-color: #d4d4d4;
+    border-color: var(--tc-d4d4d4, #d4d4d4);
 }
 
 .composerBar {
@@ -544,18 +544,18 @@
 }
 
 .notice_ok {
-    background: #eef6ef;
-    color: #2f6b3a;
+    background: var(--tc-eef6ef, #eef6ef);
+    color: var(--tc-2f6b3a, #2f6b3a);
 }
 
 .notice_warn {
-    background: #fbf4e6;
-    color: #85600f;
+    background: var(--tc-fbf4e6, #fbf4e6);
+    color: var(--tc-85600f, #85600f);
 }
 
 .notice_error {
-    background: #fdf0ed;
-    color: #a2412b;
+    background: var(--tc-fdf0ed, #fdf0ed);
+    color: var(--tc-a2412b, #a2412b);
 }
 
 /* Channels */
@@ -620,7 +620,7 @@
 
 .avatarMine {
     background: var(--ink);
-    color: #fff;
+    color: var(--tc-ffffff, #fff);
 }
 
 .emailFrom {
@@ -708,12 +708,12 @@
 .composeBox {
     border: 1px solid var(--line);
     border-radius: 10px;
-    box-shadow: 0 1px 3px rgba(31, 30, 27, 0.05);
+    box-shadow: 0 1px 3px var(--ts-1f1e1b-5, rgba(31, 30, 27, 0.05));
     overflow: hidden;
 }
 
 .composeBox:focus-within {
-    border-color: #d4d4d4;
+    border-color: var(--tc-d4d4d4, #d4d4d4);
 }
 
 .composeField {
@@ -758,7 +758,7 @@
     gap: 12px;
     padding: 10px 14px;
     border-top: 1px solid var(--line-soft);
-    background: #fff;
+    background: var(--tc-ffffff, #fff);
     font-size: 12px;
     color: var(--faint);
 }
@@ -775,7 +775,7 @@
     height: 30px;
     border: 1px solid var(--line);
     border-radius: 6px;
-    background: #fff;
+    background: var(--tc-ffffff, #fff);
     color: var(--muted);
     cursor: pointer;
 }
@@ -792,7 +792,7 @@
     min-width: 0;
     min-height: 0;
     border-left: 1px solid var(--line);
-    background: #fff;
+    background: var(--tc-ffffff, #fff);
 }
 
 .panelTop {
@@ -809,7 +809,7 @@
     width: 42px;
     height: 42px;
     border-radius: 50%;
-    background: #f2f2f2;
+    background: var(--tc-f2f2f2, #f2f2f2);
     color: var(--muted);
     font-size: 14px;
     font-weight: 600;
@@ -930,7 +930,7 @@
 }
 
 .fields a {
-    color: #2f5d9b;
+    color: var(--tc-2f5d9b, #2f5d9b);
     text-decoration: none;
 }
 
@@ -960,15 +960,15 @@
 }
 
 .tone_good {
-    background: #3f9a5a;
+    background: var(--tc-3f9a5a, #3f9a5a);
 }
 
 .tone_warn {
-    background: #d39b2a;
+    background: var(--tc-d39b2a, #d39b2a);
 }
 
 .tone_bad {
-    background: #c2412d;
+    background: var(--tc-c2412d, #c2412d);
 }
 
 .scoreRow {
@@ -999,7 +999,7 @@
     display: block;
     height: 100%;
     border-radius: inherit;
-    background: #3f9a5a;
+    background: var(--tc-3f9a5a, #3f9a5a);
 }
 
 .barRisk i {
@@ -1069,7 +1069,7 @@
 }
 
 .foldToggle:hover {
-    background: #f0f0f0;
+    background: var(--tc-f0f0f0, #f0f0f0);
     color: var(--ink);
 }
 
@@ -1175,15 +1175,15 @@
 }
 
 .acctStatus_good .statusDot {
-    background: #3f9a5a;
+    background: var(--tc-3f9a5a, #3f9a5a);
 }
 
 .acctStatus_warn .statusDot {
-    background: #d39b2a;
+    background: var(--tc-d39b2a, #d39b2a);
 }
 
 .acctStatus_bad .statusDot {
-    background: #c2412d;
+    background: var(--tc-c2412d, #c2412d);
 }
 
 .acctRisk {
@@ -1200,11 +1200,11 @@
 }
 
 .trendUp {
-    color: #b23a26;
+    color: var(--tc-b23a26, #b23a26);
 }
 
 .trendDown {
-    color: #3a7d4f;
+    color: var(--tc-3a7d4f, #3a7d4f);
 }
 
 .acctStats {
@@ -1289,7 +1289,7 @@
     margin: 0;
     font-size: 13px;
     font-weight: 500;
-    color: #b23a26;
+    color: var(--tc-b23a26, #b23a26);
 }
 
 .acctFooter {
@@ -1328,7 +1328,7 @@
 }
 
 .rowStar:hover {
-    background: #f0f0f0;
+    background: var(--tc-f0f0f0, #f0f0f0);
     color: var(--ink);
 }
 
@@ -1336,7 +1336,7 @@
 .rowStarOn:hover,
 .iconButton.iconButtonStarred,
 .iconButton.iconButtonStarred:hover {
-    color: #d49a1f;
+    color: var(--tc-d49a1f, #d49a1f);
 }
 
 /* Rich-text reply editor */
@@ -1367,7 +1367,7 @@
 
 .editor a,
 .emailBodyHtml a {
-    color: #2f5d9b;
+    color: var(--tc-2f5d9b, #2f5d9b);
 }
 
 .editorPlaceholder {
@@ -1390,8 +1390,8 @@
     padding: 4px 6px;
     border: 1px solid var(--line-soft);
     border-radius: 8px;
-    background: #fff;
-    box-shadow: 0 1px 2px rgba(31, 30, 27, 0.04);
+    background: var(--tc-ffffff, #fff);
+    box-shadow: 0 1px 2px var(--ts-1f1e1b-4, rgba(31, 30, 27, 0.04));
 }
 
 .toolSelect {
@@ -1449,7 +1449,7 @@
 
 .toolButtonOn,
 .toolButtonOn:hover {
-    background: #f0f0f0;
+    background: var(--tc-f0f0f0, #f0f0f0);
     color: var(--ink);
 }
 
@@ -1490,14 +1490,14 @@
     padding: 8px;
     border: 1px solid var(--line);
     border-radius: 8px;
-    background: #fff;
-    box-shadow: 0 6px 20px rgba(31, 30, 27, 0.1);
+    background: var(--tc-ffffff, #fff);
+    box-shadow: 0 6px 20px var(--ts-1f1e1b-10, rgba(31, 30, 27, 0.1));
 }
 
 .swatch {
     width: 20px;
     height: 20px;
-    border: 1px solid rgba(0, 0, 0, 0.08);
+    border: 1px solid var(--tc-000000-8, rgba(0, 0, 0, 0.08));
     border-radius: 50%;
     cursor: pointer;
 }
@@ -1569,7 +1569,7 @@
 }
 
 .folders {
-    background: #fff;
+    background: var(--tc-ffffff, #fff);
 }
 
 @media (max-width: 860px) {

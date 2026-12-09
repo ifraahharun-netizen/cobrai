@@ -1,9 +1,9 @@
 .panel {
-    background: #ffffff;
-    border: 1px solid rgba(15, 23, 42, 0.10);
+    background: var(--tc-ffffff, #ffffff);
+    border: 1px solid var(--tc-0f172a-10, rgba(15, 23, 42, 0.10));
     border-radius: 18px;
     padding: 14px;
-    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
+    box-shadow: 0 6px 18px var(--ts-0f172a-6, rgba(15, 23, 42, 0.06));
     display: grid;
     gap: 12px;
 }
@@ -26,8 +26,8 @@
 }
 
 .cta {
-    border: 1px solid rgba(124, 92, 255, 0.35);
-    background: rgba(124, 92, 255, 0.14);
+    border: 1px solid var(--tc-7c5cff-35, rgba(124, 92, 255, 0.35));
+    background: var(--tc-7c5cff-14, rgba(124, 92, 255, 0.14));
     border-radius: 12px;
     padding: 10px 12px;
     cursor: pointer;
@@ -35,7 +35,7 @@
 }
 
 .table {
-    border: 1px solid rgba(15, 23, 42, 0.08);
+    border: 1px solid var(--tc-0f172a-8, rgba(15, 23, 42, 0.08));
     border-radius: 16px;
     overflow: hidden;
 }
@@ -50,14 +50,14 @@
 }
 
 .headRow {
-    background: #f7f9ff;
+    background: var(--tc-f7f9ff, #f7f9ff);
     font-size: 12px;
     font-weight: 800;
     opacity: 0.85;
 }
 
 .bodyRow {
-    border-top: 1px solid rgba(15, 23, 42, 0.06);
+    border-top: 1px solid var(--tc-0f172a-6, rgba(15, 23, 42, 0.06));
     font-size: 13px;
 }
 
@@ -80,22 +80,22 @@
     padding: 6px 10px;
     border-radius: 999px;
     width: fit-content;
-    border: 1px solid rgba(15, 23, 42, 0.10);
+    border: 1px solid var(--tc-0f172a-10, rgba(15, 23, 42, 0.10));
 }
 
 .high {
-    background: rgba(255, 87, 87, 0.14);
-    border-color: rgba(255, 87, 87, 0.30);
+    background: var(--tc-ff5757-14, rgba(255, 87, 87, 0.14));
+    border-color: var(--tc-ff5757-30, rgba(255, 87, 87, 0.30));
 }
 
 .med {
-    background: rgba(255, 185, 70, 0.18);
-    border-color: rgba(255, 185, 70, 0.32);
+    background: var(--tc-ffb946-18, rgba(255, 185, 70, 0.18));
+    border-color: var(--tc-ffb946-32, rgba(255, 185, 70, 0.32));
 }
 
 .low {
-    background: rgba(43, 255, 136, 0.14);
-    border-color: rgba(43, 255, 136, 0.28);
+    background: var(--tc-2bff88-14, rgba(43, 255, 136, 0.14));
+    border-color: var(--tc-2bff88-28, rgba(43, 255, 136, 0.28));
 }
 
 .reason {

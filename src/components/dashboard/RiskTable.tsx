@@ -17,26 +17,26 @@ export default function AtRiskTable({ rows }: { rows: Row[] }) {
     return (
         <div
             style={{
-                border: "1px solid rgba(0,0,0,0.08)",
+                border: "1px solid var(--tc-000000-8, rgba(0,0,0,0.08))",
                 borderRadius: 16,
-                background: "#fff",
-                boxShadow: "0 8px 22px rgba(0,0,0,0.04)",
+                background: "var(--tc-ffffff, #fff)",
+                boxShadow: "0 8px 22px var(--ts-000000-4, rgba(0,0,0,0.04))",
                 overflow: "hidden",
             }}
         >
             <div style={{ padding: 14, display: "flex", justifyContent: "space-between", gap: 12 }}>
                 <div>
                     <div style={{ fontWeight: 900 }}>Customers at risk</div>
-                    <div style={{ fontSize: 12, color: "rgba(0,0,0,0.55)" }}>
+                    <div style={{ fontSize: 12, color: "var(--tc-000000-55, rgba(0,0,0,0.55))" }}>
                         Ordered by churn probability × MRR
                     </div>
                 </div>
 
                 <button
                     style={{
-                        border: "1px solid rgba(0,0,0,0.10)",
-                        background: "#111",
-                        color: "#fff",
+                        border: "1px solid var(--tc-000000-10, rgba(0,0,0,0.10))",
+                        background: "var(--tc-111111, #111)",
+                        color: "var(--tc-ffffff, #fff)",
                         padding: "10px 12px",
                         borderRadius: 999,
                         fontWeight: 900,
@@ -48,12 +48,12 @@ export default function AtRiskTable({ rows }: { rows: Row[] }) {
                 </button>
             </div>
 
-            <div style={{ borderTop: "1px solid rgba(0,0,0,0.06)" }} />
+            <div style={{ borderTop: "1px solid var(--tc-000000-6, rgba(0,0,0,0.06))" }} />
 
             <div style={{ overflowX: "auto" }}>
                 <table style={{ width: "100%", borderCollapse: "collapse" }}>
                     <thead>
-                        <tr style={{ background: "#fafafa" }}>
+                        <tr style={{ background: "var(--tc-fafafa, #fafafa)" }}>
                             {["#", "Customer", "Segment", "Risk", "Top driver", "MRR"].map((h) => (
                                 <th
                                     key={h}
@@ -61,7 +61,7 @@ export default function AtRiskTable({ rows }: { rows: Row[] }) {
                                         textAlign: "left",
                                         fontSize: 12,
                                         padding: "10px 14px",
-                                        color: "rgba(0,0,0,0.6)",
+                                        color: "var(--tc-000000-60, rgba(0,0,0,0.6))",
                                         fontWeight: 800,
                                     }}
                                 >
@@ -76,10 +76,10 @@ export default function AtRiskTable({ rows }: { rows: Row[] }) {
                             const risk = r.churnRisk ?? 0;
                             const p = pill(risk);
                             return (
-                                <tr key={r.id} style={{ borderTop: "1px solid rgba(0,0,0,0.06)" }}>
+                                <tr key={r.id} style={{ borderTop: "1px solid var(--tc-000000-6, rgba(0,0,0,0.06))" }}>
                                     <td style={{ padding: "12px 14px", fontWeight: 800 }}>{idx + 1}</td>
                                     <td style={{ padding: "12px 14px", fontWeight: 800 }}>{r.name}</td>
-                                    <td style={{ padding: "12px 14px", color: "rgba(0,0,0,0.7)" }}>
+                                    <td style={{ padding: "12px 14px", color: "var(--tc-000000-70, rgba(0,0,0,0.7))" }}>
                                         {r.segment ?? "—"}
                                     </td>
                                     <td style={{ padding: "12px 14px" }}>
@@ -98,7 +98,7 @@ export default function AtRiskTable({ rows }: { rows: Row[] }) {
                                             {p.text} ({risk})
                                         </span>
                                     </td>
-                                    <td style={{ padding: "12px 14px", color: "rgba(0,0,0,0.7)" }}>
+                                    <td style={{ padding: "12px 14px", color: "var(--tc-000000-70, rgba(0,0,0,0.7))" }}>
                                         {r.topDriver ?? "—"}
                                     </td>
                                     <td style={{ padding: "12px 14px", fontWeight: 800 }}>

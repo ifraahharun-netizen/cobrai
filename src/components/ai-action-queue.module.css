@@ -1,9 +1,9 @@
 .card {
-    background: #ffffff;
-    border: 1px solid #edf0f4;
+    background: var(--tc-ffffff, #ffffff);
+    border: 1px solid var(--tc-edf0f4, #edf0f4);
     border-radius: 20px;
     padding: 16px;
-    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.035);
+    box-shadow: 0 10px 28px var(--ts-0f172a-4, rgba(15, 23, 42, 0.035));
 }
 
 .header {
@@ -14,18 +14,18 @@
     display: flex;
     align-items: center;
     gap: 7px;
-    color: #111827;
+    color: var(--tc-111827, #111827);
     font-size: 13px;
     font-weight: 560;
 }
 
 .title svg {
-    color: #64748b;
+    color: var(--tc-64748b, #64748b);
 }
 
 .header p {
     margin: 4px 0 0;
-    color: #6b7280;
+    color: var(--tc-6b7280, #6b7280);
     font-size: 11.5px;
     line-height: 1.4;
 }
@@ -38,8 +38,8 @@
 
 .queueItem {
     width: 100%;
-    border: 1px solid #eef1f5;
-    background: #ffffff;
+    border: 1px solid var(--tc-eef1f5, #eef1f5);
+    background: var(--tc-ffffff, #ffffff);
     border-radius: 16px;
     padding: 11px;
     display: grid;
@@ -52,9 +52,9 @@
 }
 
 .queueItem:hover {
-    border-color: #d9dee7;
-    background: #fcfdff;
-    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.045);
+    border-color: var(--tc-d9dee7, #d9dee7);
+    background: var(--tc-fcfdff, #fcfdff);
+    box-shadow: 0 10px 24px var(--ts-0f172a-5, rgba(15, 23, 42, 0.045));
     transform: translateY(-1px);
 }
 
@@ -62,9 +62,9 @@
     width: 36px;
     height: 36px;
     border-radius: 12px;
-    background: #ffffff;
-    border: 1px solid #eef1f5;
-    color: #64748b;
+    background: var(--tc-ffffff, #ffffff);
+    border: 1px solid var(--tc-eef1f5, #eef1f5);
+    color: var(--tc-64748b, #64748b);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -82,13 +82,13 @@
 }
 
 .queueTop strong {
-    color: #111827;
+    color: var(--tc-111827, #111827);
     font-size: 12.5px;
     font-weight: 560;
 }
 
 .queueTop span {
-    color: #111827;
+    color: var(--tc-111827, #111827);
     font-size: 12px;
     font-weight: 520;
     white-space: nowrap;
@@ -100,7 +100,7 @@
 .queueValue small {
     display: block;
     margin-top: 3px;
-    color: #6b7280;
+    color: var(--tc-6b7280, #6b7280);
     font-size: 10.5px;
     line-height: 1.3;
 }
@@ -117,20 +117,20 @@
 }
 
 .queueValue strong {
-    color: #111827;
+    color: var(--tc-111827, #111827);
     font-size: 12px;
     font-weight: 560;
 }
 
 .queueItem>svg {
-    color: #9ca3af;
+    color: var(--tc-9ca3af, #9ca3af);
 }
 
 .overlay {
     position: fixed;
     inset: 0;
     z-index: 90;
-    background: rgba(15, 23, 42, 0.18);
+    background: var(--ts-0f172a-18, rgba(15, 23, 42, 0.18));
     backdrop-filter: blur(2px);
     display: flex;
     justify-content: flex-end;
@@ -139,8 +139,8 @@
 .panel {
     width: min(1060px, calc(100vw - 28px));
     height: 100%;
-    background: #ffffff;
-    border-left: 1px solid #edf0f4;
+    background: var(--tc-ffffff, #ffffff);
+    border-left: 1px solid var(--tc-edf0f4, #edf0f4);
     padding: 22px;
     overflow: hidden;
     animation: slideIn 180ms ease forwards;
@@ -171,7 +171,7 @@
 
 .panelHeader h3 {
     margin: 0;
-    color: #111827;
+    color: var(--tc-111827, #111827);
     font-size: 18px;
     font-weight: 560;
     letter-spacing: -0.03em;
@@ -179,7 +179,7 @@
 
 .panelHeader p {
     margin: 4px 0 0;
-    color: #6b7280;
+    color: var(--tc-6b7280, #6b7280);
     font-size: 12px;
     line-height: 1.4;
 }
@@ -188,9 +188,9 @@
     width: 32px;
     height: 32px;
     border-radius: 999px;
-    border: 1px solid #eef1f5;
-    background: #ffffff;
-    color: #374151;
+    border: 1px solid var(--tc-eef1f5, #eef1f5);
+    background: var(--tc-ffffff, #ffffff);
+    color: var(--tc-374151, #374151);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -198,7 +198,7 @@
 }
 
 .closeButton:hover {
-    background: #f8fafc;
+    background: var(--tc-f8fafc, #f8fafc);
 }
 
 .panelSummary {
@@ -207,24 +207,24 @@
 }
 
 .panelSummary span {
-    color: #6b7280;
+    color: var(--tc-6b7280, #6b7280);
     font-size: 11px;
 }
 
 .panelSummary strong {
     display: block;
     margin-top: 3px;
-    color: #111827;
+    color: var(--tc-111827, #111827);
     font-size: 26px;
     font-weight: 560;
     letter-spacing: -0.04em;
 }
 
 .customerTable {
-    border: 1px solid #eef1f5;
+    border: 1px solid var(--tc-eef1f5, #eef1f5);
     border-radius: 18px;
     overflow: hidden;
-    background: #ffffff;
+    background: var(--tc-ffffff, #ffffff);
     flex: 1;
     min-height: 0;
 }
@@ -239,12 +239,12 @@
 
 .customerTableHead {
     padding: 9px 12px;
-    background: #fbfcfd;
-    border-bottom: 1px solid #eef1f5;
+    background: var(--tc-fbfcfd, #fbfcfd);
+    border-bottom: 1px solid var(--tc-eef1f5, #eef1f5);
 }
 
 .customerTableHead span {
-    color: #6b7280;
+    color: var(--tc-6b7280, #6b7280);
     font-size: 10.5px;
     font-weight: 560;
 }
@@ -252,7 +252,7 @@
 .customerTableRow {
     min-height: 82px;
     padding: 10px 12px;
-    border-bottom: 1px solid #eef1f5;
+    border-bottom: 1px solid var(--tc-eef1f5, #eef1f5);
     position: relative;
 }
 
@@ -269,7 +269,7 @@
 
 .accountCell strong {
     display: block;
-    color: #111827;
+    color: var(--tc-111827, #111827);
     font-size: 12.5px;
     font-weight: 560;
     white-space: nowrap;
@@ -280,7 +280,7 @@
 .accountCell small {
     display: block;
     margin-top: 3px;
-    color: #4b5563;
+    color: var(--tc-4b5563, #4b5563);
     font-size: 10.5px;
     font-weight: 520;
     white-space: nowrap;
@@ -292,9 +292,9 @@
     width: 31px;
     height: 31px;
     border-radius: 999px;
-    background: #ffffff;
-    border: 1px solid #e5e7eb;
-    color: #64748b;
+    background: var(--tc-ffffff, #ffffff);
+    border: 1px solid var(--tc-e5e7eb, #e5e7eb);
+    color: var(--tc-64748b, #64748b);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -325,23 +325,23 @@
 }
 
 .riskCritical {
-    color: #991b1b;
-    background: #fee2e2;
+    color: var(--tc-991b1b, #991b1b);
+    background: var(--tc-fee2e2, #fee2e2);
 }
 
 .riskHigh {
-    color: #9a3412;
-    background: #ffedd5;
+    color: var(--tc-9a3412, #9a3412);
+    background: var(--tc-ffedd5, #ffedd5);
 }
 
 .riskMedium {
-    color: #854d0e;
-    background: #fef3c7;
+    color: var(--tc-854d0e, #854d0e);
+    background: var(--tc-fef3c7, #fef3c7);
 }
 
 .riskLow {
-    color: #1d4ed8;
-    background: #dbeafe;
+    color: var(--tc-1d4ed8, #1d4ed8);
+    background: var(--tc-dbeafe, #dbeafe);
 }
 
 .reasonCell,
@@ -355,7 +355,7 @@
 .reasonCell p,
 .emailCell p {
     margin: 0;
-    color: #4b5563;
+    color: var(--tc-4b5563, #4b5563);
     font-size: 11px;
     line-height: 1.35;
     display: -webkit-box;
@@ -367,13 +367,13 @@
 .reasonCell small {
     display: block;
     margin-top: 3px;
-    color: #6b7280;
+    color: var(--tc-6b7280, #6b7280);
     font-size: 10px;
 }
 
 .emailCell strong {
     display: block;
-    color: #111827;
+    color: var(--tc-111827, #111827);
     font-size: 11.5px;
     font-weight: 560;
     line-height: 1.35;
@@ -384,7 +384,7 @@
 
 .emailCell p {
     margin-top: 3px;
-    color: #6b7280;
+    color: var(--tc-6b7280, #6b7280);
 }
 
 .mrrCell {
@@ -393,7 +393,7 @@
 
 .mrrCell strong {
     display: block;
-    color: #111827;
+    color: var(--tc-111827, #111827);
     font-size: 12px;
     font-weight: 560;
     white-space: nowrap;
@@ -402,7 +402,7 @@
 .mrrCell small {
     display: block;
     margin-top: 3px;
-    color: #6b7280;
+    color: var(--tc-6b7280, #6b7280);
     font-size: 10px;
     white-space: nowrap;
 }
@@ -416,23 +416,23 @@
 }
 
 .statusNeutral {
-    color: #4b5563;
+    color: var(--tc-4b5563, #4b5563);
 }
 
 .statusSuccess {
-    color: #15803d;
+    color: var(--tc-15803d, #15803d);
 }
 
 .statusPending {
-    color: #9a3412;
+    color: var(--tc-9a3412, #9a3412);
 }
 
 .statusFailed {
-    color: #b91c1c;
+    color: var(--tc-b91c1c, #b91c1c);
 }
 
 .dateCell {
-    color: #6b7280;
+    color: var(--tc-6b7280, #6b7280);
     font-size: 11.5px;
     font-weight: 520;
     white-space: nowrap;
@@ -448,9 +448,9 @@
 }
 
 .actionCell button {
-    border: 1px solid #d9dee7;
-    background: #ffffff;
-    color: #111827;
+    border: 1px solid var(--tc-d9dee7, #d9dee7);
+    background: var(--tc-ffffff, #ffffff);
+    color: var(--tc-111827, #111827);
     border-radius: 10px;
     padding: 7px 9px;
     font-size: 11px;
@@ -460,7 +460,7 @@
 }
 
 .actionCell button:hover:not(:disabled) {
-    background: #f8fafc;
+    background: var(--tc-f8fafc, #f8fafc);
 }
 
 .actionCell button:disabled {
@@ -478,9 +478,9 @@
 }
 
 .pagination button {
-    border: 1px solid #d9dee7;
-    background: #ffffff;
-    color: #111827;
+    border: 1px solid var(--tc-d9dee7, #d9dee7);
+    background: var(--tc-ffffff, #ffffff);
+    color: var(--tc-111827, #111827);
     border-radius: 10px;
     padding: 7px 9px;
     font-size: 11px;
@@ -497,7 +497,7 @@
 }
 
 .pagination span {
-    color: #6b7280;
+    color: var(--tc-6b7280, #6b7280);
     font-size: 11px;
     font-weight: 520;
 }
@@ -506,7 +506,7 @@
     margin-top: 10px;
     border: 0;
     background: transparent;
-    color: #374151;
+    color: var(--tc-374151, #374151);
     font-size: 12px;
     font-weight: 520;
     display: flex;
@@ -518,7 +518,7 @@
 
 .emptyState {
     padding: 22px;
-    color: #6b7280;
+    color: var(--tc-6b7280, #6b7280);
     font-size: 12px;
     text-align: center;
 }
@@ -527,7 +527,7 @@
     position: fixed;
     inset: 0;
     z-index: 9999;
-    background: rgba(15, 23, 42, 0.28);
+    background: var(--ts-0f172a-28, rgba(15, 23, 42, 0.28));
     backdrop-filter: blur(4px);
     display: flex;
     align-items: center;
@@ -539,11 +539,11 @@
     width: min(620px, 100%);
     max-height: 90vh;
     overflow-y: auto;
-    background: #ffffff;
-    border: 1px solid #edf0f4;
+    background: var(--tc-ffffff, #ffffff);
+    border: 1px solid var(--tc-edf0f4, #edf0f4);
     border-radius: 24px;
     padding: 22px;
-    box-shadow: 0 24px 80px rgba(15, 23, 42, 0.18);
+    box-shadow: 0 24px 80px var(--ts-0f172a-18, rgba(15, 23, 42, 0.18));
     position: relative;
     z-index: 10000;
 }
@@ -557,7 +557,7 @@
 
 .emailModalHeader h3 {
     margin: 0;
-    color: #111827;
+    color: var(--tc-111827, #111827);
     font-size: 21px;
     font-weight: 560;
     letter-spacing: -0.04em;
@@ -565,17 +565,17 @@
 
 .emailModalHeader p {
     margin: 5px 0 0;
-    color: #6b7280;
+    color: var(--tc-6b7280, #6b7280);
     font-size: 12px;
 }
 
 .emailModalHeader button {
     width: 28px;
     height: 28px;
-    border: 1px solid #eef1f5;
+    border: 1px solid var(--tc-eef1f5, #eef1f5);
     border-radius: 999px;
-    background: #ffffff;
-    color: #6b7280;
+    background: var(--tc-ffffff, #ffffff);
+    color: var(--tc-6b7280, #6b7280);
     cursor: pointer;
 }
 
@@ -587,7 +587,7 @@
 .emailField span {
     display: block;
     margin-bottom: 7px;
-    color: #6b7280;
+    color: var(--tc-6b7280, #6b7280);
     font-size: 12px;
     font-weight: 520;
 }
@@ -595,10 +595,10 @@
 .emailField input,
 .emailField textarea {
     width: 100%;
-    border: 1px solid #e5e7eb;
+    border: 1px solid var(--tc-e5e7eb, #e5e7eb);
     border-radius: 14px;
-    background: #ffffff;
-    color: #111827;
+    background: var(--tc-ffffff, #ffffff);
+    color: var(--tc-111827, #111827);
     padding: 13px 14px;
     font-size: 13px;
     font-family: inherit;
@@ -607,8 +607,8 @@
 
 .emailField input:focus,
 .emailField textarea:focus {
-    border-color: #cbd5e1;
-    box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.035);
+    border-color: var(--tc-cbd5e1, #cbd5e1);
+    box-shadow: 0 0 0 3px var(--ts-0f172a-4, rgba(15, 23, 42, 0.035));
 }
 
 .emailField textarea {
@@ -625,9 +625,9 @@
 }
 
 .emailModalActions button {
-    border: 1px solid #d9dee7;
-    background: #ffffff;
-    color: #111827;
+    border: 1px solid var(--tc-d9dee7, #d9dee7);
+    background: var(--tc-ffffff, #ffffff);
+    color: var(--tc-111827, #111827);
     border-radius: 12px;
     padding: 10px 16px;
     font-size: 12.5px;
@@ -636,9 +636,9 @@
 }
 
 .emailModalActions button:last-child {
-    background: #111827;
-    border-color: #111827;
-    color: #ffffff;
+    background: var(--tc-111827, #111827);
+    border-color: var(--tc-111827, #111827);
+    color: var(--tc-ffffff, #ffffff);
 }
 
 @media (max-width: 900px) {
@@ -696,12 +696,12 @@
 }
 
 .customerTableRow:hover {
-    background: rgba(231, 231, 242, 0.05);
-    box-shadow: inset 0 0 0 1px rgba(233, 233, 249, 0.1);
+    background: var(--tc-e7e7f2-5, rgba(231, 231, 242, 0.05));
+    box-shadow: inset 0 0 0 1px var(--ts-e9e9f9-10, rgba(233, 233, 249, 0.1));
 }
 
 .customerTableRow:hover .accountCell strong {
-    color: #63bbf1;
+    color: var(--tc-63bbf1, #63bbf1);
 }
 
 /* ========================================================================== */
@@ -734,10 +734,10 @@
 }
 
 .queueTable {
-    border: 1px solid #edf0f4;
+    border: 1px solid var(--tc-edf0f4, #edf0f4);
     border-radius: 14px;
     overflow: hidden;
-    background: #ffffff;
+    background: var(--tc-ffffff, #ffffff);
 }
 
 .queueTableHead,
@@ -751,12 +751,12 @@
 .queueTableHead {
     min-height: 36px;
     padding: 0 14px;
-    background: #fafbfc;
-    border-bottom: 1px solid #edf0f4;
+    background: var(--tc-fafbfc, #fafbfc);
+    border-bottom: 1px solid var(--tc-edf0f4, #edf0f4);
 }
 
 .queueTableHead span {
-    color: #8a94a3;
+    color: var(--tc-8a94a3, #8a94a3);
     font-size: 10px;
     font-weight: 560;
     text-transform: uppercase;
@@ -772,9 +772,9 @@
     min-height: 62px;
     padding: 10px 14px;
     border: 0;
-    border-bottom: 1px solid #edf0f4;
+    border-bottom: 1px solid var(--tc-edf0f4, #edf0f4);
     border-radius: 0;
-    background: #ffffff;
+    background: var(--tc-ffffff, #ffffff);
     box-shadow: none;
     transform: none;
 }
@@ -784,8 +784,8 @@
 }
 
 .queueItem:hover {
-    background: #fbfcfd;
-    border-color: #edf0f4;
+    background: var(--tc-fbfcfd, #fbfcfd);
+    border-color: var(--tc-edf0f4, #edf0f4);
     box-shadow: none;
     transform: none;
 }
@@ -796,7 +796,7 @@
 
 .queueContent strong {
     display: block;
-    color: #111827;
+    color: var(--tc-111827, #111827);
     font-size: 12.5px;
     line-height: 1.25;
     font-weight: 570;
@@ -807,7 +807,7 @@
 
 .queueContent small {
     margin-top: 4px;
-    color: #7b8492;
+    color: var(--tc-7b8492, #7b8492);
     font-size: 10.5px;
     line-height: 1.3;
     white-space: nowrap;
@@ -816,7 +816,7 @@
 }
 
 .queueCount {
-    color: #374151;
+    color: var(--tc-374151, #374151);
     font-size: 12px;
     font-weight: 560;
 }
@@ -837,7 +837,7 @@
 
 .queueOpen {
     justify-self: end;
-    color: #4b5563;
+    color: var(--tc-4b5563, #4b5563);
     font-size: 11px;
     font-weight: 550;
 }
@@ -870,11 +870,11 @@
 .customerTableHead {
     min-height: 38px;
     padding: 0 14px;
-    background: #fafbfc;
+    background: var(--tc-fafbfc, #fafbfc);
 }
 
 .customerTableHead span {
-    color: #8a94a3;
+    color: var(--tc-8a94a3, #8a94a3);
     font-size: 10px;
     text-transform: uppercase;
     letter-spacing: 0.04em;
@@ -887,7 +887,7 @@
 }
 
 .customerTableRow:hover {
-    background: #fbfcfd;
+    background: var(--tc-fbfcfd, #fbfcfd);
     box-shadow: none;
 }
 
@@ -910,13 +910,13 @@
 }
 
 .accountCell small {
-    color: #7b8492;
+    color: var(--tc-7b8492, #7b8492);
     font-size: 10.5px;
     font-weight: 450;
 }
 
 .customerTableRow:hover .accountCell strong {
-    color: #111827;
+    color: var(--tc-111827, #111827);
 }
 
 .riskCritical,
@@ -933,19 +933,19 @@
 }
 
 .riskCritical {
-    color: #b42318;
+    color: var(--tc-b42318, #b42318);
 }
 
 .riskHigh {
-    color: #c2410c;
+    color: var(--tc-c2410c, #c2410c);
 }
 
 .riskMedium {
-    color: #a16207;
+    color: var(--tc-a16207, #a16207);
 }
 
 .riskLow {
-    color: #2563eb;
+    color: var(--tc-2563eb, #2563eb);
 }
 
 .reasonCell p,
@@ -972,23 +972,23 @@
 }
 
 .statusNeutral {
-    color: #475467;
-    background: #f2f4f7;
+    color: var(--tc-475467, #475467);
+    background: var(--tc-f2f4f7, #f2f4f7);
 }
 
 .statusSuccess {
-    color: #067647;
-    background: #ecfdf3;
+    color: var(--tc-067647, #067647);
+    background: var(--tc-ecfdf3, #ecfdf3);
 }
 
 .statusPending {
-    color: #b54708;
-    background: #fffaeb;
+    color: var(--tc-b54708, #b54708);
+    background: var(--tc-fffaeb, #fffaeb);
 }
 
 .statusFailed {
-    color: #b42318;
-    background: #fef3f2;
+    color: var(--tc-b42318, #b42318);
+    background: var(--tc-fef3f2, #fef3f2);
 }
 
 .actionCell {
@@ -1007,7 +1007,7 @@
 .footerLink {
     justify-content: flex-end;
     margin-left: auto;
-    color: #475467;
+    color: var(--tc-475467, #475467);
 }
 
 @media (max-width: 760px) {
@@ -1053,7 +1053,7 @@
     justify-content: center !important;
     padding: 28px !important;
     overflow-y: auto !important;
-    background: rgba(28, 36, 52, 0.38) !important;
+    background: var(--ts-1c2434-38, rgba(28, 36, 52, 0.38)) !important;
     backdrop-filter: blur(9px) !important;
     -webkit-backdrop-filter: blur(9px) !important;
 }
@@ -1063,11 +1063,11 @@
     max-height: calc(100vh - 56px) !important;
     margin: auto !important;
     overflow-y: auto !important;
-    color: #172033 !important;
-    background: #ffffff !important;
-    border: 1px solid #e5eaf0 !important;
+    color: var(--tc-172033, #172033) !important;
+    background: var(--tc-ffffff, #ffffff) !important;
+    border: 1px solid var(--tc-e5eaf0, #e5eaf0) !important;
     border-radius: 20px !important;
-    box-shadow: 0 30px 90px rgba(15, 23, 42, 0.2) !important;
+    box-shadow: 0 30px 90px var(--ts-0f172a-20, rgba(15, 23, 42, 0.2)) !important;
 }
 
 .emailModalHeader {
@@ -1077,7 +1077,7 @@
     align-items: center !important;
     justify-content: space-between !important;
     gap: 20px !important;
-    border-bottom: 1px solid #edf0f4 !important;
+    border-bottom: 1px solid var(--tc-edf0f4, #edf0f4) !important;
 }
 
 .emailModalHeading {
@@ -1093,10 +1093,10 @@
     flex: 0 0 46px !important;
     display: grid !important;
     place-items: center !important;
-    border: 1px solid #e7ebf1 !important;
+    border: 1px solid var(--tc-e7ebf1, #e7ebf1) !important;
     border-radius: 13px !important;
-    background: #f8fafc !important;
-    color: #172033 !important;
+    background: var(--tc-f8fafc, #f8fafc) !important;
+    color: var(--tc-172033, #172033) !important;
 }
 
 .emailModalIcon svg {
@@ -1107,7 +1107,7 @@
 
 .emailModalTitle {
     margin: 0 !important;
-    color: #172033 !important;
+    color: var(--tc-172033, #172033) !important;
     font-size: 19px !important;
     line-height: 1.25 !important;
     font-weight: 500 !important;
@@ -1116,7 +1116,7 @@
 
 .emailModalSubtitle {
     margin: 5px 0 0 !important;
-    color: #8a94a6 !important;
+    color: var(--tc-8a94a6, #8a94a6) !important;
     font-size: 12px !important;
     line-height: 1.45 !important;
     font-weight: 400 !important;
@@ -1129,10 +1129,10 @@
     display: grid !important;
     place-items: center !important;
     padding: 0 !important;
-    border: 1px solid #dfe5ec !important;
+    border: 1px solid var(--tc-dfe5ec, #dfe5ec) !important;
     border-radius: 10px !important;
-    background: #ffffff !important;
-    color: #475569 !important;
+    background: var(--tc-ffffff, #ffffff) !important;
+    color: var(--tc-475569, #475569) !important;
     font-size: 20px !important;
     line-height: 1 !important;
     font-weight: 300 !important;
@@ -1140,9 +1140,9 @@
 }
 
 .emailCloseBtn:hover:not(:disabled) {
-    background: #fafbfc !important;
-    border-color: #cfd6df !important;
-    color: #111827 !important;
+    background: var(--tc-fafbfc, #fafbfc) !important;
+    border-color: var(--tc-cfd6df, #cfd6df) !important;
+    color: var(--tc-111827, #111827) !important;
 }
 
 .emailShell {
@@ -1163,7 +1163,7 @@
 .emailLabel {
     display: block !important;
     margin-bottom: 8px !important;
-    color: #344054 !important;
+    color: var(--tc-344054, #344054) !important;
     font-size: 11px !important;
     line-height: 1.3 !important;
     font-weight: 500 !important;
@@ -1172,10 +1172,10 @@
 .emailInput,
 .emailTextarea {
     width: 100% !important;
-    border: 1px solid #dfe5ec !important;
+    border: 1px solid var(--tc-dfe5ec, #dfe5ec) !important;
     border-radius: 10px !important;
-    background: #ffffff !important;
-    color: #172033 !important;
+    background: var(--tc-ffffff, #ffffff) !important;
+    color: var(--tc-172033, #172033) !important;
     font-family: inherit !important;
     font-size: 12.5px !important;
     font-weight: 400 !important;
@@ -1189,14 +1189,14 @@
 }
 
 .emailInput:read-only {
-    background: #fbfcfd !important;
-    color: #667085 !important;
+    background: var(--tc-fbfcfd, #fbfcfd) !important;
+    color: var(--tc-667085, #667085) !important;
 }
 
 .emailInput:focus,
 .emailTextarea:focus {
-    border-color: #b8c1cf !important;
-    box-shadow: 0 0 0 3px rgba(148, 163, 184, 0.13) !important;
+    border-color: var(--tc-b8c1cf, #b8c1cf) !important;
+    box-shadow: 0 0 0 3px var(--ts-94a3b8-13, rgba(148, 163, 184, 0.13)) !important;
 }
 
 .emailMessageWrap {
@@ -1215,7 +1215,7 @@
     position: absolute !important;
     right: 14px !important;
     bottom: 12px !important;
-    color: #98a2b3 !important;
+    color: var(--tc-98a2b3, #98a2b3) !important;
     font-size: 10.5px !important;
     line-height: 1 !important;
 }
@@ -1223,9 +1223,9 @@
 .emailCtaCard {
     margin-top: 2px !important;
     padding: 18px !important;
-    border: 1px solid #e3e8ef !important;
+    border: 1px solid var(--tc-e3e8ef, #e3e8ef) !important;
     border-radius: 14px !important;
-    background: #ffffff !important;
+    background: var(--tc-ffffff, #ffffff) !important;
 }
 
 .emailCtaHeader {
@@ -1237,20 +1237,20 @@
 
 .emailCtaHeader h3 {
     margin: 0 !important;
-    color: #172033 !important;
+    color: var(--tc-172033, #172033) !important;
     font-size: 13px !important;
     line-height: 1.35 !important;
     font-weight: 500 !important;
 }
 
 .emailCtaHeader h3 span {
-    color: #8a94a6 !important;
+    color: var(--tc-8a94a6, #8a94a6) !important;
     font-weight: 400 !important;
 }
 
 .emailCtaHeader p {
     margin: 5px 0 0 !important;
-    color: #8a94a6 !important;
+    color: var(--tc-8a94a6, #8a94a6) !important;
     font-size: 11px !important;
     line-height: 1.45 !important;
 }
@@ -1274,7 +1274,7 @@
     position: absolute !important;
     inset: 0 !important;
     border-radius: 999px !important;
-    background: #d6dce5 !important;
+    background: var(--tc-d6dce5, #d6dce5) !important;
     transition: background 0.18s ease !important;
 }
 
@@ -1286,13 +1286,13 @@
     width: 16px !important;
     height: 16px !important;
     border-radius: 999px !important;
-    background: #ffffff !important;
-    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.2) !important;
+    background: var(--tc-ffffff, #ffffff) !important;
+    box-shadow: 0 1px 4px var(--ts-0f172a-20, rgba(15, 23, 42, 0.2)) !important;
     transition: transform 0.18s ease !important;
 }
 
 .emailCtaToggle input:checked+span {
-    background: #2563eb !important;
+    background: var(--tc-2563eb, #2563eb) !important;
 }
 
 .emailCtaToggle input:checked+span::after {
@@ -1302,7 +1302,7 @@
 .emailCtaContent {
     margin-top: 17px !important;
     padding-top: 17px !important;
-    border-top: 1px solid #edf0f4 !important;
+    border-top: 1px solid var(--tc-edf0f4, #edf0f4) !important;
 }
 
 .emailCtaFields {
@@ -1323,10 +1323,10 @@
     align-items: center !important;
     justify-content: center !important;
     padding: 10px 16px !important;
-    border: 1px solid #dfe5ec !important;
+    border: 1px solid var(--tc-dfe5ec, #dfe5ec) !important;
     border-radius: 10px !important;
-    background: #ffffff !important;
-    color: #172033 !important;
+    background: var(--tc-ffffff, #ffffff) !important;
+    color: var(--tc-172033, #172033) !important;
     font-size: 12px !important;
     line-height: 1.2 !important;
     font-weight: 500 !important;
@@ -1335,18 +1335,18 @@
 }
 
 .emailCtaPreview:hover {
-    background: #fafbfc !important;
-    border-color: #cfd6df !important;
-    color: #111827 !important;
+    background: var(--tc-fafbfc, #fafbfc) !important;
+    border-color: var(--tc-cfd6df, #cfd6df) !important;
+    color: var(--tc-111827, #111827) !important;
 }
 
 .emailError {
     margin-top: 14px !important;
     padding: 11px 12px !important;
-    border: 1px solid #fecaca !important;
+    border: 1px solid var(--tc-fecaca, #fecaca) !important;
     border-radius: 10px !important;
-    background: #fef2f2 !important;
-    color: #991b1b !important;
+    background: var(--tc-fef2f2, #fef2f2) !important;
+    color: var(--tc-991b1b, #991b1b) !important;
     font-size: 11.5px !important;
 }
 
@@ -1357,7 +1357,7 @@
     gap: 10px !important;
     margin-top: 18px !important;
     padding-top: 18px !important;
-    border-top: 1px solid #edf0f4 !important;
+    border-top: 1px solid var(--tc-edf0f4, #edf0f4) !important;
 }
 
 .emailCancelBtn,
@@ -1365,10 +1365,10 @@
     min-width: 94px !important;
     height: 40px !important;
     padding: 0 15px !important;
-    border: 1px solid #dfe5ec !important;
+    border: 1px solid var(--tc-dfe5ec, #dfe5ec) !important;
     border-radius: 10px !important;
-    background: #ffffff !important;
-    color: #172033 !important;
+    background: var(--tc-ffffff, #ffffff) !important;
+    color: var(--tc-172033, #172033) !important;
     font-family: inherit !important;
     font-size: 11.5px !important;
     font-weight: 500 !important;
@@ -1377,9 +1377,9 @@
 
 .emailCancelBtn:hover:not(:disabled),
 .emailSendBtn:hover:not(:disabled) {
-    background: #fafbfc !important;
-    border-color: #cfd6df !important;
-    color: #111827 !important;
+    background: var(--tc-fafbfc, #fafbfc) !important;
+    border-color: var(--tc-cfd6df, #cfd6df) !important;
+    color: var(--tc-111827, #111827) !important;
 }
 
 .emailCancelBtn:disabled,

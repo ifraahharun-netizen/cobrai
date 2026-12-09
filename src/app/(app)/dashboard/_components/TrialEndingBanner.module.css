@@ -5,10 +5,10 @@
     gap: 12px;
     margin: 0 0 16px;
     padding: 10px 12px 10px 14px;
-    border: 1px solid #e8e6dc;
+    border: 1px solid var(--tc-e8e6dc, #e8e6dc);
     border-radius: 10px;
-    background: #fafaf9;
-    color: #1f1e1d;
+    background: var(--tc-fafaf9, #fafaf9);
+    color: var(--tc-1f1e1d, #1f1e1d);
 }
 
 .icon {
@@ -17,19 +17,19 @@
     width: 28px;
     height: 28px;
     border-radius: 8px;
-    background: #ffffff;
-    color: #3d3d3a;
+    background: var(--tc-ffffff, #ffffff);
+    color: var(--tc-3d3d3a, #3d3d3a);
 }
 
 .text {
     margin: 0;
-    color: #3d3d3a;
+    color: var(--tc-3d3d3a, #3d3d3a);
     font-size: 13.5px;
     line-height: 1.45;
 }
 
 .text strong {
-    color: #1f1e1d;
+    color: var(--tc-1f1e1d, #1f1e1d);
     font-weight: 600;
 }
 
@@ -38,10 +38,10 @@
     align-items: center;
     gap: 6px;
     padding: 7px 12px;
-    border: 1px solid #1f1e1d;
+    border: 1px solid var(--tc-1f1e1d, #1f1e1d);
     border-radius: 8px;
-    background: #1f1e1d;
-    color: #ffffff;
+    background: var(--tc-1f1e1d, #1f1e1d);
+    color: var(--tc-ffffff, #ffffff);
     font: inherit;
     font-size: 13px;
     font-weight: 500;
@@ -50,7 +50,7 @@
 }
 
 .cta:hover {
-    background: #000000;
+    background: var(--tc-000000, #000000);
 }
 
 .dismiss {
@@ -61,18 +61,18 @@
     border: 0;
     border-radius: 8px;
     background: transparent;
-    color: #8a8984;
+    color: var(--tc-8a8984, #8a8984);
     cursor: pointer;
 }
 
 .dismiss:hover {
-    background: #f0efec;
-    color: #1f1e1d;
+    background: var(--tc-f0efec, #f0efec);
+    color: var(--tc-1f1e1d, #1f1e1d);
 }
 
 .cta:focus-visible,
 .dismiss:focus-visible {
-    outline: 2px solid #1f1e1d;
+    outline: 2px solid var(--tc-1f1e1d, #1f1e1d);
     outline-offset: 2px;
 }
 

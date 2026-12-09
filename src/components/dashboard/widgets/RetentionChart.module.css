@@ -1,9 +1,9 @@
 .panel {
-    background: #ffffff;
-    border: 1px solid rgba(15, 23, 42, 0.10);
+    background: var(--tc-ffffff, #ffffff);
+    border: 1px solid var(--tc-0f172a-10, rgba(15, 23, 42, 0.10));
     border-radius: 18px;
     padding: 14px;
-    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
+    box-shadow: 0 6px 18px var(--ts-0f172a-6, rgba(15, 23, 42, 0.06));
     display: grid;
     gap: 12px;
 }
@@ -36,16 +36,16 @@
 .tabActive {
     border-radius: 12px;
     padding: 9px 10px;
-    border: 1px solid rgba(15, 23, 42, 0.12);
-    background: #ffffff;
+    border: 1px solid var(--tc-0f172a-12, rgba(15, 23, 42, 0.12));
+    background: var(--tc-ffffff, #ffffff);
     cursor: pointer;
     font-weight: 700;
     font-size: 12px;
 }
 
 .tabActive {
-    background: rgba(110, 231, 255, 0.20);
-    border-color: rgba(110, 231, 255, 0.55);
+    background: var(--tc-6ee7ff-20, rgba(110, 231, 255, 0.20));
+    border-color: var(--tc-6ee7ff-55, rgba(110, 231, 255, 0.55));
 }
 
 .controls {
@@ -66,20 +66,20 @@
 .pillActive {
     border-radius: 999px;
     padding: 8px 10px;
-    border: 1px solid rgba(15, 23, 42, 0.12);
-    background: #ffffff;
+    border: 1px solid var(--tc-0f172a-12, rgba(15, 23, 42, 0.12));
+    background: var(--tc-ffffff, #ffffff);
     font-size: 12px;
     font-weight: 700;
 }
 
 .pillActive {
-    background: rgba(124, 92, 255, 0.14);
-    border-color: rgba(124, 92, 255, 0.35);
+    background: var(--tc-7c5cff-14, rgba(124, 92, 255, 0.14));
+    border-color: var(--tc-7c5cff-35, rgba(124, 92, 255, 0.35));
 }
 
 .range {
-    border: 1px solid rgba(15, 23, 42, 0.12);
-    background: #f7f9ff;
+    border: 1px solid var(--tc-0f172a-12, rgba(15, 23, 42, 0.12));
+    background: var(--tc-f7f9ff, #f7f9ff);
     border-radius: 12px;
     padding: 8px 10px;
     font-size: 12px;
@@ -89,8 +89,8 @@
 
 .chartWrap {
     border-radius: 16px;
-    border: 1px solid rgba(15, 23, 42, 0.08);
-    background: linear-gradient(180deg, #f7f9ff, #ffffff);
+    border: 1px solid var(--tc-0f172a-8, rgba(15, 23, 42, 0.08));
+    background: linear-gradient(180deg, var(--tc-f7f9ff, #f7f9ff), var(--tc-ffffff, #ffffff));
     padding: 12px;
 }
 
@@ -101,12 +101,12 @@
 }
 
 .area {
-    fill: rgba(110, 231, 255, 0.18);
+    fill: var(--tc-6ee7ff-18, rgba(110, 231, 255, 0.18));
 }
 
 .line {
     fill: none;
-    stroke: rgba(124, 92, 255, 0.95);
+    stroke: var(--tc-7c5cff-95, rgba(124, 92, 255, 0.95));
     stroke-width: 2;
 }
 
@@ -133,9 +133,9 @@
 }
 
 .dotA {
-    background: rgba(124, 92, 255, 0.95);
+    background: var(--tc-7c5cff-95, rgba(124, 92, 255, 0.95));
 }
 
 .dotB {
-    background: rgba(15, 23, 42, 0.35);
+    background: var(--tc-0f172a-35, rgba(15, 23, 42, 0.35));
 }
