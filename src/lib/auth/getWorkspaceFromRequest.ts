@@ -25,7 +25,15 @@ function extractBearerToken(req: Request) {
  */
 export async function getWorkspaceFromRequest(req: Request, options: { allowLocked?: boolean } = {}) {
     const token = extractBearerToken(req);
-    const decoded = await verifyFirebaseIdToken(token);
+    const decoded = await verifyFirebaseIdToken(token).catch((error: unknown) => {
+        // A malformed, expired or revoked sign-in is the caller's problem (401),
+        // not a server error. Anything else (e.g. Firebase not configured) still throws.
+        const code = (error as { code?: unknown } | null)?.code;
+        if (typeof code === "string" && code.startsWith("auth/")) {
+            throw new AuthError("Your session has expired. Please sign in again.", 401);
+        }
+        throw error;
+    });
 
     const user = await prisma.user.findUnique({
         where: { firebaseUid: decoded.uid },

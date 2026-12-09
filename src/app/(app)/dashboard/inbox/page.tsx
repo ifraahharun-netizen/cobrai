@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { getFirebaseAuth } from "@/lib/firebase.client";
 import {
+    isValidEmail,
     splitQuotedReply,
     threadInFolder,
     type InboxAccount,
@@ -168,7 +169,8 @@ export default function InboxPage() {
     // The draft belongs to one conversation, so switching threads starts fresh.
     const [draftState, setDraftState] = useState({ key: "", text: "", html: "" });
     const [sending, setSending] = useState(false);
-    const [notice, setNotice] = useState<{ tone: "ok" | "warn" | "error"; text: string } | null>(null);
+    // A notice belongs to the conversation it is about, so it doesn't follow you to another one.
+    const [notice, setNotice] = useState<{ key: string; tone: "ok" | "warn" | "error"; text: string } | null>(null);
     const [showAccount, setShowAccount] = useState(true);
     // Remember whether the folders column was folded (same approach as the main sidebar).
     const [foldersFolded, setFoldersFolded] = useState(() => {
@@ -618,28 +620,41 @@ export default function InboxPage() {
         const error = await threadAction(thread, starred ? "star" : "unstar");
         if (error) {
             updateThread(thread.key, (t) => ({ ...t, starred: !starred }));
-            setNotice({ tone: "error", text: error });
+            setNotice({ key: thread.key, tone: "error", text: error });
         }
     }
 
     function openThread(thread: InboxThread) {
         setSelectedKey(thread.key);
         setNotice(null);
-        if (thread.unread > 0) {
-            updateThread(thread.key, (t) => ({
-                ...t,
-                unread: 0,
-                messages: t.messages.map((m) => ({ ...m, read: true })),
-            }));
-            void threadAction(thread, "read");
-        }
     }
 
-    function toggleArchive(thread: InboxThread) {
+    // Mark the conversation on screen read, including the one opened for you
+    // when the page loads or you change folder, not only one you click.
+    const selectedUnread = selected?.unread ?? 0;
+    useEffect(() => {
+        if (!selected || selectedUnread === 0) return;
+        updateThread(selected.key, (t) => ({
+            ...t,
+            unread: 0,
+            messages: t.messages.map((m) => ({ ...m, read: true })),
+        }));
+        void threadAction(selected, "read");
+        // Only when another conversation is shown or new mail arrives in it.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [selectedKeyNow, selectedUnread]);
+
+    async function toggleArchive(thread: InboxThread) {
         const archive = !thread.archived;
+        // Keep it open, so it doesn't vanish mid-click when it leaves this folder.
+        setSelectedKey(thread.key);
         updateThread(thread.key, (t) => ({ ...t, archived: archive }));
-        void threadAction(thread, archive ? "archive" : "unarchive");
-        setNotice({ tone: "ok", text: archive ? "Conversation archived." : "Moved back to the inbox." });
+        setNotice({ key: thread.key, tone: "ok", text: archive ? "Conversation archived." : "Moved back to the inbox." });
+        const error = await threadAction(thread, archive ? "archive" : "unarchive");
+        if (error) {
+            updateThread(thread.key, (t) => ({ ...t, archived: !archive }));
+            setNotice({ key: thread.key, tone: "error", text: error });
+        }
     }
 
     async function sendReply() {
@@ -668,7 +683,7 @@ export default function InboxPage() {
                 preview: message.bodyText.slice(0, 140),
             }));
             replyRef.current?.clear();
-            setNotice({ tone: "warn", text: "Demo data: the reply was added here but not sent." });
+            setNotice({ key: selected.key, tone: "warn", text: "Demo data: the reply was added here but not sent." });
             return;
         }
 
@@ -685,6 +700,7 @@ export default function InboxPage() {
                 body: JSON.stringify({
                     to: selected.counterpartEmail,
                     subject: selected.subject,
+                    threadKey: selected.key,
                     body: draft.text,
                     html: draft.html || null,
                     // Our id for the message; the server looks up its email Message-ID.
@@ -706,7 +722,9 @@ export default function InboxPage() {
                 updateThread(selected.key, (t) => ({
                     ...t,
                     messages: [...t.messages, message],
-                    needsReply: false,
+                    // Only a reply that went out answers the customer.
+                    needsReply: message.status === "sent" ? false : t.needsReply,
+                    failed: t.failed || message.status === "failed",
                     lastAt: message.createdAt,
                     preview: message.bodyText.slice(0, 140),
                 }));
@@ -715,11 +733,15 @@ export default function InboxPage() {
             replyRef.current?.clear();
             setNotice(
                 json?.status === "sent"
-                    ? { tone: "ok", text: "Reply sent." }
-                    : { tone: json?.status === "failed" ? "error" : "warn", text: json?.notice || "Reply saved but not sent." }
+                    ? { key: selected.key, tone: "ok", text: "Reply sent." }
+                    : {
+                        key: selected.key,
+                        tone: json?.status === "failed" ? "error" : "warn",
+                        text: json?.notice || "Reply saved but not sent.",
+                    }
             );
         } catch (error) {
-            setNotice({ tone: "error", text: error instanceof Error ? error.message : "Could not send the reply." });
+            setNotice({ key: selected.key, tone: "error", text: error instanceof Error ? error.message : "Could not send the reply." });
         } finally {
             setSending(false);
         }
@@ -737,8 +759,8 @@ export default function InboxPage() {
 
             {data?.setupRequired ? (
                 <div className={styles.banner} role="status">
-                    Showing sent emails only. To receive replies, apply the inbox database migration
-                    (<code>npx prisma migrate deploy</code>) and connect inbound email.
+                    Showing sent emails only: replies can&apos;t be shown on this workspace yet. Please contact
+                    support so we can turn them on.
                 </div>
             ) : null}
 
@@ -800,7 +822,15 @@ export default function InboxPage() {
 
                     <div className={styles.listScroll}>
                         {!data && !loadError ? <p className={styles.empty}>Loading…</p> : null}
-                        {data && visible.length === 0 ? <p className={styles.empty}>Nothing here.</p> : null}
+                        {data && visible.length === 0 ? (
+                            <p className={styles.empty}>
+                                {threads.length === 0
+                                    ? "No emails yet. Retention emails you send from Accounts show up here, with your customers' replies."
+                                    : query.trim()
+                                      ? `No conversations match “${query.trim()}”.`
+                                      : "No conversations in this folder."}
+                            </p>
+                        ) : null}
 
                         {visible.map((thread) => (
                             <div key={thread.key} className={styles.rowWrap}>
@@ -904,21 +934,19 @@ export default function InboxPage() {
                                     >
                                         <CornerUpLeft size={15} strokeWidth={1.8} aria-hidden="true" />
                                     </button>
-                                    {selected.hasReply ? (
-                                        <button
-                                            type="button"
-                                            className={styles.iconButton}
-                                            onClick={() => toggleArchive(selected)}
-                                            aria-label={selected.archived ? "Unarchive" : "Archive"}
-                                            title={selected.archived ? "Unarchive" : "Archive"}
-                                        >
-                                            {selected.archived ? (
-                                                <ArchiveRestore size={15} strokeWidth={1.8} aria-hidden="true" />
-                                            ) : (
-                                                <Archive size={15} strokeWidth={1.8} aria-hidden="true" />
-                                            )}
-                                        </button>
-                                    ) : null}
+                                    <button
+                                        type="button"
+                                        className={styles.iconButton}
+                                        onClick={() => void toggleArchive(selected)}
+                                        aria-label={selected.archived ? "Unarchive" : "Archive"}
+                                        title={selected.archived ? "Unarchive" : "Archive"}
+                                    >
+                                        {selected.archived ? (
+                                            <ArchiveRestore size={15} strokeWidth={1.8} aria-hidden="true" />
+                                        ) : (
+                                            <Archive size={15} strokeWidth={1.8} aria-hidden="true" />
+                                        )}
+                                    </button>
                                     <button
                                         type="button"
                                         className={`${styles.iconButton} ${showAccount && panelTab === "claude" ? styles.iconButtonOn : ""}`}
@@ -984,7 +1012,7 @@ export default function InboxPage() {
                                                 <div className={styles.emailFrom}>
                                                     <div>
                                                         <strong>{name}</strong>
-                                                        {message.fromName && message.fromEmail !== "you" ? (
+                                                        {message.fromName && isValidEmail(message.fromEmail) ? (
                                                             <span>&lt;{message.fromEmail}&gt;</span>
                                                         ) : null}
                                                     </div>
@@ -997,7 +1025,7 @@ export default function InboxPage() {
                                                     )}
                                                 </div>
                                                 <div className={styles.emailWhen}>
-                                                    {mine ? (
+                                                    {mine && message.status !== "failed" && message.status !== "not_sent" ? (
                                                         <span className={styles.emailTag}>
                                                             <CobraiMark size={11} />
                                                             Sent via Resend
@@ -1076,7 +1104,7 @@ export default function InboxPage() {
                                 })}
 
                                 <div className={styles.compose}>
-                                    {notice ? (
+                                    {notice && notice.key === selected.key ? (
                                         <p className={`${styles.notice} ${styles[`notice_${notice.tone}`]}`} role="status">
                                             {notice.text}
                                         </p>
@@ -1118,7 +1146,11 @@ export default function InboxPage() {
                             </div>
                         </>
                     ) : (
-                        <p className={styles.empty}>Select a conversation.</p>
+                        <p className={styles.empty}>
+                            {data && threads.length === 0
+                                ? "When a customer replies to a retention email, the conversation opens here."
+                                : "Select a conversation."}
+                        </p>
                     )}
                 </section>
 

@@ -177,6 +177,12 @@ export function buildThreads(
     for (const [key, list] of byKey) {
         list.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
         const last = list[list.length - 1];
+        // The latest message that reached the other side: a reply that failed or
+        // was only saved doesn't answer the customer.
+        const lastDelivered =
+            [...list].reverse().find(
+                (message) => message.direction === "inbound" || (message.status !== "failed" && message.status !== "not_sent")
+            ) ?? last;
         const counterpart =
             last.direction === "inbound" ? last.fromEmail : last.toEmail;
         const first = list[0];
@@ -200,7 +206,7 @@ export function buildThreads(
             unread: list.filter((message) => message.direction === "inbound" && !message.read).length,
             starred: false,
             hasReply: list.some((message) => message.direction === "inbound"),
-            needsReply: last.direction === "inbound",
+            needsReply: lastDelivered.direction === "inbound",
             archived: list.every((message) => message.archived),
             opened: list.some((message) => Boolean(message.openedAt)),
             failed: list.some((message) => message.status === "failed"),
@@ -226,7 +232,8 @@ export function threadInFolder(thread: InboxThread, folder: InboxFolder) {
     if (folder === "needsReply") return thread.needsReply;
     if (folder === "replied") return thread.hasReply;
     if (folder === "opened") return thread.opened;
-    if (folder === "sent") return !thread.hasReply;
+    // Failed emails have their own folder: they were never sent.
+    if (folder === "sent") return !thread.hasReply && !thread.failed;
     if (folder === "failed") return thread.failed;
     return true;
 }

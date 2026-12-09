@@ -4,7 +4,7 @@ import prisma from "@/lib/prisma";
 import { AuthError, getWorkspaceFromRequest } from "@/lib/auth/getWorkspaceFromRequest";
 import { ratelimit } from "@/lib/rateLimit";
 import { replyToAddressFor } from "@/lib/replyDomain";
-import { isValidEmail, replySubject, threadKeyFor } from "@/lib/inbox";
+import { isValidEmail, normaliseSubject, replySubject, threadKeyFor } from "@/lib/inbox";
 import { sanitizeEmailHtml } from "@/lib/emailHtml";
 
 export const runtime = "nodejs";
@@ -61,7 +61,25 @@ export async function POST(req: Request) {
             return NextResponse.json({ error: `Message is too long (max ${MAX_BODY} characters).` }, { status: 400 });
         }
 
-        const threadKey = threadKeyFor(to, subject);
+        // Normally the recipient + subject. A conversation can also hold replies
+        // from a colleague's address (see inboxIngest), so keep the reply in the
+        // conversation it was written in when that one includes this recipient.
+        const requestedKey = typeof raw?.threadKey === "string" ? raw.threadKey.slice(0, 500) : "";
+        const inRequestedThread =
+            requestedKey && requestedKey.endsWith(`|${normaliseSubject(subject)}`)
+                ? await prisma.inboxMessage.findFirst({
+                    where: {
+                        workspaceId,
+                        threadKey: requestedKey,
+                        OR: [
+                            { fromEmail: { equals: to, mode: "insensitive" } },
+                            { toEmail: { equals: to, mode: "insensitive" } },
+                        ],
+                    },
+                    select: { id: true },
+                })
+                : null;
+        const threadKey = inRequestedThread ? requestedKey : threadKeyFor(to, subject);
 
         // The recipient must be someone this workspace is already talking to.
         const [customer, priorInbound] = await Promise.all([
@@ -144,7 +162,7 @@ export async function POST(req: Request) {
             }
         } else {
             notice = !senderEmail || !verified
-                ? "Saved but not sent: verify your sending domain in Settings first."
+                ? "Saved but not sent: verify your sending domain in Integrations → Resend first."
                 : "Saved but not sent: email delivery is turned off (EMAIL_DELIVERY_ENABLED).";
         }
 
