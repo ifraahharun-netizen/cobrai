@@ -2,18 +2,18 @@
    and a centred column so nothing stretches across wide screens. */
 
 .page {
-    --ink: #1f1e1b;
-    --muted: #6f6e69;
-    --line: #e8e6df;
-    --wash: #faf9f7;
-    --accent: #1f1e1b;
-    --blue: #2563eb;
-    --danger: #c8502b;
+    --ink: var(--tc-1f1e1b, #1f1e1b);
+    --muted: var(--tc-6f6e69, #6f6e69);
+    --line: var(--tc-e8e6df, #e8e6df);
+    --wash: var(--tc-faf9f7, #faf9f7);
+    --accent: var(--tc-1f1e1b, #1f1e1b);
+    --blue: var(--tc-2563eb, #2563eb);
+    --danger: var(--tc-c8502b, #c8502b);
     --column: 1040px;
     min-height: 100vh;
     margin: -24px;
     padding: 40px 48px 56px;
-    background: #fff;
+    background: var(--tc-ffffff, #fff);
     color: var(--ink);
 }
 
@@ -28,7 +28,7 @@
     overflow: hidden;
     border: 1px solid var(--line);
     border-radius: 10px;
-    background: #fff;
+    background: var(--tc-ffffff, #fff);
 }
 
 .eyebrow {
@@ -66,7 +66,7 @@
     margin: 24px -40px -8px;
     padding: 4px 0 8px;
     overflow: hidden;
-    mask-image: linear-gradient(to right, transparent 4%, #000 22%, #000 78%, transparent 96%);
+    mask-image: linear-gradient(to right, transparent 4%, var(--tc-000000, #000) 22%, var(--tc-000000, #000) 78%, transparent 96%);
 }
 
 .logoRow {
@@ -87,7 +87,7 @@
     height: 56px;
     border: 1px solid var(--line);
     border-radius: 12px;
-    background: #fff;
+    background: var(--tc-ffffff, #fff);
     box-shadow: 0 2px 6px rgb(16 24 32 / 5%);
 }
 
@@ -110,7 +110,7 @@
 }
 
 .form input::placeholder {
-    color: #70797d;
+    color: var(--tc-70797d, #70797d);
 }
 
 /* Buttons */
@@ -125,7 +125,7 @@
     padding: 0 14px;
     border: 1px solid var(--line);
     border-radius: 8px;
-    background: #fff;
+    background: var(--tc-ffffff, #fff);
     color: var(--ink);
     font: inherit;
     font-size: 13px;
@@ -141,21 +141,21 @@
 .buttonPrimary {
     border-color: var(--accent);
     background: var(--accent);
-    color: #fff;
+    color: var(--tc-ffffff, #fff);
 }
 
 .buttonPrimary:hover:not(:disabled) {
-    background: #333333;
+    background: var(--tc-333333, #333333);
 }
 
 .buttonDanger {
     border-color: var(--danger);
     background: var(--danger);
-    color: #fff;
+    color: var(--tc-ffffff, #fff);
 }
 
 .buttonDanger:hover:not(:disabled) {
-    background: #a94122;
+    background: var(--tc-a94122, #a94122);
 }
 
 .page button:disabled {
@@ -203,7 +203,7 @@
     flex-direction: column;
     border: 1px solid var(--line);
     border-radius: 10px;
-    background: #fff;
+    background: var(--tc-ffffff, #fff);
 }
 
 .cardBody {
@@ -227,7 +227,7 @@
     height: 40px;
     border: 1px solid var(--line);
     border-radius: 8px;
-    background: #fff;
+    background: var(--tc-ffffff, #fff);
 }
 
 .siteLink {
@@ -290,7 +290,7 @@
     padding: 0;
     border: 0;
     border-radius: 99px;
-    background: #d5dadb;
+    background: var(--tc-d5dadb, #d5dadb);
     cursor: pointer;
     transition: background 0.15s ease;
 }
@@ -309,7 +309,7 @@
     width: 16px;
     height: 16px;
     border-radius: 50%;
-    background: #fff;
+    background: var(--tc-ffffff, #fff);
     transition: transform 0.15s ease;
 }
 
@@ -398,7 +398,7 @@
     padding: 20px 22px;
     border: 1px solid var(--line);
     border-radius: 10px;
-    background: #fff;
+    background: var(--tc-ffffff, #fff);
 }
 
 .setupCard .form {
@@ -461,7 +461,7 @@
     overflow: hidden;
     border: 1px solid var(--line);
     border-radius: 8px;
-    background: #fff;
+    background: var(--tc-ffffff, #fff);
     list-style: none;
 }
 
@@ -516,8 +516,8 @@
 }
 
 .dnsStatusGood {
-    background: #eef4ff;
-    color: #1d4ed8;
+    background: var(--tc-eef4ff, #eef4ff);
+    color: var(--tc-1d4ed8, #1d4ed8);
 }
 
 .dnsValue {
@@ -548,7 +548,7 @@
     padding: 0 10px;
     border: 1px solid var(--line);
     border-radius: 6px;
-    background: #fff;
+    background: var(--tc-ffffff, #fff);
     color: var(--ink);
     font: inherit;
     font-size: 12px;
@@ -569,13 +569,13 @@
 }
 
 .panelError {
-    background: #fdf1ed;
-    color: #a63d1b;
+    background: var(--tc-fdf1ed, #fdf1ed);
+    color: var(--tc-a63d1b, #a63d1b);
 }
 
 .panelSuccess {
-    background: #eef4ff;
-    color: #1d4ed8;
+    background: var(--tc-eef4ff, #eef4ff);
+    color: var(--tc-1d4ed8, #1d4ed8);
 }
 
 .panelActions {
@@ -589,8 +589,8 @@
     margin: 0;
     padding: 10px 16px;
     border-top: 1px solid var(--line);
-    background: #fdf1ed;
-    color: #a63d1b;
+    background: var(--tc-fdf1ed, #fdf1ed);
+    color: var(--tc-a63d1b, #a63d1b);
     font-size: 12.5px;
     line-height: 1.5;
 }
@@ -616,7 +616,7 @@
     padding: 0;
     border: 1px solid var(--line);
     border-radius: 12px;
-    background: #fff;
+    background: var(--tc-ffffff, #fff);
     color: var(--ink);
     box-shadow: 0 16px 40px rgb(31 30 27 / 12%);
 }
@@ -690,9 +690,9 @@
     display: block;
     width: 100%;
     padding: 8px 11px;
-    border: 1px solid #dcd9d0;
+    border: 1px solid var(--tc-dcd9d0, #dcd9d0);
     border-radius: 7px;
-    background: #fff;
+    background: var(--tc-ffffff, #fff);
     color: inherit;
     font: inherit;
     font-size: 13.5px;
@@ -706,7 +706,7 @@
 
 .dialogField input::placeholder,
 .dialogField textarea::placeholder {
-    color: #8a8984;
+    color: var(--tc-8a8984, #8a8984);
 }
 
 .dialogField input:focus,
@@ -758,9 +758,9 @@
     display: block;
     width: 100%;
     padding: 10px 12px;
-    border: 1px solid #dcd9d0;
+    border: 1px solid var(--tc-dcd9d0, #dcd9d0);
     border-radius: 8px;
-    background: #fff;
+    background: var(--tc-ffffff, #fff);
     color: inherit;
     font: inherit;
     resize: vertical;
@@ -771,9 +771,9 @@
     width: 100%;
     height: 40px;
     padding: 0 12px;
-    border: 1px solid #dcd9d0;
+    border: 1px solid var(--tc-dcd9d0, #dcd9d0);
     border-radius: 8px;
-    background: #fff;
+    background: var(--tc-ffffff, #fff);
     color: inherit;
     font: inherit;
 }
@@ -789,8 +789,8 @@
     margin: 0;
     padding: 9px 12px;
     border-radius: 7px;
-    background: #fdf1ed;
-    color: #a63d1b;
+    background: var(--tc-fdf1ed, #fdf1ed);
+    color: var(--tc-a63d1b, #a63d1b);
     font-size: 12.5px;
     line-height: 1.5;
 }
@@ -813,7 +813,7 @@
     padding: 11px 16px;
     border-radius: 8px;
     background: var(--ink);
-    color: #fff;
+    color: var(--tc-ffffff, #fff);
     font-size: 13px;
     transform: translateX(-50%);
 }

@@ -8,6 +8,7 @@ import { Plus_Jakarta_Sans } from "next/font/google";
 import { onAuthStateChanged, type User } from "firebase/auth";
 
 import { getFirebaseAuth } from "@/lib/firebase.client";
+import { useApplyTheme } from "@/lib/theme";
 import Sidebar from "./_components/Sidebar";
 import TrialUpgradeGate, {
     type TrialStatus,
@@ -51,6 +52,7 @@ export default function DashboardLayout({
     children: ReactNode;
 }) {
     const router = useRouter();
+    useApplyTheme();
     const logoutTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     const [authChecked, setAuthChecked] = useState(false);

@@ -5,7 +5,7 @@
 .shell {
     display: flex;
     min-height: 100vh;
-    background: #f8fafc;
+    background: var(--tc-f8fafc, #f8fafc);
 }
 
 /* Sidebar layout column */
@@ -20,8 +20,8 @@
         min-width 0.2s ease,
         max-width 0.2s ease,
         flex-basis 0.2s ease;
-    background: #ffffff;
-    border-right: 1px solid #eaecf0;
+    background: var(--tc-ffffff, #ffffff);
+    border-right: 1px solid var(--tc-eaecf0, #eaecf0);
     position: sticky;
     top: 0;
     height: 100vh;
@@ -52,7 +52,7 @@
     min-width: 0;
     min-height: 100vh;
     padding: 24px;
-    background: #ffffff;
+    background: var(--tc-ffffff, #ffffff);
     overflow-x: hidden;
     overflow-y: auto;
 }
@@ -61,14 +61,14 @@
 .page {
     min-height: 100vh;
     padding: 32px;
-    color: #111827;
-    background: #ffffff;
+    color: var(--tc-111827, #111827);
+    background: var(--tc-ffffff, #ffffff);
 }
 
 /* Universal card */
 .card {
-    background: #ffffff;
-    border: 1px solid #e5e7eb;
+    background: var(--tc-ffffff, #ffffff);
+    border: 1px solid var(--tc-e5e7eb, #e5e7eb);
     border-radius: 14px;
     padding: 18px;
 }
@@ -80,9 +80,9 @@
     justify-content: center;
     padding: 8px 14px;
     border-radius: 8px;
-    background: #f1f5f9;
-    color: #ffffff;
-    border: 1px solid #e2e8f0;
+    background: var(--tc-f1f5f9, #f1f5f9);
+    color: var(--tc-ffffff, #ffffff);
+    border: 1px solid var(--tc-e2e8f0, #e2e8f0);
     font-size: 13px;
     font-weight: 500;
     cursor: pointer;
@@ -90,29 +90,29 @@
 }
 
 .btn:hover {
-    background: #e8edf3;
+    background: var(--tc-e8edf3, #e8edf3);
 }
 
 .btn:active {
-    background: #dfe6ee;
+    background: var(--tc-dfe6ee, #dfe6ee);
 }
 
 .btnSecondary {
     background: transparent;
-    border: 1px solid #e2e8f0;
-    color: rgba(255, 255, 255, 0.7);
+    border: 1px solid var(--tc-e2e8f0, #e2e8f0);
+    color: var(--tc-ffffff-70, rgba(255, 255, 255, 0.7));
 }
 
 .btnSecondary:hover {
-    background: #f8fafc;
+    background: var(--tc-f8fafc, #f8fafc);
 }
 
 .loadingScreen {
     min-height: 100vh;
     display: grid;
     place-items: center;
-    background: #fff;
-    color: #111;
+    background: var(--tc-ffffff, #fff);
+    color: var(--tc-111111, #111);
     font-size: 14px;
     font-weight: 500;
 }

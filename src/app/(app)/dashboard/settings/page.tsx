@@ -855,9 +855,9 @@ function SettingsPageContent() {
                                                             flexDirection: "column",
                                                             gap: 6,
                                                             padding: "14px 16px",
-                                                            border: "1px solid #e8eaee",
+                                                            border: "1px solid var(--tc-e8eaee, #e8eaee)",
                                                             borderRadius: 12,
-                                                            background: "#ffffff",
+                                                            background: "var(--tc-ffffff, #ffffff)",
                                                         }}
                                                     >
                                                         <span className={styles.currentPlanMetaLabel}>Renewal date</span>
@@ -879,9 +879,9 @@ function SettingsPageContent() {
                                                             flexDirection: "column",
                                                             gap: 6,
                                                             padding: "14px 16px",
-                                                            border: "1px solid #e8eaee",
+                                                            border: "1px solid var(--tc-e8eaee, #e8eaee)",
                                                             borderRadius: 12,
-                                                            background: "#ffffff",
+                                                            background: "var(--tc-ffffff, #ffffff)",
                                                         }}
                                                     >
                                                         <span className={styles.currentPlanMetaLabel}>Billing status</span>
@@ -933,8 +933,8 @@ function SettingsPageContent() {
                                                     style={{
                                                         padding: 22,
                                                         borderRadius: 26,
-                                                        border: "1px solid rgba(15, 23, 42, 0.08)",
-                                                        background: "#ffffff",
+                                                        border: "1px solid var(--tc-0f172a-8, rgba(15, 23, 42, 0.08))",
+                                                        background: "var(--tc-ffffff, #ffffff)",
                                                     }}
                                                 >
                                                     <div className={styles.planBadge}>Starter</div>
@@ -944,7 +944,7 @@ function SettingsPageContent() {
                                                         style={{
                                                             marginTop: 10,
                                                             marginBottom: 14,
-                                                            color: "#0f172a",
+                                                            color: "var(--tc-0f172a, #0f172a)",
                                                             fontWeight: 650,
                                                         }}
                                                     >
@@ -1003,7 +1003,7 @@ function SettingsPageContent() {
                                                                         height: 18,
                                                                         minWidth: 18,
                                                                         borderRadius: 999,
-                                                                        background: "rgba(29, 155, 240, 0.10)",
+                                                                        background: "var(--tc-1d9bf0-10, rgba(29, 155, 240, 0.10))",
                                                                         display: "inline-flex",
                                                                         alignItems: "center",
                                                                         justifyContent: "center",
@@ -1039,9 +1039,9 @@ function SettingsPageContent() {
                                                         position: "relative",
                                                         padding: 22,
                                                         borderRadius: 26,
-                                                        border: "1px solid rgba(29, 155, 240, 0.16)",
-                                                        background: "linear-gradient(to bottom, rgba(29,155,240,0.03), #ffffff)",
-                                                        boxShadow: "0 10px 30px rgba(29,155,240,0.06)",
+                                                        border: "1px solid var(--tc-1d9bf0-16, rgba(29, 155, 240, 0.16))",
+                                                        background: "linear-gradient(to bottom, var(--tc-1d9bf0-3, rgba(29,155,240,0.03)), var(--tc-ffffff, #ffffff))",
+                                                        boxShadow: "0 10px 30px var(--ts-1d9bf0-6, rgba(29,155,240,0.06))",
                                                     }}
                                                 >
                                                     <span
@@ -1052,7 +1052,7 @@ function SettingsPageContent() {
                                                             padding: "6px 10px",
                                                             borderRadius: 999,
                                                             background: twitterBlue,
-                                                            color: "#ffffff",
+                                                            color: "var(--tc-ffffff, #ffffff)",
                                                             fontSize: 10,
                                                             fontWeight: 700,
                                                             letterSpacing: "0.03em",
@@ -1068,7 +1068,7 @@ function SettingsPageContent() {
                                                         style={{
                                                             marginTop: 10,
                                                             marginBottom: 14,
-                                                            color: "#0f172a",
+                                                            color: "var(--tc-0f172a, #0f172a)",
                                                             fontWeight: 650,
                                                         }}
                                                     >
@@ -1129,7 +1129,7 @@ function SettingsPageContent() {
                                                                         height: 18,
                                                                         minWidth: 18,
                                                                         borderRadius: 999,
-                                                                        background: "rgba(29, 155, 240, 0.10)",
+                                                                        background: "var(--tc-1d9bf0-10, rgba(29, 155, 240, 0.10))",
                                                                         display: "inline-flex",
                                                                         alignItems: "center",
                                                                         justifyContent: "center",
@@ -1223,7 +1223,7 @@ function SettingsPageContent() {
                                             style={{
                                                 marginTop: 24,
                                                 paddingTop: 18,
-                                                borderTop: "1px solid #e8eaee",
+                                                borderTop: "1px solid var(--tc-e8eaee, #e8eaee)",
                                                 display: "flex",
                                                 gap: 10,
                                                 flexWrap: "wrap",
@@ -1266,7 +1266,7 @@ function SettingsPageContent() {
                     style={{
                         position: "fixed",
                         inset: 0,
-                        background: "rgba(15, 23, 42, 0.45)",
+                        background: "var(--ts-0f172a-45, rgba(15, 23, 42, 0.45))",
                         backdropFilter: "blur(3px)",
                         zIndex: 1000,
                         display: "flex",
@@ -1282,10 +1282,10 @@ function SettingsPageContent() {
                             maxWidth: 820,
                             maxHeight: "85vh",
                             overflowY: "auto",
-                            background: "#ffffff",
+                            background: "var(--tc-ffffff, #ffffff)",
                             borderRadius: 24,
-                            boxShadow: "0 24px 80px rgba(15, 23, 42, 0.18)",
-                            border: "1px solid rgba(15, 23, 42, 0.08)",
+                            boxShadow: "0 24px 80px var(--ts-0f172a-18, rgba(15, 23, 42, 0.18))",
+                            border: "1px solid var(--tc-0f172a-8, rgba(15, 23, 42, 0.08))",
                         }}
                         onClick={(e) => e.stopPropagation()}
                     >
@@ -1299,7 +1299,7 @@ function SettingsPageContent() {
                                 borderBottom: "1px solid #e8eaee",
                                 position: "sticky",
                                 top: 0,
-                                background: "#ffffff",
+                                background: "var(--tc-ffffff, #ffffff)",
                                 borderTopLeftRadius: 24,
                                 borderTopRightRadius: 24,
                             }}
@@ -1309,7 +1309,7 @@ function SettingsPageContent() {
                                     margin: 0,
                                     fontSize: 18,
                                     fontWeight: 700,
-                                    color: "#111827",
+                                    color: "var(--tc-111827, #111827)",
                                 }}
                             >
                                 {legalModal === "privacy"
@@ -1327,8 +1327,8 @@ function SettingsPageContent() {
                                     height: 40,
                                     borderRadius: 999,
                                     border: "0",
-                                    background: "#f3f4f6",
-                                    color: "#111827",
+                                    background: "var(--tc-f3f4f6, #f3f4f6)",
+                                    color: "var(--tc-111827, #111827)",
                                     fontSize: 26,
                                     lineHeight: 1,
                                     cursor: "pointer",
