@@ -22,6 +22,7 @@ import {
     Search,
     Send,
     Star,
+    X,
 } from "lucide-react";
 import { getFirebaseAuth } from "@/lib/firebase.client";
 import {
@@ -954,15 +955,16 @@ export default function InboxPage() {
                             <div className={styles.readerHead}>
                                 <div className={styles.readerTitle}>
                                     <div className={styles.readerTitleRow}>
-                                        <h2>{selected.subject}</h2>
-                                        {selected.needsReply && triage[selected.key] ? (
-                                            <PriorityFlags triage={triage[selected.key]} />
-                                        ) : null}
+                                        <h2 title={selected.subject}>{selected.subject}</h2>
                                     </div>
+                                    {/* Tags sit under the subject so it keeps its width. */}
                                     <div className={styles.readerMetaLine}>
                                         <span>
                                             {selected.messages.length} {selected.messages.length === 1 ? "email" : "emails"}
                                         </span>
+                                        {selected.needsReply && triage[selected.key] ? (
+                                            <PriorityFlags triage={triage[selected.key]} />
+                                        ) : null}
                                     </div>
                                 </div>
                                 <div className={styles.readerActions}>
@@ -1233,6 +1235,7 @@ export default function InboxPage() {
                         onTab={setPanelTab}
                         claude={renderClaudeTab(selected)}
                         onOpenAccount={(id) => router.push(`/dashboard/accounts-at-risk/${id}`)}
+                        onClose={() => setShowAccount(false)}
                     />
                 ) : null}
             </div>
@@ -1246,8 +1249,10 @@ function AccountPanel({
     onTab,
     claude,
     onOpenAccount,
+    onClose,
 }: {
     thread: InboxThread;
+    onClose: () => void;
     tab: "account" | "claude";
     onTab: (tab: "account" | "claude") => void;
     claude: React.ReactNode;
@@ -1267,6 +1272,16 @@ function AccountPanel({
                     <strong>{account?.name ?? thread.customerName}</strong>
                     <span>{contact?.fromName ? `${contact.fromName} · ${thread.counterpartEmail}` : thread.counterpartEmail}</span>
                 </div>
+                {/* Only shown where the panel covers the conversation and its own toggle. */}
+                <button
+                    type="button"
+                    className={styles.panelClose}
+                    onClick={onClose}
+                    aria-label="Hide account info"
+                    title="Hide account info"
+                >
+                    <X size={15} strokeWidth={1.8} aria-hidden="true" />
+                </button>
             </div>
 
             <div className={styles.panelTabs} role="tablist" aria-label="Side panel">

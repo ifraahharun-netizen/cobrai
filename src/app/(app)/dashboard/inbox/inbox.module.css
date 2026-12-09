@@ -564,9 +564,14 @@
 /* Email-style reader */
 .readerHead {
     align-items: center;
+    /* When the column is narrow the buttons drop to their own line
+       instead of squeezing the subject to nothing. */
+    flex-wrap: wrap;
+    row-gap: 10px;
 }
 
 .readerTitle {
+    flex: 1 1 180px;
     min-width: 0;
 }
 
@@ -579,8 +584,9 @@
 
 .readerMetaLine {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 10px;
+    gap: 4px 10px;
     margin-top: 6px;
     font-size: 12px;
     color: var(--faint);
@@ -1114,6 +1120,10 @@
         position: relative;
     }
 
+    .shellWithPanel .panelClose {
+        display: inline-flex;
+    }
+
     .shellWithPanel .panel {
         position: absolute;
         top: 0;
@@ -1132,7 +1142,8 @@
 
     .shell,
     .shellWithPanel {
-        grid-template-columns: 1fr;
+        /* minmax(0, …): a plain 1fr won't shrink below its widest child. */
+        grid-template-columns: minmax(0, 1fr);
         height: auto;
     }
 
@@ -1998,4 +2009,32 @@
 .metaAction:disabled {
     opacity: 0.6;
     cursor: default;
+}
+
+/* Close button inside the account panel: only where the panel overlays the conversation. */
+.panelClose {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    margin-left: auto;
+    flex: none;
+    border: 1px solid var(--line-soft);
+    border-radius: 8px;
+    background: #fff;
+    color: inherit;
+    cursor: pointer;
+}
+
+.panelClose:hover {
+    background: rgba(0, 0, 0, 0.04);
+}
+
+/* The dashboard pads pages by 8px (not 24px) below 760px, so pull out by the
+   same amount; otherwise the inbox's right edge is cut off on phones. */
+@media (max-width: 760px) {
+    .page {
+        margin: -8px;
+    }
 }

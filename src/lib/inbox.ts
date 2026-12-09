@@ -240,8 +240,15 @@ export function threadInFolder(thread: InboxThread, folder: InboxFolder) {
     if (folder === "needsReply") return thread.needsReply;
     if (folder === "replied") return thread.hasReply;
     if (folder === "opened") return thread.opened;
-    // Failed emails have their own folder: they were never sent.
-    if (folder === "sent") return !thread.hasReply && !thread.failed;
+    // Sent and waiting: at least one email went out. Failed ones have their own
+    // folder, and ones saved while sending was off were never sent.
+    if (folder === "sent") {
+        return (
+            !thread.hasReply &&
+            !thread.failed &&
+            thread.messages.some((message) => message.direction === "outbound" && message.status !== "not_sent")
+        );
+    }
     if (folder === "failed") return thread.failed;
     return true;
 }

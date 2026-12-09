@@ -240,7 +240,7 @@ export async function GET(req: Request) {
                         .map((execution) => ({
                             title: execution.title || execution.subject || execution.actionType.replace(/_/g, " "),
                             at: (execution.sentAt ?? execution.createdAt).toISOString(),
-                            status: execution.status,
+                            status: FAILED_EMAIL_STATUSES.includes(execution.status) ? "failed" : execution.status,
                             opened: Boolean(execution.openedAt),
                             replied: Boolean(execution.repliedAt),
                         })),

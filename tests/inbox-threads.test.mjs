@@ -73,3 +73,9 @@ test("sending a saved reply again answers the customer", () => {
     assert.equal(needsReplyFor(before), true);
     assert.equal(needsReplyFor([before[0], { direction: "outbound", status: "sent" }]), false);
 });
+
+test("an email saved while sending was off isn't in Sent, no reply", () => {
+    const [thread] = buildThreads([message("dry", "outbound", "not_sent", 3)]);
+    assert.equal(threadInFolder(thread, "sent"), false);
+    assert.equal(threadInFolder(thread, "all"), true);
+});
