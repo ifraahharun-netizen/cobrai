@@ -14,6 +14,7 @@ import {
     fetchZendeskTickets,
     type SupportTool,
 } from "@/lib/support/tools";
+import { freshZendeskCredentials } from "@/lib/support/zendeskConnect";
 import { runUsageSync } from "@/lib/usage/sync";
 import { isUsageTool, type UsageTool } from "@/lib/usage/tools";
 
@@ -35,7 +36,12 @@ export async function runSupportSync(workspaceId: string, provider: SupportTool)
     // The same connection must still be there when the sync ends.
     const where = { workspaceId, provider, status: "connected", accessTokenEnc: row.accessTokenEnc };
     try {
-        const credentials = JSON.parse(decrypt(row.accessTokenEnc));
+        let credentials = JSON.parse(decrypt(row.accessTokenEnc));
+        if (provider === "zendesk") {
+            const fresh = await freshZendeskCredentials(workspaceId, row.accessTokenEnc, credentials);
+            credentials = fresh.credentials;
+            where.accessTokenEnc = fresh.accessTokenEnc;
+        }
         const { counts, truncated } =
             provider === "zendesk" ? await fetchZendeskTickets(credentials) : await fetchIntercomTickets(credentials);
         const customers = await prisma.customer.findMany({

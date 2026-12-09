@@ -9,7 +9,14 @@ import { decrypt, encrypt } from "@/lib/crypto";
 
 const TTL_MS = 10 * 60 * 1000;
 
-export type OauthConnect = { uid: string; workspaceId: string; state: string; codeVerifier: string };
+export type OauthConnect = {
+    uid: string;
+    workspaceId: string;
+    state: string;
+    codeVerifier: string;
+    /** Anything else the callback needs, such as which Zendesk account. */
+    extra?: string;
+};
 
 function base64Url(buffer: Buffer) {
     return buffer.toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -52,13 +59,13 @@ export function oauthCookie(name: string) {
                 return null;
             }
             if (data?.purpose !== purpose || typeof data.expiresAt !== "number" || data.expiresAt <= now) return null;
-            const { uid, workspaceId, state: saved, codeVerifier } = data;
+            const { uid, workspaceId, state: saved, codeVerifier, extra } = data;
             if (typeof uid !== "string" || !uid || typeof workspaceId !== "string" || !workspaceId) return null;
             if (typeof saved !== "string" || typeof codeVerifier !== "string" || !codeVerifier) return null;
             const a = Buffer.from(saved);
             const b = Buffer.from(state);
             if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
-            return { uid, workspaceId, codeVerifier };
+            return { uid, workspaceId, codeVerifier, extra: typeof extra === "string" ? extra : "" };
         },
     };
 }

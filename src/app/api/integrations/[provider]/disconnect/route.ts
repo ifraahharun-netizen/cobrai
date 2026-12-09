@@ -4,6 +4,8 @@ import { prisma } from "@/lib/prisma";
 import { requireOwnedWorkspace } from "@/lib/apiAuth";
 import { decrypt } from "@/lib/crypto";
 import { revokePosthogToken } from "@/lib/usage/posthogOauth";
+import { isZendeskOauth, type ZendeskCredentials } from "@/lib/support/tools";
+import { revokeZendeskToken } from "@/lib/support/zendeskOauth";
 import { ALERT_TOOL_NAMES, isAlertTool } from "@/lib/integrations/alertTools";
 import { SUPPORT_TOOL_NAMES, isSupportTool } from "@/lib/support/tools";
 import { applyLastActive, usageCustomerIds } from "@/lib/usage/sync";
@@ -25,7 +27,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ provider: stri
         const usedBy = isUsageTool(provider) ? await usageCustomerIds(auth.workspaceId, provider) : [];
         const saved = await prisma.integration.findUnique({
             where: { workspaceId_provider: { workspaceId: auth.workspaceId, provider } },
-            select: { refreshTokenEnc: true },
+            select: { refreshTokenEnc: true, accessTokenEnc: true },
         });
         await prisma.integration.updateMany({
             where: { workspaceId: auth.workspaceId, provider },
@@ -51,6 +53,16 @@ export async function POST(req: Request, ctx: { params: Promise<{ provider: stri
                 // Unreadable: nothing to revoke.
             }
             if (token) await revokePosthogToken(token);
+        }
+        // Zendesk OAuth: end the token at Zendesk too. Best effort.
+        if (provider === "zendesk" && saved?.accessTokenEnc) {
+            let credentials: ZendeskCredentials | null = null;
+            try {
+                credentials = JSON.parse(decrypt(saved.accessTokenEnc));
+            } catch {
+                // Unreadable: nothing to revoke.
+            }
+            if (credentials && isZendeskOauth(credentials)) await revokeZendeskToken(credentials);
         }
         // Its tickets or usage no longer count towards risk.
         if (usedBy.length) await applyLastActive(auth.workspaceId, usedBy);

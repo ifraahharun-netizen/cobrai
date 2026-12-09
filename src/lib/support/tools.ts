@@ -40,7 +40,21 @@ function chunks<T>(items: T[], size: number) {
 // Zendesk: OAuth client credentials from the customer's own Admin Center.
 // (API tokens stop working on 30 April 2027, so they aren't offered.)
 
-export type ZendeskCredentials = { subdomain: string; clientId: string; clientSecret: string };
+/** The customer's own OAuth client, read with the client credentials grant. */
+export type ZendeskClientCredentials = { subdomain: string; clientId: string; clientSecret: string };
+/** "Connect Zendesk" through Cobrai's OAuth client; refreshed before each sync (zendeskConnect.ts). */
+export type ZendeskOauthCredentials = { subdomain: string; accessToken: string; expiresAt: string };
+export type ZendeskCredentials = ZendeskClientCredentials | ZendeskOauthCredentials;
+
+export function isZendeskOauth(credentials: ZendeskCredentials): credentials is ZendeskOauthCredentials {
+    return typeof (credentials as ZendeskOauthCredentials).accessToken === "string";
+}
+
+/** A bearer token for these credentials. */
+function zendeskAccess(credentials: ZendeskCredentials) {
+    if (!parseZendeskSubdomain(credentials.subdomain)) throw failed("zendesk", 401);
+    return isZendeskOauth(credentials) ? Promise.resolve(credentials.accessToken) : zendeskToken(credentials);
+}
 
 /**
  * "acme", "acme.zendesk.com" or a full URL becomes "acme"; anything else null.
@@ -52,7 +66,7 @@ export function parseZendeskSubdomain(value: unknown): string | null {
     return match?.[1] ?? null;
 }
 
-async function zendeskToken({ subdomain, clientId, clientSecret }: ZendeskCredentials) {
+async function zendeskToken({ subdomain, clientId, clientSecret }: ZendeskClientCredentials) {
     const { ok, status, data } = await request("zendesk", `https://${subdomain}.zendesk.com/oauth/tokens`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -85,7 +99,7 @@ function zendeskSearchPath(size: number, after?: string) {
 
 /** Throws unless these details can read tickets and users. */
 export async function checkZendesk(credentials: ZendeskCredentials) {
-    const token = await zendeskToken(credentials);
+    const token = await zendeskAccess(credentials);
     for (const path of [zendeskSearchPath(1), "/api/v2/users.json?page[size]=1"]) {
         const { ok, status } = await zendeskGet(credentials.subdomain, token, path);
         if (!ok) throw failed("zendesk", status);
@@ -94,7 +108,7 @@ export async function checkZendesk(credentials: ZendeskCredentials) {
 
 export async function fetchZendeskTickets(credentials: ZendeskCredentials): Promise<TicketsByEmail> {
     const { subdomain } = credentials;
-    const token = await zendeskToken(credentials);
+    const token = await zendeskAccess(credentials);
     const byRequester = new Map<string, number>();
     let seen = 0;
     let truncated = false;
