@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { salesforceConfig } from "@/lib/salesforce/oauth";
 import { intercomConfig } from "@/lib/support/intercomOauth";
 import { verifyFirebaseIdToken } from "@/lib/firebaseAdmin";
 
@@ -68,10 +69,13 @@ export async function GET(req: Request) {
         return NextResponse.json({
             ok: true,
             // Tools waiting for Cobrai's own app keys; shown as coming soon.
-            unavailable: intercomConfig() ? [] : ["intercom"],
+            unavailable: [
+                ...(intercomConfig() ? [] : ["intercom"]),
+                ...(salesforceConfig() ? [] : ["salesforce"]),
+            ],
             integrations: [...integrations.filter((i) => i.provider !== "resend"), resend],
         });
-    } catch (e: any) {
+    } catch (e) {
         console.error("integrations/status GET failed:", e);
         return NextResponse.json(
             { ok: false, error: "Failed to load integrations status" },

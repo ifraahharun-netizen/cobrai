@@ -62,7 +62,7 @@ export default function IntegrationsPage() {
         }
     }, []);
 
-    // Back from Stripe or HubSpot: say how it went, then tidy the address.
+    // Back from an OAuth tool (Stripe, HubSpot, Salesforce, Intercom): say how it went, then tidy the address.
     const showConnectResult = useCallback(() => {
         const params = new URLSearchParams(window.location.search);
         const tool = ALL_TOOLS.find((t) => t.method === "oauth" && params.has(t.key));
@@ -91,7 +91,7 @@ export default function IntegrationsPage() {
     // While a first sync runs in the background, keep checking for its result.
     const firstSyncRunning = rows.some(
         (r) =>
-            ["stripe", "hubspot", "zendesk", "intercom", "mixpanel"].includes(r.provider) &&
+            ["stripe", "hubspot", "salesforce", "zendesk", "intercom", "mixpanel", "posthog"].includes(r.provider) &&
             r.status === "connected" &&
             !r.lastSyncedAt &&
             !r.lastSyncError
@@ -189,7 +189,7 @@ export default function IntegrationsPage() {
         setWorking({ key: tool.key, action: "connect" });
         setCardError(null);
         try {
-            await startIntegrationConnect(user, tool.key as "stripe" | "hubspot" | "intercom");
+            await startIntegrationConnect(user, tool.key as "stripe" | "hubspot" | "salesforce" | "intercom");
         } catch (e) {
             setCardError({ key: tool.key, message: messageOf(e, `Couldn't start the ${tool.name} connection.`) });
             setWorking(null);

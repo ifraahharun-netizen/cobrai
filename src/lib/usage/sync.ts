@@ -4,7 +4,7 @@ import { decrypt } from "@/lib/crypto";
 import { ToolError } from "@/lib/integrations/toolRequest";
 import { USAGE_MAX_AGE_MS, getUsage, readUsage } from "@/lib/usage/current";
 import { summariseUsage } from "@/lib/usage/summary";
-import { USAGE_TOOL_NAMES, fetchMixpanelUsage, type UsageTool } from "@/lib/usage/tools";
+import { USAGE_TOOL_NAMES, fetchMixpanelUsage, fetchPosthogUsage, type UsageTool } from "@/lib/usage/tools";
 
 const BATCH = 50;
 
@@ -50,7 +50,8 @@ export async function runUsageSync(workspaceId: string, provider: UsageTool) {
     const previous = readUsage(row.metadata);
     try {
         const credentials = JSON.parse(decrypt(row.accessTokenEnc));
-        const byEmail = await fetchMixpanelUsage(credentials);
+        const byEmail =
+            provider === "posthog" ? await fetchPosthogUsage(credentials) : await fetchMixpanelUsage(credentials);
         const customers = await prisma.customer.findMany({
             where: { workspaceId, isDemo: false },
             select: { id: true, email: true, website: true },

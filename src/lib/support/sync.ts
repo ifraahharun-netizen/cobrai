@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { decrypt } from "@/lib/crypto";
 import { ToolError } from "@/lib/integrations/toolRequest";
 import { runHubSpotSync } from "@/lib/hubspot/runSync";
+import { runSalesforceSync } from "@/lib/salesforce/runSync";
 import { syncConnectedStripeWorkspace } from "@/lib/stripe-connect/sync";
 import { matchTickets } from "@/lib/support/match";
 import {
@@ -71,12 +72,14 @@ async function rescore(workspaceId: string) {
         select: {
             demoMode: true,
             stripeAccountId: true,
-            integrations: { where: { provider: "hubspot", status: "connected" }, select: { id: true } },
+            integrations: { where: { provider: { in: ["hubspot", "salesforce"] }, status: "connected" }, select: { provider: true } },
         },
     });
     if (!workspace || workspace.demoMode) return;
     if (workspace.stripeAccountId) await syncConnectedStripeWorkspace(workspaceId);
-    if (workspace.integrations.length) await runHubSpotSync(workspaceId);
+    const crms = workspace.integrations.map((i) => i.provider);
+    if (crms.includes("hubspot")) await runHubSpotSync(workspaceId);
+    if (crms.includes("salesforce")) await runSalesforceSync(workspaceId);
 }
 
 /** After the response: re-score, or first sync then re-score. Needs maxDuration 300. */
