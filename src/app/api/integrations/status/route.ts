@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { salesforceConfig } from "@/lib/salesforce/oauth";
+import { CHOOSE_PROJECT, projectChoices } from "@/lib/usage/posthogConnect";
 import { intercomConfig } from "@/lib/support/intercomOauth";
 import { verifyFirebaseIdToken } from "@/lib/firebaseAdmin";
 
@@ -48,6 +49,7 @@ export async function GET(req: Request) {
                 lastSyncError: true,
                 externalAccountId: true,
                 externalAccountName: true,
+                metadata: true,
             },
         });
 
@@ -73,7 +75,15 @@ export async function GET(req: Request) {
                 ...(intercomConfig() ? [] : ["intercom"]),
                 ...(salesforceConfig() ? [] : ["salesforce"]),
             ],
-            integrations: [...integrations.filter((i) => i.provider !== "resend"), resend],
+            integrations: [
+                // Metadata stays on the server, apart from the projects to choose between.
+                ...integrations
+                    .filter((i) => i.provider !== "resend")
+                    .map(({ metadata, ...i }) =>
+                        i.status === CHOOSE_PROJECT ? { ...i, choices: projectChoices(metadata) } : i
+                    ),
+                resend,
+            ],
         });
     } catch (e) {
         console.error("integrations/status GET failed:", e);

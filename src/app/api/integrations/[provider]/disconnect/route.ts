@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireOwnedWorkspace } from "@/lib/apiAuth";
+import { decrypt } from "@/lib/crypto";
+import { revokePosthogToken } from "@/lib/usage/posthogOauth";
 import { ALERT_TOOL_NAMES, isAlertTool } from "@/lib/integrations/alertTools";
 import { SUPPORT_TOOL_NAMES, isSupportTool } from "@/lib/support/tools";
 import { applyLastActive, usageCustomerIds } from "@/lib/usage/sync";
@@ -21,11 +23,16 @@ export async function POST(req: Request, ctx: { params: Promise<{ provider: stri
 
     try {
         const usedBy = isUsageTool(provider) ? await usageCustomerIds(auth.workspaceId, provider) : [];
+        const saved = await prisma.integration.findUnique({
+            where: { workspaceId_provider: { workspaceId: auth.workspaceId, provider } },
+            select: { refreshTokenEnc: true },
+        });
         await prisma.integration.updateMany({
             where: { workspaceId: auth.workspaceId, provider },
             data: {
                 status: "disconnected",
                 accessTokenEnc: null,
+                refreshTokenEnc: null,
                 externalAccountId: null,
                 externalAccountName: null,
                 connectedAt: null,
@@ -35,6 +42,16 @@ export async function POST(req: Request, ctx: { params: Promise<{ provider: stri
                 metadata: {} as Prisma.JsonObject,
             },
         });
+        // PostHog OAuth: tell PostHog to forget the login too. Best effort.
+        if (provider === "posthog" && saved?.refreshTokenEnc) {
+            let token: string | null = null;
+            try {
+                token = decrypt(saved.refreshTokenEnc);
+            } catch {
+                // Unreadable: nothing to revoke.
+            }
+            if (token) await revokePosthogToken(token);
+        }
         // Its tickets or usage no longer count towards risk.
         if (usedBy.length) await applyLastActive(auth.workspaceId, usedBy);
         if (!isAlertTool(provider)) rescoreAfter(auth.workspaceId);

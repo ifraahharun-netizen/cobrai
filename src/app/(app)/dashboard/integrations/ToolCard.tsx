@@ -15,16 +15,17 @@ type Props = {
     loaded: boolean;
     /** Opened inside the card: the connect form or the disconnect question. */
     panel: "connect" | "disconnect" | null;
-    busy: "connect" | "disconnect" | "sync" | "test" | null;
+    busy: "connect" | "disconnect" | "sync" | "test" | "project" | null;
     error: string | null;
     onToggle: () => void;
     onCancel: () => void;
     onConnect: (values: Record<string, string>) => void;
     onDisconnect: () => void;
+    onChooseProject: (projectId: string) => void;
 };
 
 export function ToolCard({ tool, status, loaded, panel, busy, error, ...on }: Props) {
-    const { connected } = status;
+    const { connected, choices } = status;
     const soon = tool.method === "soon";
     const alerts = tool.method === "webhook";
     const message = error ?? (connected && !panel ? status.lastError : null);
@@ -69,6 +70,10 @@ export function ToolCard({ tool, status, loaded, panel, busy, error, ...on }: Pr
                 <ConnectForm tool={tool} busy={busy === "connect"} onCancel={on.onCancel} onConnect={on.onConnect} />
             ) : null}
 
+            {choices && !panel ? (
+                <ProjectChoice choices={choices} busy={busy === "project"} onChoose={on.onChooseProject} />
+            ) : null}
+
             {panel === "disconnect" ? (
                 <div className={styles.cardPanel}>
                     <p>
@@ -95,13 +100,21 @@ export function ToolCard({ tool, status, loaded, panel, busy, error, ...on }: Pr
             {soon ? null : (
                 <div className={styles.cardFooter}>
                     <span className={`${styles.toggleLabel} ${connected ? styles.toggleOn : ""}`}>
-                        {busy === "connect" ? "Connecting…" : !loaded ? "Checking…" : connected ? "Connected" : "Not connected"}
+                        {busy === "connect"
+                            ? "Connecting…"
+                            : !loaded
+                                ? "Checking…"
+                                : connected
+                                    ? "Connected"
+                                    : choices
+                                        ? "Choose a project"
+                                        : "Not connected"}
                     </span>
                     <div className={styles.cardTools}>
                         <button
                             type="button"
                             role="switch"
-                            aria-checked={connected}
+                            aria-checked={connected || Boolean(choices)}
                             aria-label={`${tool.name} connection`}
                             className={styles.toggle}
                             disabled={!loaded || !!busy}
@@ -166,6 +179,39 @@ function ConnectForm({ tool, busy, onCancel, onConnect }: {
                 <button type="button" className={styles.button} onClick={onCancel} disabled={busy}>Cancel</button>
                 <button type="submit" className={styles.buttonPrimary} disabled={busy}>
                     {busy ? "Connecting…" : `Connect ${tool.name}`}
+                </button>
+            </div>
+        </form>
+    );
+}
+
+function ProjectChoice({ choices, busy, onChoose }: {
+    choices: Array<{ id: string; name: string }>;
+    busy: boolean;
+    onChoose: (projectId: string) => void;
+}) {
+    const [projectId, setProjectId] = useState("");
+
+    function submit(e: FormEvent) {
+        e.preventDefault();
+        if (projectId) onChoose(projectId);
+    }
+
+    return (
+        <form className={`${styles.cardPanel} ${styles.form}`} onSubmit={submit}>
+            <p>You gave Cobrai access to more than one project. Choose the one your customers use.</p>
+            <div className={styles.field}>
+                <label htmlFor="project-choice">Project</label>
+                <select id="project-choice" required value={projectId} onChange={(e) => setProjectId(e.target.value)}>
+                    <option value="" disabled>Choose a project</option>
+                    {choices.map((choice) => (
+                        <option key={choice.id} value={choice.id}>{choice.name}</option>
+                    ))}
+                </select>
+            </div>
+            <div className={styles.panelActions}>
+                <button type="submit" className={styles.buttonPrimary} disabled={busy || !projectId}>
+                    {busy ? "Saving…" : "Use this project"}
                 </button>
             </div>
         </form>
