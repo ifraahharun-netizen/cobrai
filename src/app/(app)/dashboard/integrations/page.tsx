@@ -5,12 +5,12 @@ import { onAuthStateChanged, type User } from "firebase/auth";
 import { ExternalLink } from "lucide-react";
 import { SiResend } from "react-icons/si";
 import { getFirebaseAuth } from "@/lib/firebase.client";
-import { startIntegrationConnect } from "@/lib/integrations/startConnect.client";
+import { startIntegrationConnect, startZendeskSignIn } from "@/lib/integrations/startConnect.client";
 import { HEADER_LOGOS } from "./headerLogos";
 import { RequestToolDialog } from "./RequestToolDialog";
 import { ResendSetup } from "./ResendSetup";
 import { ToolCard } from "./ToolCard";
-import { CATEGORIES, TOOLS as ALL_TOOLS, connectErrorMessage, type ToolInfo, type ToolStatus } from "./tools";
+import { CATEGORIES, TOOLS as ALL_TOOLS, connectErrorMessage, withSignIn, type ToolInfo, type ToolStatus } from "./tools";
 import styles from "./integrations.module.css";
 
 
@@ -32,6 +32,7 @@ export default function IntegrationsPage() {
     const [user, setUser] = useState<User | null>(null);
     const [rows, setRows] = useState<IntegrationRow[]>([]);
     const [unavailable, setUnavailable] = useState<string[]>([]);
+    const [signIn, setSignIn] = useState<string[]>([]);
     const [loaded, setLoaded] = useState(false);
     const [toast, setToast] = useState<string | null>(null);
     const [requesting, setRequesting] = useState<string | null>(null);
@@ -52,6 +53,7 @@ export default function IntegrationsPage() {
             if (!res.ok || !data?.ok) throw new Error(data?.error);
             setRows(Array.isArray(data.integrations) ? data.integrations : []);
             setUnavailable(Array.isArray(data.unavailable) ? data.unavailable : []);
+            setSignIn(Array.isArray(data.signIn) ? data.signIn : []);
             setLoaded(true);
             // From "Verify domain" links: jump to Resend once the cards above have their final size.
             if (window.location.hash === "#resend") {
@@ -63,10 +65,10 @@ export default function IntegrationsPage() {
         }
     }, []);
 
-    // Back from an OAuth tool (Stripe, HubSpot, Salesforce, Intercom): say how it went, then tidy the address.
+    // Back from a sign-in (Stripe, HubSpot, Salesforce, Intercom, PostHog, Zendesk): say how it went, then tidy the address.
     const showConnectResult = useCallback(() => {
         const params = new URLSearchParams(window.location.search);
-        const tool = ALL_TOOLS.find((t) => t.method === "oauth" && params.has(t.key));
+        const tool = ALL_TOOLS.find((t) => (t.method === "oauth" || t.key === "zendesk") && params.has(t.key));
         const name = tool?.name;
         const result = tool ? params.get(tool.key) : null;
         const error = params.get("error");
@@ -111,8 +113,15 @@ export default function IntegrationsPage() {
     }, [toast]);
 
     const TOOLS = useMemo(
-        () => ALL_TOOLS.map((tool) => (unavailable.includes(tool.key) ? { ...tool, method: "soon" as const } : tool)),
-        [unavailable]
+        () =>
+            ALL_TOOLS.map((tool) =>
+                unavailable.includes(tool.key)
+                    ? { ...tool, method: "soon" as const }
+                    : signIn.includes(tool.key)
+                        ? withSignIn(tool)
+                        : tool
+            ),
+        [unavailable, signIn]
     );
 
     const statuses = useMemo(() => {
@@ -178,6 +187,18 @@ export default function IntegrationsPage() {
     }
 
     async function connect(tool: ToolInfo, values?: Record<string, string>) {
+        if (tool.method === "signin") {
+            if (!user) return;
+            setWorking({ key: tool.key, action: "connect" });
+            setCardError(null);
+            try {
+                await startZendeskSignIn(user, values?.subdomain ?? "");
+            } catch (e) {
+                setCardError({ key: tool.key, message: messageOf(e, `Couldn't start the ${tool.name} connection.`) });
+                setWorking(null);
+            }
+            return;
+        }
         if (tool.fields) {
             if (await post(tool, "connect", values)) {
                 setPanel(null);

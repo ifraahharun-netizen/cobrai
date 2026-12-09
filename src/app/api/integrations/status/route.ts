@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { salesforceConfig } from "@/lib/salesforce/oauth";
 import { CHOOSE_PROJECT, projectChoices } from "@/lib/usage/posthogConnect";
 import { intercomConfig } from "@/lib/support/intercomOauth";
+import { zendeskOauthConfig } from "@/lib/support/zendeskOauth";
 import { verifyFirebaseIdToken } from "@/lib/firebaseAdmin";
 
 export const runtime = "nodejs";
@@ -75,6 +76,8 @@ export async function GET(req: Request) {
                 ...(intercomConfig() ? [] : ["intercom"]),
                 ...(salesforceConfig() ? [] : ["salesforce"]),
             ],
+            // Tools that connect by signing in rather than with the form.
+            signIn: zendeskOauthConfig() ? ["zendesk"] : [],
             integrations: [
                 // Metadata stays on the server, apart from the projects to choose between.
                 ...integrations

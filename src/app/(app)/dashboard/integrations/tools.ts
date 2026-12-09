@@ -26,7 +26,8 @@ export type ToolCategory = "Customer data" | "Support" | "Alerts" | "Product usa
  * - domain: verify a sending domain in Settings
  * - soon: Cobrai can't connect to it yet
  */
-type ConnectMethod = "oauth" | "webhook" | "form" | "domain" | "soon";
+// "signin": an address in the form, then the tool's own sign-in page.
+type ConnectMethod = "oauth" | "signin" | "webhook" | "form" | "domain" | "soon";
 
 export type ToolField = {
     name: string;
@@ -127,6 +128,20 @@ const ALL_TOOLS: ToolInfo[] = [
 
 export const TOOLS = ALL_TOOLS.filter((tool) => SHOWN.includes(tool.key));
 
+/** Zendesk once Cobrai's Zendesk app is set up: the address, then Zendesk's own sign-in. */
+export function withSignIn(tool: ToolInfo): ToolInfo {
+    if (tool.key !== "zendesk") return tool;
+    return {
+        ...tool,
+        method: "signin",
+        steps: [
+            "Enter your Zendesk address.",
+            "Sign in to Zendesk and allow Cobrai read-only access. A Zendesk admin needs to do this.",
+        ],
+        fields: tool.fields?.filter((field) => field.name === "subdomain"),
+    };
+}
+
 /** Messages for the ?error= codes the connect callbacks return with. */
 export function connectErrorMessage(code: string) {
     switch (code) {
@@ -136,6 +151,8 @@ export function connectErrorMessage(code: string) {
             return "Intercom didn't complete the connection. Try again.";
         case "posthog_oauth_error":
             return "PostHog didn't complete the connection. Try again.";
+        case "zendesk_oauth_error":
+            return "Zendesk didn't complete the connection. Try again.";
         case "posthog_no_projects":
             return "That PostHog login can't see any projects. Try again and allow access to a project.";
         case "salesforce_oauth_error":

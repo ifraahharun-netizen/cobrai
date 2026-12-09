@@ -23,3 +23,16 @@ export async function startIntegrationConnect(user: User, provider: "stripe" | "
 
     window.location.href = data.url;
 }
+
+/** "Connect Zendesk": signs in to the Zendesk account at this address. */
+export async function startZendeskSignIn(user: User, address: string) {
+    const token = await user.getIdToken();
+    const res = await fetch(`/api/integrations/zendesk/connect?subdomain=${encodeURIComponent(address)}`, {
+        method: "GET",
+        headers: { Authorization: `Bearer ${token}` },
+        cache: "no-store",
+    });
+    const data = (await res.json().catch(() => null)) as { url?: string; error?: string } | null;
+    if (!res.ok || !data?.url) throw new Error(data?.error || "Failed to start Zendesk connect.");
+    window.location.href = data.url;
+}
