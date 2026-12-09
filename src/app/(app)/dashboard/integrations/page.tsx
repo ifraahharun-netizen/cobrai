@@ -21,9 +21,10 @@ type IntegrationRow = {
     lastSyncError?: string | null;
     externalAccountId?: string | null;
     externalAccountName?: string | null;
+    choices?: Array<{ id: string; name: string }>;
 };
 
-type Action = "connect" | "disconnect" | "sync" | "test";
+type Action = "connect" | "disconnect" | "sync" | "test" | "project";
 
 const messageOf = (e: unknown, fallback: string) => (e instanceof Error && e.message ? e.message : fallback);
 
@@ -73,6 +74,7 @@ export default function IntegrationsPage() {
 
         if (error) setToast(connectErrorMessage(error));
         else if (result === "connected") setToast(`${name} connected. The first sync is running.`);
+        else if (result === "choose_project") setToast(`${name} connected. Choose which project Cobrai should read.`);
         else setToast(`${name} didn't complete the connection. Try again.`);
         window.history.replaceState(null, "", window.location.pathname);
     }, []);
@@ -122,6 +124,7 @@ export default function IntegrationsPage() {
                     tool.key,
                     {
                         connected: row?.status === "connected",
+                        choices: row?.status === "choose_project" && row.choices?.length ? row.choices : null,
                         pending: row?.status === "pending",
                         account: row?.externalAccountName || row?.externalAccountId || null,
                         lastSyncedAt: row?.lastSyncedAt || null,
@@ -134,7 +137,8 @@ export default function IntegrationsPage() {
 
     // Resend has its own section below the cards.
     const CARD_TOOLS = TOOLS.filter((tool) => tool.method !== "domain");
-    const isConnected = (tool: ToolInfo) => statuses.get(tool.key)!.connected;
+    // Waiting for a project counts as on: switching it off cancels the connection.
+    const isConnected = (tool: ToolInfo) => statuses.get(tool.key)!.connected || Boolean(statuses.get(tool.key)!.choices);
 
     function openPanel(tool: ToolInfo, mode: "connect" | "disconnect") {
         setCardError(null);
@@ -189,11 +193,15 @@ export default function IntegrationsPage() {
         setWorking({ key: tool.key, action: "connect" });
         setCardError(null);
         try {
-            await startIntegrationConnect(user, tool.key as "stripe" | "hubspot" | "salesforce" | "intercom");
+            await startIntegrationConnect(user, tool.key as "stripe" | "hubspot" | "salesforce" | "posthog" | "intercom");
         } catch (e) {
             setCardError({ key: tool.key, message: messageOf(e, `Couldn't start the ${tool.name} connection.`) });
             setWorking(null);
         }
+    }
+
+    async function chooseProject(tool: ToolInfo, projectId: string) {
+        if (await post(tool, "project", { projectId })) setToast(`${tool.name} connected. The first sync is running.`);
     }
 
     async function disconnect(tool: ToolInfo) {
@@ -292,6 +300,7 @@ export default function IntegrationsPage() {
                                             onCancel={() => setPanel(null)}
                                             onConnect={(values) => connect(tool, values)}
                                             onDisconnect={() => disconnect(tool)}
+                                            onChooseProject={(projectId) => chooseProject(tool, projectId)}
                                         />
                                     );
                                 })}

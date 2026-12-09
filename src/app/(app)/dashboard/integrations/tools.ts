@@ -121,20 +121,7 @@ const ALL_TOOLS: ToolInfo[] = [
             { name: "secret", label: "Service account secret", type: "password" },
         ],
     },
-    {
-        key: "posthog", name: "PostHog", website: "posthog.com", category: "Product usage", method: "form", Icon: SiPosthog, colour: "#f54e00",
-        desc: "How often each account uses your product, added to its risk score.", signals: ["Active days", "Usage change", "Last active"],
-        steps: [
-            "In PostHog, open your account settings, then Personal API keys, and create a key.",
-            "Limit it to your project and give it the Query read scope only. Copy the key (shown once).",
-            "Add your project ID, which is in project settings. Your users need an email on their person profile.",
-        ],
-        fields: [
-            { name: "region", label: "Region", type: "select", options: [{ value: "us", label: "US Cloud" }, { value: "eu", label: "EU Cloud" }] },
-            { name: "projectId", label: "Project ID", type: "text", placeholder: "12345" },
-            { name: "apiKey", label: "Personal API key", type: "password", placeholder: "phx_…" },
-        ],
-    },
+    { key: "posthog", name: "PostHog", website: "posthog.com", category: "Product usage", method: "oauth", Icon: SiPosthog, colour: "#f54e00", desc: "How often each account uses your product, added to its risk score.", signals: ["Active days", "Usage change", "Last active"] },
     { key: "ga4", name: "Google Analytics 4", category: "Product usage", method: "soon", Icon: SiGoogleanalytics, colour: "#e37400", desc: "Website sessions, funnels and product events.", signals: ["Sessions", "Funnels", "Events"] },
 ];
 
@@ -147,6 +134,10 @@ export function connectErrorMessage(code: string) {
             return "HubSpot didn't complete the connection. Try again.";
         case "intercom_oauth_error":
             return "Intercom didn't complete the connection. Try again.";
+        case "posthog_oauth_error":
+            return "PostHog didn't complete the connection. Try again.";
+        case "posthog_no_projects":
+            return "That PostHog login can't see any projects. Try again and allow access to a project.";
         case "salesforce_oauth_error":
             return "Salesforce didn't complete the connection. Try again.";
         case "salesforce_no_api":
@@ -169,6 +160,8 @@ export function connectErrorMessage(code: string) {
 
 export type ToolStatus = {
     connected: boolean;
+    /** Connected to the tool, but it needs to know which of these projects to read. */
+    choices: Array<{ id: string; name: string }> | null;
     pending: boolean;
     account: string | null;
     lastSyncedAt: string | null;
