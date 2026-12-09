@@ -13,7 +13,7 @@ registerHooks({
     },
 });
 
-const { buildThreads, threadInFolder, threadKeyFor } = await import("../src/lib/inbox.ts");
+const { buildThreads, needsReplyFor, threadInFolder, threadKeyFor } = await import("../src/lib/inbox.ts");
 
 const KEY = threadKeyFor("sam@acme.com", "Your renewal");
 
@@ -63,4 +63,13 @@ test("a failed email is in Failed, not in Sent, no reply", () => {
 
     const [sent] = buildThreads([message("ok", "outbound", "sent", 3)]);
     assert.equal(threadInFolder(sent, "sent"), true);
+});
+
+test("sending a saved reply again answers the customer", () => {
+    const before = [
+        { direction: "inbound", status: "received" },
+        { direction: "outbound", status: "not_sent" },
+    ];
+    assert.equal(needsReplyFor(before), true);
+    assert.equal(needsReplyFor([before[0], { direction: "outbound", status: "sent" }]), false);
 });

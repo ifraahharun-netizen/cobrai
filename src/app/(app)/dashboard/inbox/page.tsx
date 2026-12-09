@@ -26,6 +26,7 @@ import {
 import { getFirebaseAuth } from "@/lib/firebase.client";
 import {
     isValidEmail,
+    needsReplyFor,
     splitQuotedReply,
     threadInFolder,
     type InboxAccount,
@@ -169,9 +170,14 @@ export default function InboxPage() {
     // The draft belongs to one conversation, so switching threads starts fresh.
     const [draftState, setDraftState] = useState({ key: "", text: "", html: "" });
     const [sending, setSending] = useState(false);
+    const [retrying, setRetrying] = useState<string | null>(null);
     // A notice belongs to the conversation it is about, so it doesn't follow you to another one.
     const [notice, setNotice] = useState<{ key: string; tone: "ok" | "warn" | "error"; text: string } | null>(null);
     const [showAccount, setShowAccount] = useState(true);
+    // On narrower screens the account panel covers the conversation, so start with it closed there.
+    useEffect(() => {
+        if (window.matchMedia("(max-width: 1100px)").matches) setShowAccount(false);
+    }, []);
     // Remember whether the folders column was folded (same approach as the main sidebar).
     const [foldersFolded, setFoldersFolded] = useState(() => {
         if (typeof window === "undefined") return false;
@@ -657,6 +663,56 @@ export default function InboxPage() {
         }
     }
 
+    /** Send a reply that failed or was only saved, as it was written. */
+    async function retryReply(thread: InboxThread, failed: InboxMessageView) {
+        if (!user || retrying) return;
+        setRetrying(failed.id);
+        try {
+            const token = await user.getIdToken();
+            const res = await fetch("/api/inbox/reply", {
+                method: "POST",
+                headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+                body: JSON.stringify({ retryMessageId: failed.id }),
+            });
+            const json = (await res.json().catch(() => null)) as {
+                status?: string;
+                notice?: string | null;
+                error?: string;
+                message?: InboxMessageView;
+            } | null;
+            if (!res.ok && !json?.message) throw new Error(json?.error || "Could not send the reply.");
+
+            const updated = json?.message;
+            if (updated) {
+                updateThread(thread.key, (t) => {
+                    const messages = t.messages
+                        .map((m) => (m.id === updated.id ? updated : m))
+                        .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+                    return {
+                        ...t,
+                        messages,
+                        needsReply: needsReplyFor(messages),
+                        failed: messages.some((m) => m.status === "failed"),
+                        lastAt: messages[messages.length - 1].createdAt,
+                    };
+                });
+            }
+            setNotice(
+                json?.status === "sent"
+                    ? { key: thread.key, tone: "ok", text: "Reply sent." }
+                    : {
+                        key: thread.key,
+                        tone: json?.status === "failed" ? "error" : "warn",
+                        text: json?.notice || "Still not sent.",
+                    }
+            );
+        } catch (error) {
+            setNotice({ key: thread.key, tone: "error", text: error instanceof Error ? error.message : "Could not send the reply." });
+        } finally {
+            setRetrying(null);
+        }
+    }
+
     async function sendReply() {
         if (!selected || !draft.text || sending) return;
 
@@ -723,7 +779,7 @@ export default function InboxPage() {
                     ...t,
                     messages: [...t.messages, message],
                     // Only a reply that went out answers the customer.
-                    needsReply: message.status === "sent" ? false : t.needsReply,
+                    needsReply: needsReplyFor([...t.messages, message]),
                     failed: t.failed || message.status === "failed",
                     lastAt: message.createdAt,
                     preview: message.bodyText.slice(0, 140),
@@ -1080,10 +1136,26 @@ export default function InboxPage() {
                                                         message.status === "not_sent") ? (
                                                         <footer className={styles.meta}>
                                                             {message.status === "failed" ? (
-                                                                <span className={styles.metaBad}>Failed to send</span>
+                                                                <span className={styles.metaBad}>
+                                                                    {message.failureReason || "Failed to send"}
+                                                                </span>
                                                             ) : null}
                                                             {message.status === "not_sent" ? (
                                                                 <span className={styles.metaWarn}>Not sent</span>
+                                                            ) : null}
+                                                            {/* A reply from the inbox can be sent again; a bounced
+                                                                retention email would only bounce again. */}
+                                                            {message.source === "inbox" &&
+                                                            (message.status === "failed" || message.status === "not_sent") &&
+                                                            data?.source === "live" ? (
+                                                                <button
+                                                                    type="button"
+                                                                    className={styles.metaAction}
+                                                                    onClick={() => void retryReply(selected, message)}
+                                                                    disabled={retrying === message.id}
+                                                                >
+                                                                    {retrying === message.id ? "Sending…" : "Send again"}
+                                                                </button>
                                                             ) : null}
                                                             {message.openedAt ? (
                                                                 <span>

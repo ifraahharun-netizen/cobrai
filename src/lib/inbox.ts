@@ -51,6 +51,8 @@ export type InboxMessageView = {
     bodyHtml?: string | null;
     /** Tool the message came through. */
     channel?: InboxChannel | null;
+    /** Why an email we sent didn't arrive, in plain words. */
+    failureReason?: string | null;
 };
 
 import { getDemoAccounts } from "./demo/story";
@@ -160,6 +162,18 @@ export function isValidEmail(value: string) {
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 }
 
+/**
+ * True when the customer spoke last. Uses the latest message that reached the
+ * other side: a reply that failed or was only saved doesn't answer them.
+ * Messages must be oldest first.
+ */
+export function needsReplyFor(messages: Array<Pick<InboxMessageView, "direction" | "status">>) {
+    const lastDelivered = [...messages]
+        .reverse()
+        .find((message) => message.direction === "inbound" || (message.status !== "failed" && message.status !== "not_sent"));
+    return lastDelivered?.direction === "inbound";
+}
+
 /** Builds threads from a flat list of messages, newest thread first. */
 export function buildThreads(
     messages: Array<InboxMessageView & { threadKey: string; customerId: string | null; customerName: string | null; archived?: boolean }>
@@ -177,12 +191,6 @@ export function buildThreads(
     for (const [key, list] of byKey) {
         list.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
         const last = list[list.length - 1];
-        // The latest message that reached the other side: a reply that failed or
-        // was only saved doesn't answer the customer.
-        const lastDelivered =
-            [...list].reverse().find(
-                (message) => message.direction === "inbound" || (message.status !== "failed" && message.status !== "not_sent")
-            ) ?? last;
         const counterpart =
             last.direction === "inbound" ? last.fromEmail : last.toEmail;
         const first = list[0];
@@ -206,7 +214,7 @@ export function buildThreads(
             unread: list.filter((message) => message.direction === "inbound" && !message.read).length,
             starred: false,
             hasReply: list.some((message) => message.direction === "inbound"),
-            needsReply: lastDelivered.direction === "inbound",
+            needsReply: needsReplyFor(list),
             archived: list.every((message) => message.archived),
             opened: list.some((message) => Boolean(message.openedAt)),
             failed: list.some((message) => message.status === "failed"),

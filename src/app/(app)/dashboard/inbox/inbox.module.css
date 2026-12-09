@@ -1107,6 +1107,24 @@
     }
 }
 
+/* Too narrow for four columns: the account panel slides over the conversation
+   instead of wrapping underneath it. Below 860px everything stacks. */
+@media (min-width: 861px) and (max-width: 1100px) {
+    .shellWithPanel {
+        position: relative;
+    }
+
+    .shellWithPanel .panel {
+        position: absolute;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 5;
+        width: min(320px, 85%);
+        box-shadow: -8px 0 24px rgba(0, 0, 0, 0.08);
+    }
+}
+
 @media (max-width: 860px) {
     .page {
         padding: 24px 16px;
@@ -1959,4 +1977,25 @@
 .topic_Feedback {
     background: #ccfbf1;
     color: #0f766e;
+}
+
+/* "Send again" on a reply that failed or was only saved. */
+.metaAction {
+    border: 1px solid var(--line-soft);
+    background: transparent;
+    border-radius: 6px;
+    padding: 2px 8px;
+    font: inherit;
+    font-size: 12px;
+    color: inherit;
+    cursor: pointer;
+}
+
+.metaAction:hover:not(:disabled) {
+    background: rgba(0, 0, 0, 0.04);
+}
+
+.metaAction:disabled {
+    opacity: 0.6;
+    cursor: default;
 }

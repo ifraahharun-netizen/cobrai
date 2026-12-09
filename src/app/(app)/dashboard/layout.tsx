@@ -144,6 +144,21 @@ export default function DashboardLayout({
             try {
                 const token = await authenticatedUser.getIdToken();
 
+                const fetchTrial = () =>
+                    fetch("/api/billing/trial-status", {
+                        method: "GET",
+                        headers: {
+                            Authorization: `Bearer ${token}`,
+                        },
+                        cache: "no-store",
+                    });
+
+                // Returning users already have a workspace, so check the trial at
+                // the same time as onboarding instead of after it (one round trip
+                // less before any page loads). A brand-new user's first check
+                // fails, and is asked again once onboarding has made the workspace.
+                const earlyTrial = fetchTrial().catch(() => null);
+
                 const onboardResponse = await fetch("/api/onboard", {
                     method: "POST",
                     headers: {
@@ -167,16 +182,8 @@ export default function DashboardLayout({
                     );
                 }
 
-                const trialResponse = await fetch(
-                    "/api/billing/trial-status",
-                    {
-                        method: "GET",
-                        headers: {
-                            Authorization: `Bearer ${token}`,
-                        },
-                        cache: "no-store",
-                    }
-                );
+                const early = await earlyTrial;
+                const trialResponse = early?.ok ? early : await fetchTrial();
 
                 const trialData = (await trialResponse
                     .json()

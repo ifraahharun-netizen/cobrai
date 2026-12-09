@@ -39,15 +39,29 @@ export async function POST(req: Request) {
         }
 
         const raw = (await req.json().catch(() => null)) as Record<string, unknown> | null;
-        const to = typeof raw?.to === "string" ? raw.to.trim().toLowerCase() : "";
-        const subject = typeof raw?.subject === "string" ? raw.subject.trim().slice(0, 180) : "";
-        const body = typeof raw?.body === "string" ? raw.body.trim() : "";
+
+        // "Send again" for a reply that failed or was only saved: resend that
+        // same message instead of writing a new one.
+        const retryId = typeof raw?.retryMessageId === "string" ? raw.retryMessageId.slice(0, 100) : null;
+        const retry = retryId
+            ? await prisma.inboxMessage.findFirst({
+                where: { id: retryId, workspaceId, direction: "outbound", status: { in: ["failed", "not_sent"] } },
+                select: { id: true, threadKey: true, toEmail: true, subject: true, bodyText: true, bodyHtml: true, inReplyTo: true },
+            })
+            : null;
+        if (retryId && !retry) {
+            return NextResponse.json({ error: "That reply was already sent or can't be found." }, { status: 404 });
+        }
+
+        const to = retry ? retry.toEmail.toLowerCase() : typeof raw?.to === "string" ? raw.to.trim().toLowerCase() : "";
+        const subject = retry ? retry.subject : typeof raw?.subject === "string" ? raw.subject.trim().slice(0, 180) : "";
+        const body = retry ? retry.bodyText : typeof raw?.body === "string" ? raw.body.trim() : "";
         // The inbox message being replied to (our database id). Its email
         // Message-ID is looked up below for the In-Reply-To / References headers.
         const replyToMessageId =
             typeof raw?.replyToMessageId === "string" ? raw.replyToMessageId.slice(0, 100) : null;
         // Formatted version from the editor, cleaned so only simple formatting is kept.
-        const html = typeof raw?.html === "string" ? sanitizeEmailHtml(raw.html) || null : null;
+        const html = retry ? retry.bodyHtml : typeof raw?.html === "string" ? sanitizeEmailHtml(raw.html) || null : null;
 
         if (!to || !subject || !body) {
             return NextResponse.json({ error: "Add a message before sending." }, { status: 400 });
@@ -66,7 +80,7 @@ export async function POST(req: Request) {
         // conversation it was written in when that one includes this recipient.
         const requestedKey = typeof raw?.threadKey === "string" ? raw.threadKey.slice(0, 500) : "";
         const inRequestedThread =
-            requestedKey && requestedKey.endsWith(`|${normaliseSubject(subject)}`)
+            !retry && requestedKey && requestedKey.endsWith(`|${normaliseSubject(subject)}`)
                 ? await prisma.inboxMessage.findFirst({
                     where: {
                         workspaceId,
@@ -79,7 +93,7 @@ export async function POST(req: Request) {
                     select: { id: true },
                 })
                 : null;
-        const threadKey = inRequestedThread ? requestedKey : threadKeyFor(to, subject);
+        const threadKey = retry ? retry.threadKey : inRequestedThread ? requestedKey : threadKeyFor(to, subject);
 
         // The recipient must be someone this workspace is already talking to.
         const [customer, priorInbound] = await Promise.all([
@@ -124,7 +138,7 @@ export async function POST(req: Request) {
                 select: { providerMessageId: true },
             })
             : null;
-        const inReplyTo = toMessageIdHeader(repliedTo?.providerMessageId);
+        const inReplyTo = retry ? retry.inReplyTo : toMessageIdHeader(repliedTo?.providerMessageId);
 
         const senderEmail = workspace.senderEmail?.trim() || "";
         // Customer replies go to the workspace's reply subdomain once it is verified.
@@ -166,26 +180,39 @@ export async function POST(req: Request) {
                 : "Saved but not sent: email delivery is turned off (EMAIL_DELIVERY_ENABLED).";
         }
 
-        const message = await prisma.inboxMessage.create({
-            data: {
-                workspaceId,
-                customerId: customer?.id ?? priorInbound?.customerId ?? null,
-                threadKey,
-                direction: "outbound",
-                fromEmail: senderEmail || "unverified-sender",
-                fromName: senderName,
-                toEmail: to,
-                subject: replySubject(subject),
-                bodyText: body,
-                bodyHtml: html,
-                providerMessageId,
-                inReplyTo,
-                status,
-                channel: "cobrai",
-            },
-        });
+        const message = retry
+            ? await prisma.inboxMessage.update({
+                where: { id: retry.id },
+                data: {
+                    status,
+                    providerMessageId,
+                    fromEmail: senderEmail || "unverified-sender",
+                    fromName: senderName,
+                    // Shown at the time it actually went out.
+                    ...(status === "sent" ? { createdAt: new Date() } : {}),
+                },
+            })
+            : await prisma.inboxMessage.create({
+                data: {
+                    workspaceId,
+                    customerId: customer?.id ?? priorInbound?.customerId ?? null,
+                    threadKey,
+                    direction: "outbound",
+                    fromEmail: senderEmail || "unverified-sender",
+                    fromName: senderName,
+                    toEmail: to,
+                    subject: replySubject(subject),
+                    bodyText: body,
+                    bodyHtml: html,
+                    providerMessageId,
+                    inReplyTo,
+                    status,
+                    channel: "cobrai",
+                },
+            });
 
         return NextResponse.json({
+            retried: Boolean(retry),
             ok: status !== "failed",
             status,
             notice,
