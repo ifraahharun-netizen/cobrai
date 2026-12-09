@@ -33,7 +33,7 @@ test("sign-in link: the customer's own Zendesk, read-only scopes, PKCE", () => {
     const url = new URL(zd.zendeskAuthorizeUrl("acme", "zdg-cobrai", "https://cobrai.uk/api/integrations/zendesk/callback", "STATE", "CHALLENGE"));
     assert.equal(url.origin + url.pathname, "https://acme.zendesk.com/oauth/authorizations/new");
     assert.equal(url.searchParams.get("response_type"), "code");
-    assert.equal(url.searchParams.get("scope"), "tickets:read users:read");
+    assert.equal(url.searchParams.get("scope"), "read");
     assert.equal(url.searchParams.get("state"), "STATE");
     assert.equal(url.searchParams.get("code_challenge"), "CHALLENGE");
     assert.equal(url.searchParams.get("code_challenge_method"), "S256");

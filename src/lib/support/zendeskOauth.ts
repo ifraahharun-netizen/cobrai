@@ -9,7 +9,8 @@ import { appBaseUrl } from "@/lib/integrations/appBaseUrl";
 import { ToolError, toolRequest } from "@/lib/integrations/toolRequest";
 import type { ZendeskOauthCredentials } from "@/lib/support/tools";
 
-export const ZENDESK_SCOPES = "tickets:read users:read";
+// Ticket search needs "read": tickets:read and users:read don't cover it.
+export const ZENDESK_SCOPES = "read";
 // The most Zendesk allows: a nightly sync then only refreshes once a day,
 // and each refresh starts a new 90 days.
 const ACCESS_SECONDS = 172_800;

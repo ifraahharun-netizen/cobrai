@@ -136,7 +136,7 @@ export function withSignIn(tool: ToolInfo): ToolInfo {
         method: "signin",
         steps: [
             "Enter your Zendesk address.",
-            "Sign in to Zendesk and allow Cobrai to read tickets and users. A Zendesk admin needs to do this.",
+            "Sign in to Zendesk and allow Cobrai read-only access. A Zendesk admin needs to do this.",
         ],
         fields: tool.fields?.filter((field) => field.name === "subdomain"),
     };
