@@ -1,36 +1,7 @@
 import { prisma } from "@/lib/prisma";
-import { verifyFirebaseIdToken } from "@/lib/firebaseAdmin";
+import { AuthError, getWorkspaceFromRequest } from "@/lib/auth/getWorkspaceFromRequest";
 import { NextRequest, NextResponse } from "next/server";
 import { paymentRequiredResponse } from "@/lib/billing/access";
-
-function getBearerToken(req: NextRequest) {
-    const authHeader = req.headers.get("authorization") || "";
-    const m = authHeader.match(/^Bearer\s+(.+)$/i);
-    return m?.[1] ?? null;
-}
-
-async function getWorkspaceIdFromAuth(req: NextRequest) {
-    const token = getBearerToken(req);
-    if (!token) throw new Error("Missing Authorization Bearer token");
-
-    const decoded = await verifyFirebaseIdToken(token);
-    const firebaseUid = decoded.uid;
-    const email = decoded.email ?? null;
-
-    // requires: model User { firebaseUid, email, workspaceId }
-    const ors = [
-        ...(firebaseUid ? [{ firebaseUid }] : []),
-        ...(email ? [{ email }] : []),
-    ];
-
-    const user = await prisma.user.findFirst({
-        where: { OR: ors },
-        select: { workspaceId: true },
-    });
-
-    if (!user?.workspaceId) throw new Error("No workspace linked to user");
-    return user.workspaceId;
-}
 
 function monthKey(d: Date) {
     const y = d.getUTCFullYear();
@@ -40,7 +11,9 @@ function monthKey(d: Date) {
 
 export async function GET(req: NextRequest) {
     try {
-        const workspaceId = await getWorkspaceIdFromAuth(req);
+        // By Firebase sign-in only, like the rest of the app (the billing lock is
+        // checked just below).
+        const { workspaceId } = await getWorkspaceFromRequest(req, { allowLocked: true });
 
         // Billing: trial ended without a paid plan → 402.
         const locked = await paymentRequiredResponse(workspaceId);
@@ -89,10 +62,14 @@ export async function GET(req: NextRequest) {
         });
 
         return NextResponse.json({ ok: true, points });
-    } catch (e: any) {
+    } catch (e: unknown) {
+        if (e instanceof AuthError) {
+            return NextResponse.json({ ok: false, error: e.message }, { status: e.status });
+        }
+        console.error("GET /api/dashboard/metrics failed", e);
         return NextResponse.json(
-            { ok: false, error: "Unknown error" },
-            { status: 401 }
+            { ok: false, error: "Failed to load metrics" },
+            { status: 500 }
         );
     }
 }

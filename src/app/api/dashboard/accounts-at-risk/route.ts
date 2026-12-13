@@ -5,7 +5,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getUsage } from "@/lib/usage/current";
 import { getOpenTickets } from "@/lib/support/openTickets";
-import { verifyFirebaseIdToken } from "@/lib/firebaseAdmin";
+import { AuthError, getWorkspaceFromRequest } from "@/lib/auth/getWorkspaceFromRequest";
 
 import { buildAccountRisk } from "@/lib/risk/buildAccountRisk";
 import { buildRiskForecast } from "@/lib/risk/buildRiskForecast";
@@ -76,16 +76,6 @@ type RiskRow = {
 
     escalationDetected?: boolean;
 };
-
-function bearer(req: Request) {
-    const auth =
-        req.headers.get("authorization") || "";
-
-    const m =
-        auth.match(/^Bearer\s+(.+)$/i);
-
-    return m ? m[1] : null;
-}
 
 function clampInt(
     n: number,
@@ -347,61 +337,6 @@ function applyQuerySortPage(args: {
     };
 }
 
-async function getWorkspaceIdFromRequest(
-    req: Request
-): Promise<string> {
-    const token =
-        bearer(req);
-
-    if (
-        !token ||
-        token === "null" ||
-        token === "undefined"
-    ) {
-        throw new Error(
-            "Unauthorized"
-        );
-    }
-
-    const decoded =
-        await verifyFirebaseIdToken(
-            token
-        );
-
-    const user =
-        await prisma.user.findFirst({
-            where: {
-                OR: [
-                    {
-                        firebaseUid:
-                            decoded.uid,
-                    },
-
-                    ...(decoded.email
-                        ? [
-                            {
-                                email:
-                                    decoded.email,
-                            },
-                        ]
-                        : []),
-                ],
-            },
-
-            select: {
-                workspaceId: true,
-            },
-        });
-
-    if (!user?.workspaceId) {
-        throw new Error(
-            "Workspace not found"
-        );
-    }
-
-    return user.workspaceId;
-}
-
 export async function GET(
     req: Request
 ) {
@@ -468,10 +403,10 @@ export async function GET(
                 )
                 : null;
 
-        const workspaceId =
-            await getWorkspaceIdFromRequest(
-                req
-            );
+        // Same lookup as the rest of the app: by Firebase sign-in only. Matching
+        // by email as well could pick another user row with the same address
+        // (an older demo workspace) and show the wrong data.
+        const { workspaceId } = await getWorkspaceFromRequest(req);
 
         const workspace =
             await prisma.workspace.findUnique(
@@ -844,6 +779,11 @@ export async function GET(
                     ? "demo"
                     : "live",
 
+            // The page shows the sample accounts unless this is true. Based on
+            // the workspace's customers, not on this page of results, so a
+            // search with no matches doesn't switch the page to samples.
+            hasLiveData: !workspace.demoMode && customers.length > 0,
+
             page,
 
             pageSize,
@@ -857,6 +797,10 @@ export async function GET(
     } catch (e: any) {
         const paymentRequired = paymentRequiredFromError(e);
         if (paymentRequired) return paymentRequired;
+
+        if (e instanceof AuthError) {
+            return NextResponse.json({ ok: false, error: e.message }, { status: e.status });
+        }
 
         console.error("Accounts at risk route failed:", e);
 

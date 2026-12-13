@@ -2,46 +2,11 @@ import { NextResponse } from "next/server";
 import { getDemoCustomerDetail } from "@/lib/demo/customerDetail";
 import { getLiveCustomerDetail } from "@/lib/live/customerDetail";
 import { getWorkspaceDataMode } from "@/lib/workspace/getWorkspaceDataMode";
-import { verifyFirebaseIdToken } from "@/lib/firebaseAdmin";
-import { prisma } from "@/lib/prisma";
+import { AuthError, getWorkspaceFromRequest } from "@/lib/auth/getWorkspaceFromRequest";
 import { paymentRequiredFromError } from "@/lib/billing/access";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-async function getWorkspaceIdFromRequest(req: Request) {
-    const authHeader = req.headers.get("authorization");
-
-    if (!authHeader?.startsWith("Bearer ")) {
-        throw new Error("Unauthorized");
-    }
-
-    const idToken = authHeader.slice("Bearer ".length).trim();
-
-    if (!idToken) {
-        throw new Error("Unauthorized");
-    }
-
-    const decoded = await verifyFirebaseIdToken(idToken);
-
-    const user = await prisma.user.findFirst({
-        where: {
-            OR: [
-                { firebaseUid: decoded.uid },
-                ...(decoded.email ? [{ email: decoded.email }] : []),
-            ],
-        },
-        select: {
-            workspaceId: true,
-        },
-    });
-
-    if (!user?.workspaceId) {
-        throw new Error("Workspace not found");
-    }
-
-    return user.workspaceId;
-}
 
 export async function GET(
     req: Request,
@@ -49,7 +14,8 @@ export async function GET(
 ) {
     try {
         const { id } = await ctx.params;
-        const workspaceId = await getWorkspaceIdFromRequest(req);
+        // By Firebase sign-in only, like the rest of the app.
+        const { workspaceId } = await getWorkspaceFromRequest(req);
         const modeInfo = await getWorkspaceDataMode(workspaceId);
 
         if (modeInfo.mode === "live") {
@@ -92,6 +58,10 @@ export async function GET(
     } catch (error: any) {
         const paymentRequired = paymentRequiredFromError(error);
         if (paymentRequired) return paymentRequired;
+
+        if (error instanceof AuthError) {
+            return NextResponse.json({ error: error.message }, { status: error.status });
+        }
 
         console.error("GET /api/customers/[id] failed", error);
 
