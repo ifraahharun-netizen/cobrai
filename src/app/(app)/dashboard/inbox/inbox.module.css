@@ -1101,14 +1101,59 @@
 }
 
 /* Smaller screens */
-@media (max-width: 1280px) {
+/* Up to 1280px there's no room for a fourth column: the account panel
+   slides over the right of the email instead (and starts closed, see
+   page.tsx). */
+@media (min-width: 861px) and (max-width: 1280px) {
+    .shell,
     .shellWithPanel {
-        grid-template-columns: var(--fw, 170px) 280px minmax(0, 1fr) 250px;
+        position: relative;
+        grid-template-columns: var(--fw, 170px) 280px minmax(0, 1fr);
+    }
+
+    .shellWithPanel .panel {
+        position: absolute;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 5;
+        width: min(300px, 80%);
+        box-shadow: -12px 0 32px var(--ts-0f172a-12, rgba(15, 23, 42, 0.12));
     }
 }
-@media (max-width: 1100px) {
-    .shell {
-        grid-template-columns: var(--fw, 170px) 280px minmax(0, 1fr);
+@media (min-width: 861px) and (max-width: 1100px) {
+    .page {
+        padding-left: 24px;
+        padding-right: 24px;
+    }
+
+    /* Mailboxes become icons to leave room for the email. */
+    .shell,
+    .shellWithPanel {
+        --fw: 56px;
+    }
+
+    .shell .folders {
+        align-items: center;
+    }
+
+    .shell .foldersTop {
+        margin: 0 0 6px;
+        justify-content: center;
+    }
+
+    .shell .foldersTop > span,
+    .shell .folder > span,
+    .shell .folder em,
+    .shell .foldToggle {
+        display: none;
+    }
+
+    .shell .folder {
+        position: relative;
+        justify-content: center;
+        width: 38px;
+        padding: 0;
     }
 }
 
@@ -1119,8 +1164,14 @@
 
     .shell,
     .shellWithPanel {
-        grid-template-columns: 1fr;
+        /* minmax(0, …): the row of mailbox buttons scrolls sideways instead
+           of stretching the whole Inbox past the window. */
+        grid-template-columns: minmax(0, 1fr);
         height: auto;
+        /* Stacked: each part takes its own height. Without this the 520px
+           minimum is shared out between the parts and leaves empty bands. */
+        min-height: 0;
+        align-content: start;
     }
 
     .panel {

@@ -123,7 +123,11 @@ export default function InboxPage() {
     // only shows on that conversation.
     const [notice, setNotice] = useState<{ tone: "ok" | "warn" | "error"; text: string; threadKey?: string } | null>(null);
     const { theme } = useTheme();
-    const [showAccount, setShowAccount] = useState(true);
+    // On narrower windows the account panel covers part of the email, so it
+    // starts closed there (matches the 1280px breakpoint in inbox.module.css).
+    const [showAccount, setShowAccount] = useState(
+        () => typeof window === "undefined" || window.matchMedia("(min-width: 1281px)").matches
+    );
     // Remember whether the folders column was folded (same approach as the main sidebar).
     const [foldersFolded, setFoldersFolded] = useState(() => {
         if (typeof window === "undefined") return false;
@@ -399,7 +403,9 @@ export default function InboxPage() {
                         <button
                             key={key}
                             type="button"
-                            title={foldersFolded ? `${label}${counts[key] ? ` (${counts[key]})` : ""}` : undefined}
+                            // Named even when only the icon shows (folded, or a mid-width window).
+                            title={`${label}${counts[key] ? ` (${counts[key]})` : ""}`}
+                            aria-label={`${label}${counts[key] ? ` (${counts[key]})` : ""}`}
                             className={`${styles.folder} ${folder === key ? styles.folderActive : ""}`}
                             aria-current={folder === key ? "true" : undefined}
                             onClick={() => {
