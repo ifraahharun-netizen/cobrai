@@ -161,11 +161,10 @@ function applyQuerySortPage(args: {
     const skip =
         (page - 1) * pageSize;
 
+    // The list shows every account; the risk figures in the summary only
+    // count accounts at risk (score 60+).
     let base =
-        args.rows.filter(
-            (r) =>
-                (r.riskScore || 0) >= 60
-        );
+        args.rows;
 
     if (
         lastActiveWithinDays &&
@@ -195,30 +194,36 @@ function applyQuerySortPage(args: {
             });
     }
 
+    const atRisk =
+        base.filter(
+            (r) =>
+                (r.riskScore || 0) >= 60
+        );
+
     const mrrAtRisk =
-        base.reduce(
+        atRisk.reduce(
             (sum, r) =>
                 sum + (r.mrr || 0),
             0
         );
 
     const accountsAtRisk =
-        base.length;
+        atRisk.length;
 
     const avgRisk =
-        base.length
+        atRisk.length
             ? Math.round(
-                base.reduce(
+                atRisk.reduce(
                     (s, r) =>
                         s +
                         (r.riskScore || 0),
                     0
-                ) / base.length
+                ) / atRisk.length
             )
             : 0;
 
     const totalMrr =
-        base.reduce(
+        atRisk.reduce(
             (s, r) =>
                 s + (r.mrr || 0),
             0
@@ -227,7 +232,7 @@ function applyQuerySortPage(args: {
     const weighted =
         totalMrr > 0
             ? Math.round(
-                base.reduce(
+                atRisk.reduce(
                     (s, r) =>
                         s +
                         (r.riskScore || 0) *
@@ -244,6 +249,12 @@ function applyQuerySortPage(args: {
 
         riskScore:
             weighted || avgRisk,
+
+        totalCustomers:
+            args.rows.length,
+
+        // No history of the customer count yet.
+        totalCustomersDelta: 0,
     };
 
     let filtered = base;
