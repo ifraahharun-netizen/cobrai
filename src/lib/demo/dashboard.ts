@@ -185,6 +185,18 @@ export function getDemoDashboardData(userLocale: string) {
                 actionsExecutedPct: 0,
                 successRatePct: 0,
             },
+            monthlyProtected: mrrProtectedValues.map((value, index) => {
+                const now = new Date();
+                const date = new Date(
+                    now.getFullYear(),
+                    now.getMonth() - (mrrProtectedValues.length - 1 - index),
+                    1
+                );
+                return {
+                    month: `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`,
+                    valueMinor: Math.round(value * 100),
+                };
+            }),
             recentMrrSaved: savedRows.map(({ account, minor, date }) => ({
                 id: `demo-saved-${account.id}`,
                 account: account.name,

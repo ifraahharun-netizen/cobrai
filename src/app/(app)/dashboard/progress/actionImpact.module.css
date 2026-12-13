@@ -1762,31 +1762,6 @@
     color: var(--muted);
 }
 
-.cardFigure {
-    display: grid;
-    justify-items: end;
-    gap: 2px;
-    text-align: right;
-}
-
-.cardFigure strong {
-    font-size: 24px;
-    font-weight: 500;
-    letter-spacing: -0.02em;
-    color: var(--ink);
-    font-variant-numeric: tabular-nums;
-}
-
-.cardFigure span {
-    font-size: 12px;
-    color: var(--faint);
-}
-
-.chartBox {
-    height: 220px;
-    margin-top: 16px;
-}
-
 .cardEmpty {
     margin: auto 0;
     padding: 24px 0;
@@ -1997,75 +1972,291 @@
     }
 }
 
-/* Outcomes card v2: three quiet stats + a small table, no heavy bars */
-.outcomeStats {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    margin-top: 16px;
-    border: 1px solid var(--line-soft);
-    border-radius: 8px;
-}
-
-.outcomeStat {
+/* Revenue protected + Outcomes cards */
+.heroRow {
     display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding: 12px 14px;
-    border-left: 1px solid var(--line-soft);
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 12px;
+    margin-top: 14px;
 }
 
-.outcomeStat:first-child {
-    border-left: 0;
-}
-
-.outcomeStat .dot {
-    font-size: 12px;
-}
-
-.outcomeStat strong {
-    font-size: 22px;
+.heroValue {
+    font-size: 34px;
     font-weight: 500;
     line-height: 1.1;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.03em;
     color: var(--ink);
+}
+
+.heroNote {
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.deltaUp,
+.deltaDown {
+    font-weight: 500;
+}
+
+.deltaUp {
+    color: #15803d;
+}
+
+.deltaDown {
+    color: #b42318;
+}
+
+.plot {
+    position: relative;
+    flex: 1;
+    min-height: 190px;
+    margin: 34px 0 40px;
+}
+
+.gridLine {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: var(--line-soft);
+}
+
+.gridLine span {
+    position: absolute;
+    left: 0;
+    bottom: 3px;
+    font-size: 11px;
+    line-height: 1;
+    color: var(--faint);
     font-variant-numeric: tabular-nums;
 }
 
-.outcomeStat small {
-    font-size: 11.5px;
-    color: var(--faint);
+.columns {
+    position: absolute;
+    inset: 0 0 0 44px;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
 }
 
-.kindTable {
-    width: 100%;
-    margin-top: 18px;
-    border-collapse: collapse;
-    font-size: 13px;
+.column {
+    position: relative;
+    outline: none;
 }
 
-.kindTable th {
-    padding: 0 0 8px;
-    text-align: left;
+.columnBar {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    width: min(24px, 60%);
+    border-radius: 4px 4px 0 0;
+    background: #b9ccf5;
+    transform: translateX(-50%);
+    transition: background 0.15s ease;
+}
+
+.column:hover .columnBar,
+.column:focus-visible .columnBar {
+    background: #8fafee;
+}
+
+.columnNow .columnBar,
+.columnNow:hover .columnBar,
+.columnNow:focus-visible .columnBar {
+    background: #3b6fe0;
+}
+
+.columnLabel {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    margin-top: 8px;
     font-size: 12px;
-    font-weight: 500;
+    line-height: 1.3;
+    text-align: center;
     color: var(--muted);
-    border-bottom: 1px solid var(--line-soft);
 }
 
-.kindTable td {
-    padding: 10px 0;
+.columnNow .columnLabel {
+    font-weight: 500;
     color: var(--ink);
+}
+
+.columnTip {
+    position: absolute;
+    left: 50%;
+    z-index: 2;
+    display: grid;
+    gap: 2px;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #ffffff;
+    box-shadow: 0 6px 18px rgba(31, 30, 27, 0.08);
+    font-size: 12px;
+    white-space: nowrap;
+    color: var(--muted);
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(-50%, -8px);
+    transition: opacity 0.12s ease;
+}
+
+.columnTip strong {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--ink);
+}
+
+.column:hover .columnTip,
+.column:focus-visible .columnTip {
+    opacity: 1;
+}
+
+.facts {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin: 0;
+}
+
+.facts dt {
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.facts dd {
+    margin: 3px 0 0;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--ink);
+}
+
+.splitBar {
+    display: flex;
+    gap: 2px;
+    height: 8px;
+    margin-top: 18px;
+    overflow: hidden;
+    border-radius: 999px;
+}
+
+.fill_success {
+    background: #16a34a;
+}
+
+.fill_pending {
+    background: #cfccc3;
+}
+
+.fill_failed {
+    background: #dc2626;
+}
+
+.legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.legend li {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.legend strong {
+    font-weight: 500;
+    color: var(--ink);
+}
+
+.swatch {
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+}
+
+.kinds {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    margin: 22px 0 0;
+    padding: 0;
+    border-top: 1px solid var(--line-soft);
+    list-style: none;
+}
+
+.kinds li {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 0;
     border-bottom: 1px solid var(--line-soft);
 }
 
-.kindTable tr:last-child td {
+.kinds li:last-child {
     border-bottom: 0;
 }
 
-.kindTable th.num,
-.kindTable td.num {
-    padding-left: 12px;
-    text-align: right;
+.kindMain {
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.kindMain strong {
+    font-weight: 500;
+    color: var(--ink);
+}
+
+.kindSaved {
+    display: grid;
+    justify-items: end;
+    gap: 3px;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.kindSaved strong {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--ink);
     font-variant-numeric: tabular-nums;
+}
+
+.viewAll {
+    flex-shrink: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    text-decoration: none;
     white-space: nowrap;
+    cursor: pointer;
+}
+
+.viewAll:hover {
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.viewAll:focus-visible {
+    outline: 2px solid #bfdbfe;
+    outline-offset: 2px;
 }
