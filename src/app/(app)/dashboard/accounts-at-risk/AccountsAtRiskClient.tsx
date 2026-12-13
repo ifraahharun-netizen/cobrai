@@ -561,9 +561,9 @@ export default function AccountsAtRiskClient() {
                             },
                             {
                                 label: "Total users",
-                                value: String(summary.totalCustomers > 0 ? summary.totalCustomers : DEMO_ROWS.length),
+                                value: String(summary.totalCustomers ?? 0),
                                 sub: trendText(
-                                    summary.totalCustomers > 0 ? summary.totalCustomers : DEMO_ROWS.length,
+                                    summary.totalCustomers ?? 0,
                                     summary.totalCustomersDelta,
                                     "number"
                                 ),

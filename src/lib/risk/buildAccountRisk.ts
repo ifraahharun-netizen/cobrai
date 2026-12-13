@@ -41,7 +41,8 @@ function primaryReason(signals: { key: string; label: string }[]) {
     return (
         signals[0] || {
             key: "early_risk_signals",
-            label: "Early risk signals detected",
+            // Used when no specific signal applies, whatever the score.
+            label: "No specific risk signals",
         }
     );
 }
