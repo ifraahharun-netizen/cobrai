@@ -1,17 +1,17 @@
 /* Inbox: three-pane mail layout in the Console style used across the dashboard. */
 
 .page {
-    --ink: #1f1e1b;
-    --muted: #6f6e69;
-    --faint: #9a9893;
-    --line: #ebebeb;
-    --line-soft: #f3f3f3;
-    --wash: #fafafa;
-    --accent: #c96442;
+    --ink: var(--tc-1f1e1b, #1f1e1b);
+    --muted: var(--tc-6f6e69, #6f6e69);
+    --faint: var(--tc-9a9893, #9a9893);
+    --line: var(--tc-ebebeb, #ebebeb);
+    --line-soft: var(--tc-f3f3f3, #f3f3f3);
+    --wash: var(--tc-fafafa, #fafafa);
+    --accent: var(--tc-c96442, #c96442);
     min-height: 100vh;
     margin: -24px;
     padding: 40px 48px 40px;
-    background: #ffffff;
+    background: var(--tc-ffffff, #ffffff);
     color: var(--ink);
     display: flex;
     flex-direction: column;
@@ -72,15 +72,15 @@
 .banner code {
     padding: 1px 5px;
     border-radius: 4px;
-    background: #fff;
+    background: var(--tc-ffffff, #fff);
     border: 1px solid var(--line);
     font-size: 12px;
 }
 
 .error {
-    border-color: #f1d3cc;
-    background: #fdf5f3;
-    color: #a2412b;
+    border-color: var(--tc-f1d3cc, #f1d3cc);
+    background: var(--tc-fdf5f3, #fdf5f3);
+    color: var(--tc-a2412b, #a2412b);
 }
 
 /* Shell */
@@ -92,7 +92,7 @@
     border: 1px solid var(--line);
     border-radius: 10px;
     overflow: hidden;
-    background: #fff;
+    background: var(--tc-ffffff, #fff);
 }
 
 /* Folders */
@@ -102,7 +102,7 @@
     gap: 2px;
     padding: 12px 8px;
     border-right: 1px solid var(--line);
-    background: #fff;
+    background: var(--tc-ffffff, #fff);
 }
 
 .folder {
@@ -136,13 +136,13 @@
 }
 
 .folder:hover {
-    background: #f5f5f5;
+    background: var(--tc-f5f5f5, #f5f5f5);
     color: var(--ink);
 }
 
 .folderActive,
 .folderActive:hover {
-    background: #f0f0f0;
+    background: var(--tc-f0f0f0, #f0f0f0);
     color: var(--ink);
     font-weight: 500;
 }
@@ -172,7 +172,7 @@
 }
 
 .search:focus-within {
-    border-color: #d4d4d4;
+    border-color: var(--tc-d4d4d4, #d4d4d4);
 }
 
 .search input {
@@ -200,7 +200,7 @@
     padding: 12px 14px;
     border: 0;
     border-bottom: 1px solid var(--line-soft);
-    background: #fff;
+    background: var(--tc-ffffff, #fff);
     font: inherit;
     text-align: left;
     color: var(--ink);
@@ -213,7 +213,7 @@
 
 .rowActive,
 .rowActive:hover {
-    background: #f5f5f5;
+    background: var(--tc-f5f5f5, #f5f5f5);
     box-shadow: inset 2px 0 0 var(--ink);
 }
 
@@ -225,7 +225,7 @@
     width: 30px;
     height: 30px;
     border-radius: 50%;
-    background: #f2f2f2;
+    background: var(--tc-f2f2f2, #f2f2f2);
     color: var(--muted);
     font-size: 11px;
     font-weight: 600;
@@ -305,16 +305,16 @@
     height: 18px;
     padding: 0 6px;
     border-radius: 4px;
-    background: #f3f3f1;
-    color: #4a4945;
+    background: var(--tc-f3f3f1, #f3f3f1);
+    color: var(--tc-4a4945, #4a4945);
     font-size: 11px;
     line-height: 1;
     white-space: nowrap;
 }
 
 .tagFailed {
-    background: #fdecec;
-    color: #d92d20;
+    background: var(--tc-fdecec, #fdecec);
+    color: var(--tc-d92d20, #d92d20);
 }
 
 .unreadDot {
@@ -324,7 +324,7 @@
     width: 7px;
     height: 7px;
     border-radius: 50%;
-    background: #2563eb;
+    background: var(--tc-2563eb, #2563eb);
 }
 
 .row:has(.unreadDot) .rowTop time {
@@ -385,7 +385,7 @@
     padding: 0 12px;
     border: 1px solid var(--line);
     border-radius: 6px;
-    background: #fff;
+    background: var(--tc-ffffff, #fff);
     color: var(--ink);
     font: inherit;
     font-size: 13px;
@@ -400,11 +400,11 @@
 .buttonPrimary {
     border-color: var(--ink);
     background: var(--ink);
-    color: #fff;
+    color: var(--tc-ffffff, #fff);
 }
 
 .buttonPrimary:hover {
-    background: #34332f;
+    background: var(--tc-34332f, #34332f);
 }
 
 .buttonPrimary:disabled {
@@ -425,7 +425,7 @@
     padding: 14px 16px;
     border: 1px solid var(--line);
     border-radius: 8px;
-    background: #fff;
+    background: var(--tc-ffffff, #fff);
 }
 
 .messageMine {
@@ -490,11 +490,11 @@
 }
 
 .metaBad {
-    color: #b23a26;
+    color: var(--tc-b23a26, #b23a26);
 }
 
 .metaWarn {
-    color: #9a6a12;
+    color: var(--tc-9a6a12, #9a6a12);
 }
 
 /* Composer */
@@ -519,7 +519,7 @@
 }
 
 .composer textarea:focus {
-    border-color: #d4d4d4;
+    border-color: var(--tc-d4d4d4, #d4d4d4);
 }
 
 .composerBar {
@@ -539,18 +539,18 @@
 }
 
 .notice_ok {
-    background: #eef6ef;
-    color: #2f6b3a;
+    background: var(--tc-eef6ef, #eef6ef);
+    color: var(--tc-2f6b3a, #2f6b3a);
 }
 
 .notice_warn {
-    background: #fbf4e6;
-    color: #85600f;
+    background: var(--tc-fbf4e6, #fbf4e6);
+    color: var(--tc-85600f, #85600f);
 }
 
 .notice_error {
-    background: #fdf0ed;
-    color: #a2412b;
+    background: var(--tc-fdf0ed, #fdf0ed);
+    color: var(--tc-a2412b, #a2412b);
 }
 
 /* Channels */
@@ -615,7 +615,7 @@
 
 .avatarMine {
     background: var(--ink);
-    color: #fff;
+    color: var(--tc-ffffff, #fff);
 }
 
 .emailFrom {
@@ -703,12 +703,12 @@
 .composeBox {
     border: 1px solid var(--line);
     border-radius: 10px;
-    box-shadow: 0 1px 3px rgba(31, 30, 27, 0.05);
+    box-shadow: 0 1px 3px var(--ts-1f1e1b-5, rgba(31, 30, 27, 0.05));
     overflow: hidden;
 }
 
 .composeBox:focus-within {
-    border-color: #d4d4d4;
+    border-color: var(--tc-d4d4d4, #d4d4d4);
 }
 
 .composeField {
@@ -753,7 +753,7 @@
     gap: 12px;
     padding: 10px 14px;
     border-top: 1px solid var(--line-soft);
-    background: #fff;
+    background: var(--tc-ffffff, #fff);
     font-size: 12px;
     color: var(--faint);
 }
@@ -770,7 +770,7 @@
     height: 30px;
     border: 1px solid var(--line);
     border-radius: 6px;
-    background: #fff;
+    background: var(--tc-ffffff, #fff);
     color: var(--muted);
     cursor: pointer;
 }
@@ -787,7 +787,7 @@
     min-width: 0;
     min-height: 0;
     border-left: 1px solid var(--line);
-    background: #fff;
+    background: var(--tc-ffffff, #fff);
 }
 
 .panelTop {
@@ -804,7 +804,7 @@
     width: 42px;
     height: 42px;
     border-radius: 50%;
-    background: #f2f2f2;
+    background: var(--tc-f2f2f2, #f2f2f2);
     color: var(--muted);
     font-size: 14px;
     font-weight: 600;
@@ -925,7 +925,7 @@
 }
 
 .fields a {
-    color: #2f5d9b;
+    color: var(--tc-2f5d9b, #2f5d9b);
     text-decoration: none;
 }
 
@@ -955,15 +955,15 @@
 }
 
 .tone_good {
-    background: #3f9a5a;
+    background: var(--tc-3f9a5a, #3f9a5a);
 }
 
 .tone_warn {
-    background: #d39b2a;
+    background: var(--tc-d39b2a, #d39b2a);
 }
 
 .tone_bad {
-    background: #c2412d;
+    background: var(--tc-c2412d, #c2412d);
 }
 
 .scoreRow {
@@ -994,7 +994,7 @@
     display: block;
     height: 100%;
     border-radius: inherit;
-    background: #3f9a5a;
+    background: var(--tc-3f9a5a, #3f9a5a);
 }
 
 .barRisk i {
@@ -1064,7 +1064,7 @@
 }
 
 .foldToggle:hover {
-    background: #f0f0f0;
+    background: var(--tc-f0f0f0, #f0f0f0);
     color: var(--ink);
 }
 
@@ -1096,14 +1096,55 @@
 }
 
 /* Smaller screens */
-@media (max-width: 1280px) {
+/* Up to 1280px there's no room for a fourth column: the account panel
+   slides over the right of the email instead (and starts closed, see
+   page.tsx). */
+@media (min-width: 861px) and (max-width: 1280px) {
+    .shell,
     .shellWithPanel {
-        grid-template-columns: var(--fw, 170px) 250px minmax(0, 1fr) 300px;
+        position: relative;
+        grid-template-columns: var(--fw, 170px) 280px minmax(0, 1fr);
+    }
+
+    .shellWithPanel .panel {
+        position: absolute;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 5;
+        width: min(320px, 80%);
+        box-shadow: -12px 0 32px var(--ts-0f172a-12, rgba(15, 23, 42, 0.12));
     }
 }
-@media (max-width: 1100px) {
-    .shell {
-        grid-template-columns: var(--fw, 170px) 280px minmax(0, 1fr);
+
+@media (min-width: 861px) and (max-width: 1100px) {
+    /* Mailboxes become icons to leave room for the email. */
+    .shell,
+    .shellWithPanel {
+        --fw: 56px;
+    }
+
+    .shell .folders {
+        align-items: center;
+    }
+
+    .shell .foldersTop {
+        margin: 0 0 6px;
+        justify-content: center;
+    }
+
+    .shell .foldersTop > span,
+    .shell .folder > span,
+    .shell .folder em,
+    .shell .foldToggle {
+        display: none;
+    }
+
+    .shell .folder {
+        position: relative;
+        justify-content: center;
+        width: 38px;
+        padding: 0;
     }
 }
 
@@ -1114,8 +1155,14 @@
 
     .shell,
     .shellWithPanel {
-        grid-template-columns: 1fr;
+        /* minmax(0, …): the row of mailbox buttons scrolls sideways instead
+           of stretching the whole Inbox past the window. */
+        grid-template-columns: minmax(0, 1fr);
         height: auto;
+        /* Stacked: each part takes its own height. Without this a minimum
+           height is shared out between the parts and leaves empty bands. */
+        min-height: 0;
+        align-content: start;
     }
 
     .panel {
@@ -1170,15 +1217,15 @@
 }
 
 .acctStatus_good .statusDot {
-    background: #3f9a5a;
+    background: var(--tc-3f9a5a, #3f9a5a);
 }
 
 .acctStatus_warn .statusDot {
-    background: #d39b2a;
+    background: var(--tc-d39b2a, #d39b2a);
 }
 
 .acctStatus_bad .statusDot {
-    background: #c2412d;
+    background: var(--tc-c2412d, #c2412d);
 }
 
 .acctRisk {
@@ -1195,11 +1242,11 @@
 }
 
 .trendUp {
-    color: #b23a26;
+    color: var(--tc-b23a26, #b23a26);
 }
 
 .trendDown {
-    color: #3a7d4f;
+    color: var(--tc-3a7d4f, #3a7d4f);
 }
 
 .acctStats {
@@ -1284,7 +1331,7 @@
     margin: 0;
     font-size: 13px;
     font-weight: 500;
-    color: #b23a26;
+    color: var(--tc-b23a26, #b23a26);
 }
 
 .acctFooter {
@@ -1323,7 +1370,7 @@
 }
 
 .rowStar:hover {
-    background: #f0f0f0;
+    background: var(--tc-f0f0f0, #f0f0f0);
     color: var(--ink);
 }
 
@@ -1331,7 +1378,7 @@
 .rowStarOn:hover,
 .iconButton.iconButtonStarred,
 .iconButton.iconButtonStarred:hover {
-    color: #d49a1f;
+    color: var(--tc-d49a1f, #d49a1f);
 }
 
 /* Rich-text reply editor */
@@ -1362,7 +1409,7 @@
 
 .editor a,
 .emailBodyHtml a {
-    color: #2f5d9b;
+    color: var(--tc-2f5d9b, #2f5d9b);
 }
 
 .editorPlaceholder {
@@ -1385,8 +1432,8 @@
     padding: 4px 6px;
     border: 1px solid var(--line-soft);
     border-radius: 8px;
-    background: #fff;
-    box-shadow: 0 1px 2px rgba(31, 30, 27, 0.04);
+    background: var(--tc-ffffff, #fff);
+    box-shadow: 0 1px 2px var(--ts-1f1e1b-4, rgba(31, 30, 27, 0.04));
 }
 
 .toolSelect {
@@ -1444,7 +1491,7 @@
 
 .toolButtonOn,
 .toolButtonOn:hover {
-    background: #f0f0f0;
+    background: var(--tc-f0f0f0, #f0f0f0);
     color: var(--ink);
 }
 
@@ -1485,14 +1532,14 @@
     padding: 8px;
     border: 1px solid var(--line);
     border-radius: 8px;
-    background: #fff;
-    box-shadow: 0 6px 20px rgba(31, 30, 27, 0.1);
+    background: var(--tc-ffffff, #fff);
+    box-shadow: 0 6px 20px var(--ts-1f1e1b-10, rgba(31, 30, 27, 0.1));
 }
 
 .swatch {
     width: 20px;
     height: 20px;
-    border: 1px solid rgba(0, 0, 0, 0.08);
+    border: 1px solid var(--tc-000000-8, rgba(0, 0, 0, 0.08));
     border-radius: 50%;
     cursor: pointer;
 }
@@ -1564,7 +1611,7 @@
 }
 
 .folders {
-    background: #fff;
+    background: var(--tc-ffffff, #fff);
 }
 
 @media (max-width: 860px) {
@@ -1586,10 +1633,10 @@
     margin-top: 10px;
     padding: 0 8px;
     height: 20px;
-    border: 1px solid var(--line, #e8e6df);
+    border: 1px solid var(--line, var(--tc-e8e6df, #e8e6df));
     border-radius: 6px;
-    background: #ffffff;
-    color: var(--muted, #6f6e69);
+    background: var(--tc-ffffff, #ffffff);
+    color: var(--muted, var(--tc-6f6e69, #6f6e69));
     font: inherit;
     font-size: 12px;
     line-height: 18px;
@@ -1597,20 +1644,20 @@
 }
 
 .quotedToggle:hover {
-    background: #faf9f7;
-    color: var(--ink, #1f1e1b);
+    background: var(--tc-faf9f7, #faf9f7);
+    color: var(--ink, var(--tc-1f1e1b, #1f1e1b));
 }
 
 .quotedToggle:focus-visible {
-    outline: 2px solid #bfdbfe;
+    outline: 2px solid var(--tc-bfdbfe, #bfdbfe);
     outline-offset: 2px;
 }
 
 .quoted {
     margin-top: 10px;
     padding-left: 12px;
-    border-left: 2px solid var(--line, #e8e6df);
-    color: var(--muted, #6f6e69);
+    border-left: 2px solid var(--line, var(--tc-e8e6df, #e8e6df));
+    color: var(--muted, var(--tc-6f6e69, #6f6e69));
     font-size: 13px;
 }
 
@@ -1635,7 +1682,7 @@
     padding: 0 10px;
     border: 1px solid var(--line);
     border-radius: 7px;
-    background: #ffffff;
+    background: var(--tc-ffffff, #ffffff);
     color: var(--ink);
     font: inherit;
     font-size: 12.5px;
@@ -1658,7 +1705,7 @@
 .claudeButtonDark:focus-visible,
 .claudeInput:focus-visible,
 .panelTabs button:focus-visible {
-    outline: 2px solid #bfdbfe;
+    outline: 2px solid var(--tc-bfdbfe, #bfdbfe);
     outline-offset: 2px;
 }
 
@@ -1675,7 +1722,7 @@
 
 .claudeError {
     margin: 8px 0 0;
-    color: #b3412f;
+    color: var(--tc-b3412f, #b3412f);
     font-size: 12.5px;
 }
 
@@ -1707,19 +1754,19 @@
 }
 
 .mood_Happy {
-    background: #eef6f0;
-    color: #2f7d4f;
+    background: var(--tc-eef6f0, #eef6f0);
+    color: var(--tc-2f7d4f, #2f7d4f);
 }
 
 .mood_Unsure {
-    background: #f8f3e6;
-    color: #8a6a1f;
+    background: var(--tc-f8f3e6, #f8f3e6);
+    color: var(--tc-8a6a1f, #8a6a1f);
 }
 
 .mood_Frustrated,
 .mood_Leaving {
-    background: #fbefec;
-    color: #b3412f;
+    background: var(--tc-fbefec, #fbefec);
+    color: var(--tc-b3412f, #b3412f);
 }
 
 
@@ -1761,28 +1808,28 @@
 }
 
 .flag_urgent {
-    background: #fdecec;
-    color: #d92d20;
+    background: var(--tc-fdecec, #fdecec);
+    color: var(--tc-d92d20, #d92d20);
 }
 
 .flag_soon {
-    background: #fff1f0;
-    color: #e5484d;
+    background: var(--tc-fff1f0, #fff1f0);
+    color: var(--tc-e5484d, #e5484d);
 }
 
 .flag_normal {
-    background: #fff6e5;
-    color: #b7791f;
+    background: var(--tc-fff6e5, #fff6e5);
+    color: var(--tc-b7791f, #b7791f);
 }
 
 .flag_low {
-    background: #f3f3f1;
-    color: #6f6e69;
+    background: var(--tc-f3f3f1, #f3f3f1);
+    color: var(--tc-6f6e69, #6f6e69);
 }
 
 .flagTopic {
-    background: #f3f3f1;
-    color: #4a4945;
+    background: var(--tc-f3f3f1, #f3f3f1);
+    color: var(--tc-4a4945, #4a4945);
     font-weight: 400;
 }
 
@@ -1830,7 +1877,7 @@
 }
 
 .iconButtonOn {
-    border-color: #d4d4d4;
+    border-color: var(--tc-d4d4d4, #d4d4d4);
     background: var(--wash);
 }
 
@@ -1885,7 +1932,7 @@
     padding: 8px 10px;
     border: 1px solid var(--line);
     border-radius: 8px;
-    background: #ffffff;
+    background: var(--tc-ffffff, #ffffff);
     color: var(--ink);
     font: inherit;
     font-size: 13px;
@@ -1899,7 +1946,7 @@
 
 .claudeInput:focus {
     outline: none;
-    border-color: #c9c6bd;
+    border-color: var(--tc-c9c6bd, #c9c6bd);
 }
 
 .claudeRow {
@@ -1917,46 +1964,61 @@
 .claudeButtonDark {
     border-color: var(--ink);
     background: var(--ink);
-    color: #ffffff;
+    color: var(--tc-ffffff, #ffffff);
 }
 
 .claudeButtonDark:hover:not(:disabled) {
-    background: #000000;
+    background: var(--tc-000000, #000000);
 }
 
 .claudeButtonDark:disabled {
-    border-color: #d4d4d4;
-    background: #d4d4d4;
-    color: #ffffff;
+    border-color: var(--tc-d4d4d4, #d4d4d4);
+    background: var(--tc-d4d4d4, #d4d4d4);
+    color: var(--tc-ffffff, #ffffff);
 }
 
 /* Topic tags: one colour per topic so they stand out. "Other" stays grey. */
 .topic_Cancellation {
-    background: #fde8ef;
-    color: #be185d;
+    background: var(--tc-fde8ef, #fde8ef);
+    color: var(--tc-be185d, #be185d);
 }
 
 .topic_Billing {
-    background: #fef3c7;
-    color: #92400e;
+    background: var(--tc-fef3c7, #fef3c7);
+    color: var(--tc-92400e, #92400e);
 }
 
 .topic_Renewal {
-    background: #e0f2fe;
-    color: #0369a1;
+    background: var(--tc-e0f2fe, #e0f2fe);
+    color: var(--tc-0369a1, #0369a1);
 }
 
 .topic_Upgrade {
-    background: #dcfce7;
-    color: #15803d;
+    background: var(--tc-dcfce7, #dcfce7);
+    color: var(--tc-15803d, #15803d);
 }
 
 .topic_Support {
-    background: #ede9fe;
-    color: #6d28d9;
+    background: var(--tc-ede9fe, #ede9fe);
+    color: var(--tc-6d28d9, #6d28d9);
 }
 
 .topic_Feedback {
-    background: #ccfbf1;
-    color: #0f766e;
+    background: var(--tc-ccfbf1, #ccfbf1);
+    color: var(--tc-0f766e, #0f766e);
+}
+
+/* Dark mode: the reply box shows picked text colours as their dark twins,
+   so near-black text stays readable. The email still sends the colour picked. */
+:global(html[data-theme="dark"]) .editor [style*="color: rgb(31, 30, 27)"] { color: var(--tc-e8e7e3, #e8e7e3) !important; }
+:global(html[data-theme="dark"]) .editor [style*="color: rgb(111, 110, 105)"] { color: var(--tc-afaea9, #afaea9) !important; }
+:global(html[data-theme="dark"]) .editor [style*="color: rgb(194, 65, 45)"] { color: var(--tc-e7634d, #e7634d) !important; }
+:global(html[data-theme="dark"]) .editor [style*="color: rgb(201, 100, 66)"] { color: var(--tc-d8714f, #d8714f) !important; }
+:global(html[data-theme="dark"]) .editor [style*="color: rgb(58, 125, 79)"] { color: var(--tc-6fb382, #6fb382) !important; }
+:global(html[data-theme="dark"]) .editor [style*="color: rgb(47, 93, 155)"] { color: var(--tc-72a3e6, #72a3e6) !important; }
+:global(html[data-theme="dark"]) .editor [style*="color: rgb(120, 86, 255)"] { color: var(--tc-8c6fff, #8c6fff) !important; }
+
+/* Dark mode: a ring so the near-black swatch is visible on the dark menu. */
+:global(html[data-theme="dark"]) .swatch {
+    box-shadow: 0 0 0 1px var(--ts-ffffff-28, rgba(255, 255, 255, 0.28));
 }

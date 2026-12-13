@@ -86,9 +86,9 @@ export default function FeatureGate({
                         width: "100%",
                         maxWidth: 380,
                         borderRadius: 22,
-                        border: "1px solid rgba(15, 23, 42, 0.08)",
-                        background: "rgba(255,255,255,0.96)",
-                        boxShadow: "0 18px 50px rgba(15, 23, 42, 0.10)",
+                        border: "1px solid var(--tc-0f172a-8, rgba(15, 23, 42, 0.08))",
+                        background: "var(--tc-ffffff-96, rgba(255,255,255,0.96))",
+                        boxShadow: "0 18px 50px var(--ts-0f172a-10, rgba(15, 23, 42, 0.10))",
                         padding: 24,
                         textAlign: "center",
                     }}
@@ -100,8 +100,8 @@ export default function FeatureGate({
                             justifyContent: "center",
                             padding: "6px 12px",
                             borderRadius: 999,
-                            background: "rgba(15, 23, 42, 0.06)",
-                            color: "#0f172a",
+                            background: "var(--tc-0f172a-6, rgba(15, 23, 42, 0.06))",
+                            color: "var(--tc-0f172a, #0f172a)",
                             fontSize: 12,
                             fontWeight: 700,
                             letterSpacing: "0.04em",
@@ -118,7 +118,7 @@ export default function FeatureGate({
                             fontSize: 22,
                             lineHeight: 1.2,
                             fontWeight: 700,
-                            color: "#0f172a",
+                            color: "var(--tc-0f172a, #0f172a)",
                         }}
                     >
                         {finalTitle}
@@ -129,7 +129,7 @@ export default function FeatureGate({
                             margin: "10px 0 0",
                             fontSize: 14,
                             lineHeight: 1.6,
-                            color: "#5f6b7a",
+                            color: "var(--tc-5f6b7a, #5f6b7a)",
                         }}
                     >
                         {finalDescription}
@@ -146,8 +146,8 @@ export default function FeatureGate({
                             border: "none",
                             borderRadius: 999,
                             padding: "12px 18px",
-                            background: "#0f172a",
-                            color: "#ffffff",
+                            background: "var(--tc-0f172a, #0f172a)",
+                            color: "var(--tc-ffffff, #ffffff)",
                             fontSize: 14,
                             fontWeight: 600,
                             cursor: "pointer",

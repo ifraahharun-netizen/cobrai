@@ -6,7 +6,7 @@
     display: flex;
     flex-direction: column;
     padding: 0 12px 12px;
-    background: #ffffff;
+    background: var(--tc-ffffff, #ffffff);
     font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
@@ -48,7 +48,7 @@
 .footer {
     margin-top: auto;
     padding-top: 12px;
-    border-top: 1px solid #f2f4f7;
+    border-top: 1px solid var(--tc-f2f4f7, #f2f4f7);
 }
 
 .sectionLabel {
@@ -58,7 +58,7 @@
     font-weight: 500;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: #98a2b3;
+    color: var(--tc-98a2b3, #98a2b3);
     white-space: nowrap;
 }
 
@@ -74,7 +74,7 @@
     border: 0;
     border-radius: 8px;
     background: transparent;
-    color: #475467;
+    color: var(--tc-475467, #475467);
     font: inherit;
     font-size: 13px;
     font-weight: 500;
@@ -97,32 +97,32 @@
     justify-content: center;
     font-size: 15px;
     line-height: 1;
-    color: #667085;
+    color: var(--tc-667085, #667085);
     transition: color 0.15s ease;
 }
 
 .item:hover {
-    background: #f5f6f8;
-    color: #101828;
+    background: var(--tc-f5f6f8, #f5f6f8);
+    color: var(--tc-101828, #101828);
 }
 
 .item:hover i,
 .item:hover svg {
-    color: #101828;
+    color: var(--tc-101828, #101828);
 }
 
 .item:focus-visible {
-    outline: 2px solid #bfdbfe;
+    outline: 2px solid var(--tc-bfdbfe, #bfdbfe);
     outline-offset: 1px;
 }
 
 .itemActive {
-    background: #f2f4f7;
-    color: #101828;
+    background: var(--tc-f2f4f7, #f2f4f7);
+    color: var(--tc-101828, #101828);
 }
 
 .itemActive i {
-    color: #101828;
+    color: var(--tc-101828, #101828);
 }
 
 .label {
@@ -147,7 +147,7 @@
     border: 0;
     border-radius: 7px;
     background: transparent;
-    color: #667085;
+    color: var(--tc-667085, #667085);
     cursor: pointer;
     transition:
         background 0.15s ease,
@@ -156,12 +156,12 @@
 }
 
 .foldButton:hover {
-    background: #f5f6f8;
-    color: #101828;
+    background: var(--tc-f5f6f8, #f5f6f8);
+    color: var(--tc-101828, #101828);
 }
 
 .foldButton:focus-visible {
-    outline: 2px solid #bfdbfe;
+    outline: 2px solid var(--tc-bfdbfe, #bfdbfe);
     outline-offset: 1px;
 }
 
@@ -186,7 +186,7 @@
     width: 36px;
     height: 36px;
     transform: translate(-50%, -50%);
-    background: #ffffff;
+    background: var(--tc-ffffff, #ffffff);
     opacity: 0;
 }
 
@@ -196,7 +196,7 @@
 }
 
 .collapsed .foldButton:hover {
-    background: #f5f6f8;
+    background: var(--tc-f5f6f8, #f5f6f8);
 }
 
 .collapsed .sectionLabel {
@@ -205,7 +205,7 @@
     padding: 0;
     overflow: hidden;
     color: transparent;
-    background: #f2f4f7;
+    background: var(--tc-f2f4f7, #f2f4f7);
 }
 
 .collapsed .footer .sectionLabel {
@@ -238,8 +238,8 @@
     transform: translateY(-50%);
     padding: 6px 9px;
     border-radius: 6px;
-    background: #101828;
-    color: #ffffff;
+    background: var(--tc-101828, #101828);
+    color: var(--tc-ffffff, #ffffff);
     font-size: 12px;
     font-weight: 500;
     white-space: nowrap;
@@ -252,4 +252,12 @@
 .collapsed .item[data-tooltip]:hover::after,
 .collapsed .item[data-tooltip]:focus-visible::after {
     opacity: 1;
+}
+
+/* The logo files are dark artwork on white: flip them for dark mode, and let
+   the (now black) background blend into the sidebar. */
+:global(html[data-theme="dark"]) .logo,
+:global(html[data-theme="dark"]) .logoMark {
+    filter: invert(1) hue-rotate(180deg);
+    mix-blend-mode: screen;
 }

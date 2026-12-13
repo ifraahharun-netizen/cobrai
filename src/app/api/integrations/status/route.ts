@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { salesforceConfig } from "@/lib/salesforce/oauth";
+import { CHOOSE_PROJECT, projectChoices } from "@/lib/usage/posthogConnect";
 import { intercomConfig } from "@/lib/support/intercomOauth";
+import { zendeskOauthConfig } from "@/lib/support/zendeskOauth";
 import { verifyFirebaseIdToken } from "@/lib/firebaseAdmin";
 
 export const runtime = "nodejs";
@@ -47,6 +50,7 @@ export async function GET(req: Request) {
                 lastSyncError: true,
                 externalAccountId: true,
                 externalAccountName: true,
+                metadata: true,
             },
         });
 
@@ -68,10 +72,23 @@ export async function GET(req: Request) {
         return NextResponse.json({
             ok: true,
             // Tools waiting for Cobrai's own app keys; shown as coming soon.
-            unavailable: intercomConfig() ? [] : ["intercom"],
-            integrations: [...integrations.filter((i) => i.provider !== "resend"), resend],
+            unavailable: [
+                ...(intercomConfig() ? [] : ["intercom"]),
+                ...(salesforceConfig() ? [] : ["salesforce"]),
+            ],
+            // Tools that connect by signing in rather than with the form.
+            signIn: zendeskOauthConfig() ? ["zendesk"] : [],
+            integrations: [
+                // Metadata stays on the server, apart from the projects to choose between.
+                ...integrations
+                    .filter((i) => i.provider !== "resend")
+                    .map(({ metadata, ...i }) =>
+                        i.status === CHOOSE_PROJECT ? { ...i, choices: projectChoices(metadata) } : i
+                    ),
+                resend,
+            ],
         });
-    } catch (e: any) {
+    } catch (e) {
         console.error("integrations/status GET failed:", e);
         return NextResponse.json(
             { ok: false, error: "Failed to load integrations status" },

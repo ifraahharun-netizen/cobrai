@@ -2,23 +2,23 @@
    white page, hairline borders, quiet type, black primary actions. */
 
 .page {
-    --ink: #1f1e1b;
-    --muted: #6f6e69;
-    --faint: #9a9893;
-    --line: #e8e6df;
-    --line-soft: #f0eee8;
-    --wash: #faf9f7;
-    --green: #2f7d4f;
-    --green-wash: #eef6f0;
-    --red: #b3412f;
-    --red-wash: #fbefec;
-    --amber: #8a6a1f;
-    --amber-wash: #f8f3e6;
+    --ink: var(--tc-1f1e1b, #1f1e1b);
+    --muted: var(--tc-6f6e69, #6f6e69);
+    --faint: var(--tc-9a9893, #9a9893);
+    --line: var(--tc-e8e6df, #e8e6df);
+    --line-soft: var(--tc-f0eee8, #f0eee8);
+    --wash: var(--tc-faf9f7, #faf9f7);
+    --green: var(--tc-2f7d4f, #2f7d4f);
+    --green-wash: var(--tc-eef6f0, #eef6f0);
+    --red: var(--tc-b3412f, #b3412f);
+    --red-wash: var(--tc-fbefec, #fbefec);
+    --amber: var(--tc-8a6a1f, #8a6a1f);
+    --amber-wash: var(--tc-f8f3e6, #f8f3e6);
     --column: 1040px;
 
     min-height: 100vh;
     padding: 32px 40px 64px;
-    background: #ffffff;
+    background: var(--tc-ffffff, #ffffff);
     color: var(--ink);
     font-size: 14px;
 }
@@ -72,7 +72,7 @@
     padding: 0 12px;
     border: 1px solid var(--line);
     border-radius: 8px;
-    background: #ffffff;
+    background: var(--tc-ffffff, #ffffff);
     color: var(--ink);
     font: inherit;
     font-size: 13px;
@@ -92,7 +92,7 @@
 .consoleButton:focus-visible,
 .tabs button:focus-visible,
 .clickRow:focus-visible {
-    outline: 2px solid #bfdbfe;
+    outline: 2px solid var(--tc-bfdbfe, #bfdbfe);
     outline-offset: 2px;
 }
 
@@ -163,7 +163,7 @@
     height: 6px;
     margin-right: 6px;
     border-radius: 50%;
-    background: #d97757;
+    background: var(--tc-d97757, #d97757);
     vertical-align: middle;
     animation: pulse 1.2s ease-in-out infinite;
 }
@@ -395,7 +395,7 @@
 }
 
 .search:focus-within {
-    border-color: #c9c6bd;
+    border-color: var(--tc-c9c6bd, #c9c6bd);
 }
 
 .search input {
@@ -480,11 +480,11 @@
     margin-top: 16px;
     border-color: var(--ink);
     background: var(--ink);
-    color: #ffffff;
+    color: var(--tc-ffffff, #ffffff);
 }
 
 .errorBox button:hover:not(:disabled) {
-    background: #000000;
+    background: var(--tc-000000, #000000);
 }
 
 @media (max-width: 900px) {

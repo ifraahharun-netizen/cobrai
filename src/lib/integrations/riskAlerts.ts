@@ -20,9 +20,9 @@ import {
 // Zapier gets one request per account; any over this go out on the next run.
 const ZAPIER_MAX_PER_RUN = 25;
 
-export function appBaseUrl() {
-    return (process.env.NEXT_PUBLIC_APP_URL || process.env.APP_URL || "https://cobrai.uk").replace(/\/$/, "");
-}
+import { appBaseUrl } from "@/lib/integrations/appBaseUrl";
+
+export { appBaseUrl };
 
 function alertedIds(metadata: unknown): string[] {
     const ids = (metadata as { alertedIds?: unknown } | null)?.alertedIds;

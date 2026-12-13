@@ -5,12 +5,12 @@ import { onAuthStateChanged, type User } from "firebase/auth";
 import { ExternalLink } from "lucide-react";
 import { SiResend } from "react-icons/si";
 import { getFirebaseAuth } from "@/lib/firebase.client";
-import { startIntegrationConnect } from "@/lib/integrations/startConnect.client";
+import { startIntegrationConnect, startZendeskSignIn } from "@/lib/integrations/startConnect.client";
 import { HEADER_LOGOS } from "./headerLogos";
 import { RequestToolDialog } from "./RequestToolDialog";
 import { ResendSetup } from "./ResendSetup";
 import { ToolCard } from "./ToolCard";
-import { CATEGORIES, TOOLS as ALL_TOOLS, connectErrorMessage, type ToolInfo, type ToolStatus } from "./tools";
+import { CATEGORIES, TOOLS as ALL_TOOLS, connectErrorMessage, withSignIn, type ToolInfo, type ToolStatus } from "./tools";
 import styles from "./integrations.module.css";
 
 
@@ -21,9 +21,10 @@ type IntegrationRow = {
     lastSyncError?: string | null;
     externalAccountId?: string | null;
     externalAccountName?: string | null;
+    choices?: Array<{ id: string; name: string }>;
 };
 
-type Action = "connect" | "disconnect" | "sync" | "test";
+type Action = "connect" | "disconnect" | "sync" | "test" | "project";
 
 const messageOf = (e: unknown, fallback: string) => (e instanceof Error && e.message ? e.message : fallback);
 
@@ -31,6 +32,7 @@ export default function IntegrationsPage() {
     const [user, setUser] = useState<User | null>(null);
     const [rows, setRows] = useState<IntegrationRow[]>([]);
     const [unavailable, setUnavailable] = useState<string[]>([]);
+    const [signIn, setSignIn] = useState<string[]>([]);
     const [loaded, setLoaded] = useState(false);
     const [toast, setToast] = useState<string | null>(null);
     const [requesting, setRequesting] = useState<string | null>(null);
@@ -51,6 +53,7 @@ export default function IntegrationsPage() {
             if (!res.ok || !data?.ok) throw new Error(data?.error);
             setRows(Array.isArray(data.integrations) ? data.integrations : []);
             setUnavailable(Array.isArray(data.unavailable) ? data.unavailable : []);
+            setSignIn(Array.isArray(data.signIn) ? data.signIn : []);
             setLoaded(true);
             // From "Verify domain" links: jump to Resend once the cards above have their final size.
             if (window.location.hash === "#resend") {
@@ -62,10 +65,10 @@ export default function IntegrationsPage() {
         }
     }, []);
 
-    // Back from Stripe or HubSpot: say how it went, then tidy the address.
+    // Back from a sign-in (Stripe, HubSpot, Salesforce, Intercom, PostHog, Zendesk): say how it went, then tidy the address.
     const showConnectResult = useCallback(() => {
         const params = new URLSearchParams(window.location.search);
-        const tool = ALL_TOOLS.find((t) => t.method === "oauth" && params.has(t.key));
+        const tool = ALL_TOOLS.find((t) => (t.method === "oauth" || t.key === "zendesk") && params.has(t.key));
         const name = tool?.name;
         const result = tool ? params.get(tool.key) : null;
         const error = params.get("error");
@@ -73,6 +76,7 @@ export default function IntegrationsPage() {
 
         if (error) setToast(connectErrorMessage(error));
         else if (result === "connected") setToast(`${name} connected. The first sync is running.`);
+        else if (result === "choose_project") setToast(`${name} connected. Choose which project Cobrai should read.`);
         else setToast(`${name} didn't complete the connection. Try again.`);
         window.history.replaceState(null, "", window.location.pathname);
     }, []);
@@ -91,7 +95,7 @@ export default function IntegrationsPage() {
     // While a first sync runs in the background, keep checking for its result.
     const firstSyncRunning = rows.some(
         (r) =>
-            ["stripe", "hubspot", "zendesk", "intercom", "mixpanel"].includes(r.provider) &&
+            ["stripe", "hubspot", "salesforce", "zendesk", "intercom", "mixpanel", "posthog"].includes(r.provider) &&
             r.status === "connected" &&
             !r.lastSyncedAt &&
             !r.lastSyncError
@@ -109,8 +113,15 @@ export default function IntegrationsPage() {
     }, [toast]);
 
     const TOOLS = useMemo(
-        () => ALL_TOOLS.map((tool) => (unavailable.includes(tool.key) ? { ...tool, method: "soon" as const } : tool)),
-        [unavailable]
+        () =>
+            ALL_TOOLS.map((tool) =>
+                unavailable.includes(tool.key)
+                    ? { ...tool, method: "soon" as const }
+                    : signIn.includes(tool.key)
+                        ? withSignIn(tool)
+                        : tool
+            ),
+        [unavailable, signIn]
     );
 
     const statuses = useMemo(() => {
@@ -122,6 +133,7 @@ export default function IntegrationsPage() {
                     tool.key,
                     {
                         connected: row?.status === "connected",
+                        choices: row?.status === "choose_project" && row.choices?.length ? row.choices : null,
                         pending: row?.status === "pending",
                         account: row?.externalAccountName || row?.externalAccountId || null,
                         lastSyncedAt: row?.lastSyncedAt || null,
@@ -134,7 +146,8 @@ export default function IntegrationsPage() {
 
     // Resend has its own section below the cards.
     const CARD_TOOLS = TOOLS.filter((tool) => tool.method !== "domain");
-    const isConnected = (tool: ToolInfo) => statuses.get(tool.key)!.connected;
+    // Waiting for a project counts as on: switching it off cancels the connection.
+    const isConnected = (tool: ToolInfo) => statuses.get(tool.key)!.connected || Boolean(statuses.get(tool.key)!.choices);
 
     function openPanel(tool: ToolInfo, mode: "connect" | "disconnect") {
         setCardError(null);
@@ -174,6 +187,18 @@ export default function IntegrationsPage() {
     }
 
     async function connect(tool: ToolInfo, values?: Record<string, string>) {
+        if (tool.method === "signin") {
+            if (!user) return;
+            setWorking({ key: tool.key, action: "connect" });
+            setCardError(null);
+            try {
+                await startZendeskSignIn(user, values?.subdomain ?? "");
+            } catch (e) {
+                setCardError({ key: tool.key, message: messageOf(e, `Couldn't start the ${tool.name} connection.`) });
+                setWorking(null);
+            }
+            return;
+        }
         if (tool.fields) {
             if (await post(tool, "connect", values)) {
                 setPanel(null);
@@ -189,11 +214,15 @@ export default function IntegrationsPage() {
         setWorking({ key: tool.key, action: "connect" });
         setCardError(null);
         try {
-            await startIntegrationConnect(user, tool.key as "stripe" | "hubspot" | "intercom");
+            await startIntegrationConnect(user, tool.key as "stripe" | "hubspot" | "salesforce" | "posthog" | "intercom");
         } catch (e) {
             setCardError({ key: tool.key, message: messageOf(e, `Couldn't start the ${tool.name} connection.`) });
             setWorking(null);
         }
+    }
+
+    async function chooseProject(tool: ToolInfo, projectId: string) {
+        if (await post(tool, "project", { projectId })) setToast(`${tool.name} connected. The first sync is running.`);
     }
 
     async function disconnect(tool: ToolInfo) {
@@ -292,6 +321,7 @@ export default function IntegrationsPage() {
                                             onCancel={() => setPanel(null)}
                                             onConnect={(values) => connect(tool, values)}
                                             onDisconnect={() => disconnect(tool)}
+                                            onChooseProject={(projectId) => chooseProject(tool, projectId)}
                                         />
                                     );
                                 })}

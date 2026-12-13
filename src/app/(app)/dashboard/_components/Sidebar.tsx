@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import Image from "next/image";
-import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { Moon, PanelLeftClose, PanelLeftOpen, Sun } from "lucide-react";
+import { useTheme } from "@/lib/theme";
 import styles from "./sidebar.module.css";
 
 type NavItem = {
@@ -29,6 +30,8 @@ type SidebarProps = {
 export default function Sidebar({ collapsed = false, onToggle }: SidebarProps) {
     const pathname = usePathname();
     const router = useRouter();
+    const { theme, setPreference } = useTheme();
+    const themeLabel = theme === "dark" ? "Light mode" : "Dark mode";
 
     const isActive = (href: string) =>
         pathname === href || (href !== "/dashboard" && pathname.startsWith(href));
@@ -116,6 +119,20 @@ export default function Sidebar({ collapsed = false, onToggle }: SidebarProps) {
                     <i className="fi fi-rr-settings" aria-hidden="true" />
                     <span className={styles.label}>Settings</span>
                 </Link>
+
+                <button
+                    type="button"
+                    className={styles.item}
+                    onClick={() => setPreference(theme === "dark" ? "light" : "dark")}
+                    {...itemProps(themeLabel)}
+                >
+                    {theme === "dark" ? (
+                        <Sun size={16} strokeWidth={1.8} aria-hidden="true" />
+                    ) : (
+                        <Moon size={16} strokeWidth={1.8} aria-hidden="true" />
+                    )}
+                    <span className={styles.label}>{themeLabel}</span>
+                </button>
 
                 <button
                     type="button"
