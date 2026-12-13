@@ -198,7 +198,12 @@ export function ResendSetup({ user }: { user: User | null }) {
                 setMessage(
                     data?.verified
                         ? { text: "Domain verified. Now save your sender details.", error: false }
-                        : { text: "Not verified yet. Finish adding the DNS records and try again.", error: true }
+                        : data?.domain?.status === "pending"
+                          ? {
+                                text: "Resend is checking your DNS records. This usually takes a minute or two: click Verify again shortly.",
+                                error: false,
+                            }
+                          : { text: "Not verified yet. Finish adding the DNS records and try again.", error: true }
                 );
             } else {
                 await call("save-sender", {
