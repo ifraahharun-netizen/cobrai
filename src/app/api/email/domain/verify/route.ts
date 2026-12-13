@@ -58,6 +58,15 @@ export async function POST(req: Request) {
             );
         }
 
+        // Ask Resend to check the DNS records again. Without this, Resend only
+        // checks on its own for a while after the domain is added, so records
+        // added later never get picked up. The check runs in the background:
+        // the status below is usually "pending" straight after.
+        if (!isVerifiedStatus(workspace.sendingDomainStatus)) {
+            const recheck = await resend.domains.verify(workspace.resendDomainId).catch(() => null);
+            if (recheck?.error) console.error("[EMAIL_DOMAIN_RECHECK_ERROR]", recheck.error);
+        }
+
         const fetched = await resend.domains.get(workspace.resendDomainId);
 
         if (fetched?.error) {
