@@ -16,6 +16,9 @@ type Row = InboxMessageView & {
     archived?: boolean;
 };
 
+/** Retention email statuses that mean it didn't reach the customer. */
+const FAILED_EMAIL_STATUSES = ["failed", "bounced", "complained"];
+
 /** True when the inbox table hasn't been created yet (migration not applied). */
 function isMissingTable(error: unknown) {
     return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2021";
@@ -84,7 +87,19 @@ export async function GET(req: Request) {
                 subject: execution.subject,
                 bodyText: execution.body ?? "",
                 createdAt: (execution.sentAt ?? execution.createdAt).toISOString(),
-                status: execution.status === "failed" ? "failed" : "sent",
+                // Bounced or complained emails never reached the customer, and dry runs
+                // (sending turned off) were never sent at all.
+                status: execution.provider === "dry_run"
+                    ? "not_sent"
+                    : FAILED_EMAIL_STATUSES.includes(execution.status)
+                      ? "failed"
+                      : "sent",
+                failureReason:
+                    execution.status === "bounced"
+                        ? "Bounced: this address couldn't receive it. Check the customer's email on their account."
+                        : execution.status === "complained"
+                          ? "The customer marked it as spam."
+                          : null,
                 read: true,
                 openedAt: execution.openedAt?.toISOString() ?? null,
                 clickedAt: execution.clickedAt?.toISOString() ?? null,
@@ -225,7 +240,7 @@ export async function GET(req: Request) {
                         .map((execution) => ({
                             title: execution.title || execution.subject || execution.actionType.replace(/_/g, " "),
                             at: (execution.sentAt ?? execution.createdAt).toISOString(),
-                            status: execution.status,
+                            status: FAILED_EMAIL_STATUSES.includes(execution.status) ? "failed" : execution.status,
                             opened: Boolean(execution.openedAt),
                             replied: Boolean(execution.repliedAt),
                         })),

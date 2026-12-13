@@ -51,6 +51,8 @@ export type InboxMessageView = {
     bodyHtml?: string | null;
     /** Tool the message came through. */
     channel?: InboxChannel | null;
+    /** Why an email we sent didn't arrive, in plain words. */
+    failureReason?: string | null;
 };
 
 import { getDemoAccounts } from "./demo/story";
@@ -160,6 +162,18 @@ export function isValidEmail(value: string) {
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 }
 
+/**
+ * True when the customer spoke last. Uses the latest message that reached the
+ * other side: a reply that failed or was only saved doesn't answer them.
+ * Messages must be oldest first.
+ */
+export function needsReplyFor(messages: Array<Pick<InboxMessageView, "direction" | "status">>) {
+    const lastDelivered = [...messages]
+        .reverse()
+        .find((message) => message.direction === "inbound" || (message.status !== "failed" && message.status !== "not_sent"));
+    return lastDelivered?.direction === "inbound";
+}
+
 /** Builds threads from a flat list of messages, newest thread first. */
 export function buildThreads(
     messages: Array<InboxMessageView & { threadKey: string; customerId: string | null; customerName: string | null; archived?: boolean }>
@@ -200,7 +214,7 @@ export function buildThreads(
             unread: list.filter((message) => message.direction === "inbound" && !message.read).length,
             starred: false,
             hasReply: list.some((message) => message.direction === "inbound"),
-            needsReply: last.direction === "inbound",
+            needsReply: needsReplyFor(list),
             archived: list.every((message) => message.archived),
             opened: list.some((message) => Boolean(message.openedAt)),
             failed: list.some((message) => message.status === "failed"),
@@ -226,7 +240,15 @@ export function threadInFolder(thread: InboxThread, folder: InboxFolder) {
     if (folder === "needsReply") return thread.needsReply;
     if (folder === "replied") return thread.hasReply;
     if (folder === "opened") return thread.opened;
-    if (folder === "sent") return !thread.hasReply;
+    // Sent and waiting: at least one email went out. Failed ones have their own
+    // folder, and ones saved while sending was off were never sent.
+    if (folder === "sent") {
+        return (
+            !thread.hasReply &&
+            !thread.failed &&
+            thread.messages.some((message) => message.direction === "outbound" && message.status !== "not_sent")
+        );
+    }
     if (folder === "failed") return thread.failed;
     return true;
 }

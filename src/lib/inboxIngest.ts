@@ -108,12 +108,15 @@ export async function ingestInboundEmail(email: InboundEmail): Promise<IngestRes
         where: { workspaceId: workspace.id, email: { equals: email.from.email, mode: "insensitive" } },
         select: { id: true },
     });
+    // Someone else at the customer's company answering our email: file it in
+    // that conversation and on that account, not as a stranger.
+    const colleague = customer ? null : await findColleagueThread(workspace.id, email.from.email, email.subject);
 
     await prisma.inboxMessage.create({
         data: {
             workspaceId: workspace.id,
-            customerId: customer?.id ?? null,
-            threadKey: threadKeyFor(email.from.email, email.subject),
+            customerId: customer?.id ?? colleague?.customerId ?? null,
+            threadKey: threadKeyFor(colleague?.customerEmail ?? email.from.email, email.subject),
             direction: "inbound",
             fromEmail: email.from.email,
             fromName: email.from.name?.slice(0, 120) ?? null,
@@ -127,7 +130,7 @@ export async function ingestInboundEmail(email: InboundEmail): Promise<IngestRes
         },
     });
 
-    await markRetentionEmailReplied(workspace.id, email.from.email, email.subject);
+    await markRetentionEmailReplied(workspace.id, email.from.email, email.subject, colleague?.customerId);
 
     return { stored: true };
 }
@@ -140,7 +143,7 @@ const KEEP_STATUSES = ["recovered", "retained", "replied", "bounced", "complaine
  * Outcomes and the account panel count the reply. Matches the latest email to
  * this customer with the same subject (ignoring "Re:"). Never throws.
  */
-async function markRetentionEmailReplied(workspaceId: string, fromEmail: string, subject: string) {
+async function markRetentionEmailReplied(workspaceId: string, fromEmail: string, subject: string, customerId?: string) {
     try {
         const subjectKey = normaliseSubject(subject);
         if (!subjectKey) return;
@@ -150,7 +153,7 @@ async function markRetentionEmailReplied(workspaceId: string, fromEmail: string,
                 workspaceId,
                 repliedAt: null,
                 subject: { not: null },
-                customer: { email: { equals: fromEmail, mode: "insensitive" } },
+                ...(customerId ? { customerId } : { customer: { email: { equals: fromEmail, mode: "insensitive" } } }),
             },
             orderBy: { createdAt: "desc" },
             take: 25,
@@ -167,5 +170,54 @@ async function markRetentionEmailReplied(workspaceId: string, fromEmail: string,
         });
     } catch (error) {
         console.warn("[inbox-ingest] could not mark the retention email replied:", error);
+    }
+}
+
+/** Shared mail providers: two people on gmail.com aren't the same company. */
+const SHARED_MAIL_DOMAINS = new Set([
+    "gmail.com", "googlemail.com", "outlook.com", "hotmail.com", "hotmail.co.uk", "live.com", "live.co.uk",
+    "msn.com", "yahoo.com", "yahoo.co.uk", "icloud.com", "me.com", "mac.com", "aol.com", "proton.me",
+    "protonmail.com", "gmx.com", "gmx.de", "mail.com", "zoho.com", "yandex.com", "btinternet.com",
+]);
+
+/**
+ * A reply from another address at the customer's company (sam@acme.com
+ * answering an email we sent to billing@acme.com): the customer we emailed
+ * with this subject on that domain. Only when exactly one customer matches.
+ */
+async function findColleagueThread(
+    workspaceId: string,
+    fromEmail: string,
+    subject: string
+): Promise<{ customerId: string; customerEmail: string } | null> {
+    try {
+        const domain = fromEmail.split("@")[1]?.trim().toLowerCase();
+        const subjectKey = normaliseSubject(subject);
+        if (!domain || !subjectKey || SHARED_MAIL_DOMAINS.has(domain)) return null;
+
+        const sent = await prisma.actionExecution.findMany({
+            where: {
+                workspaceId,
+                subject: { not: null },
+                customer: { email: { endsWith: `@${domain}`, mode: "insensitive" } },
+            },
+            orderBy: { createdAt: "desc" },
+            take: 50,
+            select: { subject: true, customerId: true, customer: { select: { email: true } } },
+        });
+
+        const matches = new Map<string, string>();
+        for (const execution of sent) {
+            if (!execution.customerId || !execution.customer?.email) continue;
+            if (normaliseSubject(execution.subject ?? "") !== subjectKey) continue;
+            matches.set(execution.customerId, execution.customer.email.toLowerCase());
+        }
+        if (matches.size !== 1) return null;
+
+        const [[customerId, customerEmail]] = [...matches];
+        return { customerId, customerEmail };
+    } catch (error) {
+        console.warn("[inbox-ingest] could not match a colleague's reply:", error);
+        return null;
     }
 }
