@@ -66,7 +66,13 @@ export function darkOf(rgb) {
 const hex2 = (n) => n.toString(16).padStart(2, "0");
 
 export function parseColour(text) {
-    const t = text.toLowerCase().replace(/\s+/g, "");
+    // Also accepts the space-separated form: rgb(16 24 32 / 5%).
+    const t = text
+        .toLowerCase()
+        .trim()
+        .replace(/\s*\/\s*/g, ",")
+        .replace(/(\d)\s+(?=[\d.])/g, "$1,")
+        .replace(/\s+/g, "");
     let m = t.match(/^#([0-9a-f]{3,8})$/);
     if (m) {
         let h = m[1];

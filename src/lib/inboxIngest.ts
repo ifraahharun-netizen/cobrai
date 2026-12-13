@@ -1,5 +1,5 @@
 import prisma from "@/lib/prisma";
-import { isValidEmail, threadKeyFor, type InboxChannel } from "@/lib/inbox";
+import { isValidEmail, normaliseSubject, threadKeyFor, type InboxChannel } from "@/lib/inbox";
 
 /** "Sam Patel <sam@kitelabs.io>" -> { email, name } */
 export function parseAddress(value: unknown): { email: string; name: string | null } {
@@ -55,24 +55,40 @@ export async function ingestInboundEmail(email: InboundEmail): Promise<IngestRes
         return { stored: false, reason: "invalid_address" };
     }
 
-    // Which workspace was this sent to? Match its sender/reply-to address, its
-    // reply subdomain (reply.acme.com), then its sending domain.
+    // Which workspace was this sent to? Only verified domains count, so a
+    // workspace can't claim another company's address by typing it in Settings.
+    // First its reply subdomain (reply.acme.com), then its own sender or
+    // reply-to address on its verified sending domain. If two workspaces match
+    // the same address, the email is not filed rather than guessed.
     let workspace: { id: string } | null = null;
     let toEmail = recipients[0];
     for (const address of recipients) {
         const domain = address.split("@")[1];
-        workspace = await prisma.workspace.findFirst({
-            where: {
-                OR: [
-                    { senderEmail: { equals: address, mode: "insensitive" } },
-                    { senderReplyTo: { equals: address, mode: "insensitive" } },
-                    { replyDomain: { equals: domain, mode: "insensitive" } },
-                    { sendingDomain: { equals: domain, mode: "insensitive" } },
-                ],
-            },
+        const byReplyDomain = await prisma.workspace.findMany({
+            where: { replyDomain: { equals: domain, mode: "insensitive" }, replyDomainStatus: { equals: "verified", mode: "insensitive" } },
             select: { id: true },
+            take: 2,
         });
-        if (workspace) {
+        const matches = byReplyDomain.length
+            ? byReplyDomain
+            : await prisma.workspace.findMany({
+                where: {
+                    sendingDomain: { equals: domain, mode: "insensitive" },
+                    sendingDomainStatus: { equals: "verified", mode: "insensitive" },
+                    OR: [
+                        { senderEmail: { equals: address, mode: "insensitive" } },
+                        { senderReplyTo: { equals: address, mode: "insensitive" } },
+                    ],
+                },
+                select: { id: true },
+                take: 2,
+            });
+        if (matches.length > 1) {
+            console.warn("[inbox-ingest] more than one workspace claims", domain);
+            continue;
+        }
+        if (matches.length === 1) {
+            workspace = matches[0];
             toEmail = address;
             break;
         }
@@ -111,5 +127,45 @@ export async function ingestInboundEmail(email: InboundEmail): Promise<IngestRes
         },
     });
 
+    await markRetentionEmailReplied(workspace.id, email.from.email, email.subject);
+
     return { stored: true };
+}
+
+/** Outcomes that a reply shouldn't replace: better results, or a hard bounce/complaint. */
+const KEEP_STATUSES = ["recovered", "retained", "replied", "bounced", "complained"];
+
+/**
+ * When a customer replies to a retention email, record it on that email, so
+ * Outcomes and the account panel count the reply. Matches the latest email to
+ * this customer with the same subject (ignoring "Re:"). Never throws.
+ */
+async function markRetentionEmailReplied(workspaceId: string, fromEmail: string, subject: string) {
+    try {
+        const subjectKey = normaliseSubject(subject);
+        if (!subjectKey) return;
+
+        const candidates = await prisma.actionExecution.findMany({
+            where: {
+                workspaceId,
+                repliedAt: null,
+                subject: { not: null },
+                customer: { email: { equals: fromEmail, mode: "insensitive" } },
+            },
+            orderBy: { createdAt: "desc" },
+            take: 25,
+            select: { id: true, subject: true, status: true },
+        });
+        const match = candidates.find((execution) => normaliseSubject(execution.subject ?? "") === subjectKey);
+        if (!match) return;
+
+        const now = new Date();
+        const becomesReplied = !KEEP_STATUSES.includes(match.status);
+        await prisma.actionExecution.update({
+            where: { id: match.id },
+            data: becomesReplied ? { repliedAt: now, status: "replied", outcomeAt: now } : { repliedAt: now },
+        });
+    } catch (error) {
+        console.warn("[inbox-ingest] could not mark the retention email replied:", error);
+    }
 }

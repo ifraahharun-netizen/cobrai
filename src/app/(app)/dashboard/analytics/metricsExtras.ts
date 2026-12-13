@@ -132,12 +132,21 @@ export function computeRetention(movement: MovementMonth[]) {
     const churned = sum("churned");
     const newMrr = sum("newMrr");
 
-    // Worked out from the same period totals the Revenue movement chart shows,
-    // so the headline percentages always reconcile with that chart:
-    //   GRR = (start − downgrades − cancellations) ÷ start
-    //   NRR = (start + upgrades − downgrades − cancellations) ÷ start
-    const grr = Math.max(0, start - contraction - churned) / start;
-    const nrr = Math.max(0, start + expansion - contraction - churned) / start;
+    // NRR and GRR follow only the revenue you had at the start of the period.
+    // Each month's upgrades, downgrades and cancellations are taken as a rate
+    // of that month's opening MRR and applied to what is left of the starting
+    // revenue, month after month. Dividing the year's total losses by the
+    // starting MRR instead would also count losses from customers who joined
+    // later, and make retention look far worse than it is.
+    let grr = 1;
+    let nrr = 1;
+    for (const m of movement) {
+        if (!m.startMrr) continue;
+        const lossRate = (m.contraction + m.churned) / m.startMrr;
+        const netRate = (m.expansion - m.contraction - m.churned) / m.startMrr;
+        grr *= Math.max(0, 1 - lossRate);
+        nrr *= Math.max(0, 1 + netRate);
+    }
 
     return {
         nrr: nrr * 100,

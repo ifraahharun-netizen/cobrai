@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { FAILED_STATUSES, SUCCESS_STATUSES } from "@/lib/live/refreshActionOutcomes";
 
 type ProgressKind = "email" | "notification" | "retry_payment";
 
@@ -118,29 +119,19 @@ function percentDelta(current: number, previous: number) {
     return Math.round(((current - previous) / previous) * 100);
 }
 
+/** Only a recorded result counts: "sent", "delivered" or "opened" are still pending. */
 function outcomeFromStatus(status?: string | null): "success" | "pending" | "failed" {
     const s = (status || "").toLowerCase();
-
-    if (
-        s === "success" ||
-        s === "sent" ||
-        s === "completed" ||
-        s === "recovered" ||
-        s === "retained" ||
-        s === "replied"
-    ) {
-        return "success";
-    }
-
-    if (
-        s === "failed" ||
-        s === "bounced" ||
-        s === "complained"
-    ) {
-        return "failed";
-    }
-
+    if (SUCCESS_STATUSES.includes(s)) return "success";
+    if (FAILED_STATUSES.includes(s)) return "failed";
     return "pending";
+}
+
+/** Successes out of the actions that have a result; pending ones don't count yet. */
+function successRateOf(rows: { outcome: "success" | "pending" | "failed" }[]) {
+    const success = rows.filter((row) => row.outcome === "success").length;
+    const decided = success + rows.filter((row) => row.outcome === "failed").length;
+    return decided ? Math.round((success / decided) * 100) : 0;
 }
 
 function safeNumber(value: unknown) {
@@ -191,8 +182,9 @@ export async function getLiveProgress(
                         name: true,
                     },
                 },
+                // The send-time snapshot, where the result is recorded.
                 outcomeSnapshots: {
-                    orderBy: { createdAt: "desc" },
+                    orderBy: { createdAt: "asc" },
                     take: 1,
                 },
             },
@@ -244,7 +236,7 @@ export async function getLiveProgress(
                 action.subject ||
                 "Retention workflow triggered",
             outcome,
-            mrrSavedMinor: safeNumber(snapshot?.retainedRevenueMinor),
+            mrrSavedMinor: outcome === "success" ? safeNumber(snapshot?.retainedRevenueMinor) : 0,
             riskScore: safeNumber(riskScore),
             date: actionDate.toISOString(),
             actionType,
@@ -287,13 +279,8 @@ export async function getLiveProgress(
     const actionsExecuted = currentRows.length;
     const previousActionsExecuted = previousRows.length;
 
-    const successRate = actionsExecuted
-        ? Math.round((currentSuccessRows.length / actionsExecuted) * 100)
-        : 0;
-
-    const previousSuccessRate = previousActionsExecuted
-        ? Math.round((previousSuccessRows.length / previousActionsExecuted) * 100)
-        : 0;
+    const successRate = successRateOf(currentRows);
+    const previousSuccessRate = successRateOf(previousRows);
 
     const recentMrrSaved: RecentSavedRow[] = [...currentSuccessRows]
         .sort((a, b) => b.mrrSavedMinor - a.mrrSavedMinor)
@@ -308,7 +295,11 @@ export async function getLiveProgress(
         id: risk.customer?.id || risk.id,
         account: risk.customer?.name || risk.companyName,
         aiReason: risk.reasonLabel,
-        mrrMinor: Math.max(0, Math.round(Number(risk.customer?.mrr || risk.mrr || 0) * 100)),
+        // Customer.mrr is minor units; AccountRisk.mrr is major.
+        mrrMinor: Math.max(
+            0,
+            Math.round(risk.customer ? Number(risk.customer.mrr || 0) : Number(risk.mrr || 0) * 100)
+        ),
         riskScore: risk.riskScore,
     }));
 
@@ -391,6 +382,15 @@ export async function getLiveProgress(
             accountsSavedPct: percentDelta(accountsSaved, previousAccountsSaved),
             actionsExecutedPct: percentDelta(actionsExecuted, previousActionsExecuted),
             successRatePct: percentDelta(successRate, previousSuccessRate),
+        },
+        // Last calendar month, so the page can say "vs £X last month" truthfully.
+        previous: {
+            mrrProtectedMinor: previousMrrProtectedMinor,
+            accountsSaved: previousAccountsSaved,
+            actionsExecuted: previousActionsExecuted,
+            successRate: previousSuccessRows.length + previousRows.filter((row) => row.outcome === "failed").length
+                ? previousSuccessRate
+                : null,
         },
         recentMrrSaved,
         nextPriorityAccounts,

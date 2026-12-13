@@ -8,7 +8,7 @@ import {
     monthStartUtc,
 } from "@/lib/ai/claudeUsageRules";
 
-export type ClaudeUsageType = "metrics_read" | "metrics_ask" | "customer_behaviour" | "email_draft";
+export type ClaudeUsageType = "metrics_read" | "metrics_ask" | "customer_behaviour" | "email_draft" | "outcomes_read" | "workspace_insights" | "inbox_triage" | "inbox_summary" | "inbox_draft" | "inbox_account";
 
 /**
  * Checks the workspace's monthly Claude allowance. Returns a 429 response when
@@ -40,7 +40,8 @@ export async function claudeLimitResponse(workspaceId: string): Promise<Response
         });
     const limit = CLAUDE_MONTHLY_LIMITS[plan];
     const used = await prisma.aiUsageRun.count({
-        where: { workspaceId, source: "claude", createdAt: { gte: monthStartUtc() } },
+        // Workspace insights record their runs as "claude_insights" (see aiUsage.ts).
+        where: { workspaceId, source: { in: ["claude", "claude_insights"] }, createdAt: { gte: monthStartUtc() } },
     });
 
     if (used < limit) return null;

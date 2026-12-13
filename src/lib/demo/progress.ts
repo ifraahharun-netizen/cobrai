@@ -16,6 +16,12 @@ export type ProgressApiResponse = {
         actionsExecutedPct: number;
         successRatePct: number;
     };
+    previous?: {
+        mrrProtectedMinor: number;
+        accountsSaved: number;
+        actionsExecuted: number;
+        successRate: number | null;
+    };
     recentMrrSaved: {
         id: string;
         account: string;
@@ -54,6 +60,11 @@ export type ProgressApiResponse = {
  * Progress demo data is the same saved and pending accounts the Dashboard
  * shows (from the shared demo story), so "revenue saved" matches everywhere.
  */
+/** Last month's figure from this month's and its % change. */
+function fromChange(current: number, pctChange: number) {
+    return pctChange > -100 ? Math.max(0, Math.round(current / (1 + pctChange / 100))) : 0;
+}
+
 export function getDemoProgress(): ProgressApiResponse {
     const progress = getDemoDashboardData("en-GB").progressData;
     const breakdown = progress.progressBreakdown;
@@ -72,11 +83,23 @@ export function getDemoProgress(): ProgressApiResponse {
         byAction.set(row.action, current);
     }
 
+    // Success rate counts only actions with a result, as on live workspaces.
+    const won = breakdown.filter((row) => row.outcome === "success").length;
+    // The demo story has no failed actions.
+    const decided = won;
+    const kpis = { ...progress.kpis, successRate: decided ? Math.round((won / decided) * 100) : 0 };
+
     return {
         mode: "demo",
         workspaceTier: "starter",
         connectedIntegrations: [],
-        kpis: progress.kpis,
+        kpis,
+        previous: {
+            mrrProtectedMinor: fromChange(progress.kpis.mrrProtectedMinor, progress.kpis.mrrProtectedPct),
+            accountsSaved: fromChange(progress.kpis.accountsSaved, progress.kpis.accountsSavedPct),
+            actionsExecuted: fromChange(progress.kpis.actionsExecuted, progress.kpis.actionsExecutedPct),
+            successRate: fromChange(kpis.successRate, progress.kpis.successRatePct),
+        },
         recentMrrSaved: progress.recentMrrSaved,
         nextPriorityAccounts: progress.nextPriorityAccounts,
         progressBreakdown: breakdown,

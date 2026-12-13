@@ -215,7 +215,7 @@ export function getUpgradeMessage(feature: FeatureKey): {
                 "Send retention emails and track what happens next.",
         },
         "retention-impact": {
-            title: "Measure retention impact",
+            title: "See your outcomes",
             description:
                 "Track protected revenue, successful retention actions, and the accounts that need attention next.",
         },

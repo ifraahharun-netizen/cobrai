@@ -82,6 +82,7 @@ function firstBackground(rule) {
 
 function isBackdrop(rule) {
     if (!rule || rule.type !== "rule") return false;
+    if (rule.selector.includes("::backdrop")) return true;
     let fixed = false;
     let full = false;
     rule.each((d) => {
@@ -114,6 +115,12 @@ for (const file of files) {
     const src = fs.readFileSync(file, "utf8");
     const root = postcss.parse(src);
     root.walkDecls((decl) => {
+        // Rules that only apply in dark mode already hold dark colours:
+        // leave them as written (and undo any earlier wrapping).
+        if (/data-theme/.test(decl.parent?.selector ?? "")) {
+            decl.value = decl.value.replace(/var\(--t[cs]-[0-9a-f-]+,\s*([^)]*\)?)\)/g, "$1");
+            return;
+        }
         const shadow = SHADOW_PROPS.has(decl.prop);
         // White text on a strong brand/red/green fill stays white.
         if (decl.prop === "color" && decl.parent?.type === "rule") {

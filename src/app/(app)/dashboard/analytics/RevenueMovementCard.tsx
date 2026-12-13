@@ -274,8 +274,8 @@ export default function RevenueMovementCard({
                         {retention.expansion >= 1 ? ` and upgrades ${formatMoney(retention.expansion)}` : ""}, while cancellations
                         took {formatMoney(retention.churned)}
                         {retention.contraction >= 1 ? ` and downgrades ${formatMoney(retention.contraction)}` : ""}.
-                        {retention.startMrr > 0 && retention.churned / retention.startMrr >= 0.25
-                            ? ` Cancellations cost ${Math.round((retention.churned / retention.startMrr) * 100)}% of what you started with, so keeping customers is the biggest lever.`
+                        {retention.newMrr > 0 && retention.churned / retention.newMrr >= 0.25
+                            ? ` Cancellations took back ${Math.round((retention.churned / retention.newMrr) * 100)}% of what new customers added, so keeping customers is the biggest lever.`
                             : ""}
                     </p>
 
