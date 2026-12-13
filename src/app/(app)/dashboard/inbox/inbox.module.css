@@ -1584,3 +1584,18 @@
         padding: 14px 16px;
     }
 }
+
+/* Dark mode: the reply box shows picked text colours as their dark twins,
+   so near-black text stays readable. The email still sends the colour picked. */
+:global(html[data-theme="dark"]) .editor [style*="color: rgb(31, 30, 27)"] { color: #e8e7e3 !important; }
+:global(html[data-theme="dark"]) .editor [style*="color: rgb(111, 110, 105)"] { color: #afaea9 !important; }
+:global(html[data-theme="dark"]) .editor [style*="color: rgb(194, 65, 45)"] { color: #e7634d !important; }
+:global(html[data-theme="dark"]) .editor [style*="color: rgb(201, 100, 66)"] { color: #d8714f !important; }
+:global(html[data-theme="dark"]) .editor [style*="color: rgb(58, 125, 79)"] { color: #6fb382 !important; }
+:global(html[data-theme="dark"]) .editor [style*="color: rgb(47, 93, 155)"] { color: #72a3e6 !important; }
+:global(html[data-theme="dark"]) .editor [style*="color: rgb(120, 86, 255)"] { color: #8c6fff !important; }
+
+/* Dark mode: a ring so the near-black swatch is visible on the dark menu. */
+:global(html[data-theme="dark"]) .swatch {
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.28);
+}

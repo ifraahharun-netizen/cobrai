@@ -110,3 +110,19 @@ export function darkShadow(text) {
     const c = parseColour(text);
     return c ? `rgba(0, 0, 0, ${+Math.min(0.7, c.a * 2.2).toFixed(3)})` : text;
 }
+
+/**
+ * Email HTML with its inline colours swapped for dark twins, for showing an
+ * email in dark mode. Mail clients often hard-code black text (Outlook does),
+ * which would be unreadable on a dark background. Only how it is shown
+ * changes; the stored and sent email keeps its colours.
+ */
+export function darkenHtml(html) {
+    return html
+        .replace(/(\sstyle\s*=\s*)(["'])([\s\S]*?)\2/gi, (_m, pre, q, css) =>
+            pre + q + css.replace(COLOUR_RE, (c) => darkColour(c)) + q,
+        )
+        .replace(/(\s(?:color|bgcolor)\s*=\s*)(["']?)(#[0-9a-fA-F]{3,8}|[a-zA-Z]+)\2/g, (_m, pre, q, c) =>
+            pre + q + darkColour(c) + q,
+        );
+}
