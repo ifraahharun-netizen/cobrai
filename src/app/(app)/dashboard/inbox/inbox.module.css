@@ -2081,4 +2081,20 @@
     .page {
         margin: -8px;
     }
+
+    /* Phones: the date and "Sent via Resend" go under the sender instead of
+       beside it, so the sender's name isn't squeezed to one letter. */
+    .emailHead {
+        flex-wrap: wrap;
+        row-gap: 4px;
+    }
+
+    .emailFrom {
+        flex-basis: calc(100% - 42px);
+    }
+
+    .emailWhen {
+        flex-wrap: wrap;
+        margin-left: 42px;
+    }
 }
