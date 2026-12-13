@@ -163,12 +163,10 @@ html[data-theme="dark"] {
     --tc-6ee7ff-55: rgba(30, 74, 82, 0.55);
     --tc-6f6e69: #afaea9;
     --tc-6f6e69-55: rgba(175, 174, 169, 0.55);
-    --tc-6fb382: #5da070;
     --tc-705cf6: #8576ff;
     --tc-705cf6-8: rgba(133, 118, 255, 0.08);
     --tc-70797d: #9ea7ab;
     --tc-71717a: #a9a9b3;
-    --tc-72a3e6: #6596d8;
     --tc-73726c: #acaba4;
     --tc-737373: #a9a9a9;
     --tc-7764e8: #8b7aff;
@@ -212,7 +210,6 @@ html[data-theme="dark"] {
     --tc-8b929c: #868d97;
     --tc-8b95a5: #808a9a;
     --tc-8b95a7: #808a9b;
-    --tc-8c6fff: #9175ff;
     --tc-8ed1a7: #50916a;
     --tc-8f2d28: #dc7369;
     --tc-8f8f96: #8d8d94;
@@ -252,7 +249,6 @@ html[data-theme="dark"] {
     --tc-a9c1f5: #5b709f;
     --tc-aab4c3: #616a78;
     --tc-ad7000: #c4852a;
-    --tc-afaea9: #706f6b;
     --tc-b0532f: #d77652;
     --tc-b23a26: #e36750;
     --tc-b3412f: #df6955;
@@ -311,7 +307,6 @@ html[data-theme="dark"] {
     --tc-d6e1fb: #26304b;
     --tc-d7d7dc: #393d45;
     --tc-d7dee8: #2e3643;
-    --tc-d8714f: #d8714f;
     --tc-d8d4ca: #474132;
     --tc-d8dde9: #303645;
     --tc-d92d20: #f84e3d;
@@ -355,13 +350,11 @@ html[data-theme="dark"] {
     --tc-e5eaf0: #1e2833;
     --tc-e6e3db: #342e20;
     --tc-e6eaf0: #1f2733;
-    --tc-e7634d: #e7634d;
     --tc-e7e7f2-5: rgba(39, 39, 53, 0.05);
     --tc-e7e9ee: #24282f;
     --tc-e7ebf1: #1e2632;
     --tc-e8e6dc: #2f2c1d;
     --tc-e8e6df: #2f2b1d;
-    --tc-e8e7e3: #262a31;
     --tc-e8e8ea: #252930;
     --tc-e8ecf1: #21252c;
     --tc-e8edf3: #1b2430;
@@ -584,7 +577,7 @@ html[data-theme="dark"] {
     --ts-1f1e1b-14: rgba(0, 0, 0, 0.308);
     --ts-1f1e1b-16: rgba(0, 0, 0, 0.352);
     --ts-1f1e1b-18: rgba(0, 0, 0, 0.396);
-    --ts-1f1e1b-28: rgba(0, 0, 0, 0.364);
+    --ts-1f1e1b-28: rgba(0, 0, 0, 0.616);
     --ts-1f1e1b-4: rgba(0, 0, 0, 0.088);
     --ts-1f1e1b-40: rgba(0, 0, 0, 0.7);
     --ts-1f1e1b-5: rgba(0, 0, 0, 0.11);
@@ -604,7 +597,6 @@ html[data-theme="dark"] {
     --ts-e9e9f9-10: rgba(0, 0, 0, 0.22);
     --ts-ffffff: rgba(0, 0, 0, 0.7);
     --ts-ffffff-11: rgba(0, 0, 0, 0.242);
-    --ts-ffffff-28: rgba(0, 0, 0, 0.616);
     --ts-ffffff-32: rgba(0, 0, 0, 0.7);
     --ts-ffffff-72: rgba(0, 0, 0, 0.7);
 }
