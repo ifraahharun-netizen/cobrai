@@ -1,4 +1,6 @@
 import "./globals.css";
+import "./theme-dark.css";
+import { THEME_BOOT_SCRIPT } from "@/lib/themeBoot";
 import { DM_Sans, Tinos } from "next/font/google";
 import Script from "next/script";
 import type { Metadata } from "next";
@@ -56,8 +58,11 @@ export default function RootLayout({
         <html
             lang="en"
             className={`${headingFont.variable} ${bodyFont.variable}`}
+            suppressHydrationWarning
         >
             <head>
+                {/* Dark mode before first paint, so there's no white flash. */}
+                <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
                 <link rel="icon" href="/apple-touch-icon.png" type="image/png" />
                 <link rel="shortcut icon" href="/apple-touch-icon.png" />
                 <link rel="apple-touch-icon" href="/apple-touch-icon.png" />

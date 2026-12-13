@@ -2,20 +2,20 @@
    one page, white background, hairline borders, quiet type. */
 
 .page {
-    --ink: #1f1e1b;
-    --muted: #6f6e69;
-    --faint: #9a9893;
-    --line: #e8e6df;
-    --line-soft: #f0eee8;
-    --wash: #faf9f7;
-    --green: #2f7d4f;
-    --green-wash: #eef6f0;
-    --amber: #8a6a1f;
-    --amber-wash: #f8f3e6;
+    --ink: var(--tc-1f1e1b, #1f1e1b);
+    --muted: var(--tc-6f6e69, #6f6e69);
+    --faint: var(--tc-9a9893, #9a9893);
+    --line: var(--tc-e8e6df, #e8e6df);
+    --line-soft: var(--tc-f0eee8, #f0eee8);
+    --wash: var(--tc-faf9f7, #faf9f7);
+    --green: var(--tc-2f7d4f, #2f7d4f);
+    --green-wash: var(--tc-eef6f0, #eef6f0);
+    --amber: var(--tc-8a6a1f, #8a6a1f);
+    --amber-wash: var(--tc-f8f3e6, #f8f3e6);
 
     min-height: 100vh;
     padding: 32px 40px 64px;
-    background: #ffffff;
+    background: var(--tc-ffffff, #ffffff);
     color: var(--ink);
     font-size: 14px;
 }
@@ -33,7 +33,7 @@
     padding: 28px 32px 24px;
     border: 1px solid var(--line);
     border-radius: 10px;
-    background: #ffffff;
+    background: var(--tc-ffffff, #ffffff);
 }
 
 .eyebrow {
@@ -123,7 +123,7 @@
 .panel {
     border: 1px solid var(--line);
     border-radius: 12px;
-    background: #ffffff;
+    background: var(--tc-ffffff, #ffffff);
     overflow: hidden;
 }
 
@@ -209,7 +209,7 @@
     padding: 0 14px;
     border: 1px solid var(--line);
     border-radius: 8px;
-    background: #ffffff;
+    background: var(--tc-ffffff, #ffffff);
     color: var(--ink);
     font: inherit;
     font-size: 13px;
@@ -224,11 +224,11 @@
 .primaryButton {
     border-color: var(--ink);
     background: var(--ink);
-    color: #ffffff;
+    color: var(--tc-ffffff, #ffffff);
 }
 
 .primaryButton:hover:not(:disabled) {
-    background: #000000;
+    background: var(--tc-000000, #000000);
 }
 
 .button:disabled,
@@ -241,7 +241,7 @@
 .primaryButton:focus-visible,
 .linkRow:focus-visible,
 .modalClose:focus-visible {
-    outline: 2px solid #bfdbfe;
+    outline: 2px solid var(--tc-bfdbfe, #bfdbfe);
     outline-offset: 2px;
 }
 
@@ -258,7 +258,7 @@
     padding: 0 12px;
     border: 1px solid var(--line);
     border-radius: 8px;
-    background: #ffffff;
+    background: var(--tc-ffffff, #ffffff);
     color: var(--ink);
     font: inherit;
     font-size: 13.5px;
@@ -278,8 +278,8 @@
 
 .input:focus,
 .textarea:focus {
-    border-color: #c9c6bd;
-    box-shadow: 0 0 0 3px rgba(31, 30, 27, 0.05);
+    border-color: var(--tc-c9c6bd, #c9c6bd);
+    box-shadow: 0 0 0 3px var(--ts-1f1e1b-5, rgba(31, 30, 27, 0.05));
 }
 
 .input::placeholder,
@@ -474,7 +474,7 @@
     align-items: center;
     justify-content: center;
     padding: 20px;
-    background: rgba(31, 30, 27, 0.4);
+    background: var(--ts-1f1e1b-40, rgba(31, 30, 27, 0.4));
 }
 
 .modal {
@@ -484,9 +484,9 @@
     overflow-y: auto;
     border: 1px solid var(--line);
     border-radius: 12px;
-    background: #ffffff;
+    background: var(--tc-ffffff, #ffffff);
     color: var(--ink);
-    box-shadow: 0 24px 60px rgba(31, 30, 27, 0.16);
+    box-shadow: 0 24px 60px var(--ts-1f1e1b-16, rgba(31, 30, 27, 0.16));
 }
 
 .modalHead {
@@ -498,7 +498,7 @@
     gap: 16px;
     padding: 16px 20px;
     border-bottom: 1px solid var(--line);
-    background: #ffffff;
+    background: var(--tc-ffffff, #ffffff);
 }
 
 .modalHead h2 {
@@ -512,7 +512,7 @@
     height: 32px;
     border: 1px solid var(--line);
     border-radius: 8px;
-    background: #ffffff;
+    background: var(--tc-ffffff, #ffffff);
     color: var(--muted);
     font-size: 20px;
     line-height: 1;

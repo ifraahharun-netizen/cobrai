@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { decrypt } from "@/lib/crypto";
 import { ToolError } from "@/lib/integrations/toolRequest";
 import { runHubSpotSync } from "@/lib/hubspot/runSync";
+import { runSalesforceSync } from "@/lib/salesforce/runSync";
 import { syncConnectedStripeWorkspace } from "@/lib/stripe-connect/sync";
 import { matchTickets } from "@/lib/support/match";
 import {
@@ -13,6 +14,7 @@ import {
     fetchZendeskTickets,
     type SupportTool,
 } from "@/lib/support/tools";
+import { freshZendeskCredentials } from "@/lib/support/zendeskConnect";
 import { runUsageSync } from "@/lib/usage/sync";
 import { isUsageTool, type UsageTool } from "@/lib/usage/tools";
 
@@ -34,7 +36,12 @@ export async function runSupportSync(workspaceId: string, provider: SupportTool)
     // The same connection must still be there when the sync ends.
     const where = { workspaceId, provider, status: "connected", accessTokenEnc: row.accessTokenEnc };
     try {
-        const credentials = JSON.parse(decrypt(row.accessTokenEnc));
+        let credentials = JSON.parse(decrypt(row.accessTokenEnc));
+        if (provider === "zendesk") {
+            const fresh = await freshZendeskCredentials(workspaceId, row.accessTokenEnc, credentials);
+            credentials = fresh.credentials;
+            where.accessTokenEnc = fresh.accessTokenEnc;
+        }
         const { counts, truncated } =
             provider === "zendesk" ? await fetchZendeskTickets(credentials) : await fetchIntercomTickets(credentials);
         const customers = await prisma.customer.findMany({
@@ -71,12 +78,14 @@ async function rescore(workspaceId: string) {
         select: {
             demoMode: true,
             stripeAccountId: true,
-            integrations: { where: { provider: "hubspot", status: "connected" }, select: { id: true } },
+            integrations: { where: { provider: { in: ["hubspot", "salesforce"] }, status: "connected" }, select: { provider: true } },
         },
     });
     if (!workspace || workspace.demoMode) return;
     if (workspace.stripeAccountId) await syncConnectedStripeWorkspace(workspaceId);
-    if (workspace.integrations.length) await runHubSpotSync(workspaceId);
+    const crms = workspace.integrations.map((i) => i.provider);
+    if (crms.includes("hubspot")) await runHubSpotSync(workspaceId);
+    if (crms.includes("salesforce")) await runSalesforceSync(workspaceId);
 }
 
 /** After the response: re-score, or first sync then re-score. Needs maxDuration 300. */

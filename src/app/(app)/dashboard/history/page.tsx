@@ -294,8 +294,8 @@ export default function HistoryPage() {
                                             gap: 14,
                                             padding: "18px",
                                             borderRadius: 18,
-                                            border: "1px solid #eef2f7",
-                                            background: "#ffffff",
+                                            border: "1px solid var(--tc-eef2f7, #eef2f7)",
+                                            background: "var(--tc-ffffff, #ffffff)",
                                         }}
                                     >
                                         <div
@@ -318,7 +318,7 @@ export default function HistoryPage() {
                                                         }}
                                                     >
                                                         {meta.showAttentionIcon && (
-                                                            <span style={{ color: "#dc2626", fontSize: 14 }}>
+                                                            <span style={{ color: "var(--tc-dc2626, #dc2626)", fontSize: 14 }}>
                                                                 ⚠
                                                             </span>
                                                         )}
@@ -328,7 +328,7 @@ export default function HistoryPage() {
                                                         </div>
                                                     </div>
 
-                                                    <div style={{ color: "#64748b", fontSize: 14, marginTop: 3 }}>
+                                                    <div style={{ color: "var(--tc-64748b, #64748b)", fontSize: 14, marginTop: 3 }}>
                                                         {item.company || "Unknown customer"} •{" "}
                                                         {niceWhen(item.occurredAt)}
                                                     </div>
@@ -348,8 +348,8 @@ export default function HistoryPage() {
                                                     key={action}
                                                     type="button"
                                                     style={{
-                                                        border: "1px solid #e2e8f0",
-                                                        background: "#f8fafc",
+                                                        border: "1px solid var(--tc-e2e8f0, #e2e8f0)",
+                                                        background: "var(--tc-f8fafc, #f8fafc)",
                                                         borderRadius: 12,
                                                         padding: "10px 14px",
                                                         fontWeight: 600,

@@ -1,8 +1,8 @@
 .page {
   min-height: 100vh;
   padding: 24px;
-  background: #ffffff;
-  color: #ffffff;
+  background: var(--tc-ffffff, #ffffff);
+  color: var(--tc-ffffff, #ffffff);
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
@@ -16,7 +16,7 @@
   line-height: 1.15;
   font-weight: 500;
   letter-spacing: -0.03em;
-  color: #111827;
+  color: var(--tc-111827, #111827);
 }
 
 .subtitle {
@@ -24,7 +24,7 @@
   font-size: 13px;
   line-height: 1.5;
   font-weight: 400;
-  color: #6b7280;
+  color: var(--tc-6b7280, #6b7280);
 }
 
 /* KPI */
@@ -39,8 +39,8 @@
 .kpiCard,
 .heroChartCard,
 .sideCard {
-  background: #ffffff;
-  border: 1px solid #e5e7eb;
+  background: var(--tc-ffffff, #ffffff);
+  border: 1px solid var(--tc-e5e7eb, #e5e7eb);
   border-radius: 16px;
   box-shadow: none;
 }
@@ -67,7 +67,7 @@
   font-size: 11px;
   line-height: 1.3;
   font-weight: 500;
-  color: #6b7280;
+  color: var(--tc-6b7280, #6b7280);
 }
 
 .kpiIcon {
@@ -78,8 +78,8 @@
   border: 0;
   display: grid;
   place-items: center;
-  background: #eef5ff;
-  color: #2563eb;
+  background: var(--tc-eef5ff, #eef5ff);
+  color: var(--tc-2563eb, #2563eb);
 }
 
 .kpiIcon svg {
@@ -93,7 +93,7 @@
   line-height: 1.08;
   font-weight: 900;
   letter-spacing: -0.035em;
-  color: #111827;
+  color: var(--tc-111827, #111827);
   white-space: nowrap;
 }
 
@@ -106,12 +106,12 @@
   font-size: 10.5px;
   line-height: 1.3;
   font-weight: 400;
-  color: #9ca3af;
+  color: var(--tc-9ca3af, #9ca3af);
 }
 
 .kpiSub>span:last-child {
   margin-left: 0 !important;
-  color: #9ca3af;
+  color: var(--tc-9ca3af, #9ca3af);
 }
 
 /* LAYOUT */
@@ -183,7 +183,7 @@
   line-height: 1.3;
   font-weight: 500;
   letter-spacing: -0.01em;
-  color: #111827;
+  color: var(--tc-111827, #111827);
 }
 
 .chartMeta {
@@ -191,7 +191,7 @@
   font-size: 11px;
   line-height: 1.4;
   font-weight: 400;
-  color: #9ca3af;
+  color: var(--tc-9ca3af, #9ca3af);
 }
 
 .heroRevenue {
@@ -200,7 +200,7 @@
   line-height: 1;
   font-weight: 500;
   letter-spacing: -0.04em;
-  color: #111827;
+  color: var(--tc-111827, #111827);
 }
 
 .heroChart {
@@ -225,13 +225,13 @@
   height: 34px;
   padding: 0 12px;
   border-radius: 10px;
-  border: 1px solid #e5e7eb;
-  background: #ffffff;
+  border: 1px solid var(--tc-e5e7eb, #e5e7eb);
+  background: var(--tc-ffffff, #ffffff);
   display: inline-flex;
   align-items: center;
   gap: 7px;
   cursor: pointer;
-  color: #6b7280;
+  color: var(--tc-6b7280, #6b7280);
   font-size: 11px;
   font-weight: 500;
   box-shadow: none;
@@ -240,15 +240,15 @@
 }
 
 .chartFilterButton:hover {
-  background: #f9fafb;
-  border-color: #d1d5db;
-  color: #111827;
+  background: var(--tc-f9fafb, #f9fafb);
+  border-color: var(--tc-d1d5db, #d1d5db);
+  color: var(--tc-111827, #111827);
 }
 
 .chartFilterButton svg {
   width: 13px;
   height: 13px;
-  color: #9ca3af;
+  color: var(--tc-9ca3af, #9ca3af);
 }
 
 .chartFilterMenu {
@@ -257,11 +257,11 @@
   right: 0;
   width: 150px;
   padding: 6px;
-  background: #ffffff;
-  border: 1px solid #e5e7eb;
+  background: var(--tc-ffffff, #ffffff);
+  border: 1px solid var(--tc-e5e7eb, #e5e7eb);
   border-radius: 12px;
   z-index: 999;
-  box-shadow: 0 14px 35px rgba(15, 23, 42, 0.1);
+  box-shadow: 0 14px 35px var(--ts-0f172a-10, rgba(15, 23, 42, 0.1));
 }
 
 .chartFilterOption {
@@ -271,19 +271,19 @@
   text-align: left;
   border-radius: 9px;
   padding: 9px 10px;
-  color: #475569;
+  color: var(--tc-475569, #475569);
   font-size: 12px;
   font-weight: 500;
   cursor: pointer;
 }
 
 .chartFilterOption:hover {
-  background: #f9fafb;
+  background: var(--tc-f9fafb, #f9fafb);
 }
 
 .chartFilterOptionActive {
-  background: #f3f4f6;
-  color: #111827;
+  background: var(--tc-f3f4f6, #f3f4f6);
+  color: var(--tc-111827, #111827);
   font-weight: 600;
 }
 
@@ -296,8 +296,8 @@
   margin-top: 0;
   padding: 18px;
   border-radius: 18px;
-  border: 1px solid #e5e7eb;
-  background: #ffffff;
+  border: 1px solid var(--tc-e5e7eb, #e5e7eb);
+  background: var(--tc-ffffff, #ffffff);
   box-shadow: none;
 }
 
@@ -320,7 +320,7 @@
   line-height: 1.2;
   font-weight: 500;
   letter-spacing: -0.03em;
-  color: #111827;
+  color: var(--tc-111827, #111827);
 }
 
 .revenueRecoveryTop p,
@@ -328,7 +328,7 @@
   margin: 6px 0 0;
   font-size: 12px;
   line-height: 1.5;
-  color: #6b7280;
+  color: var(--tc-6b7280, #6b7280);
 }
 
 .recoveryActions {
@@ -339,9 +339,9 @@
   height: 34px;
   padding: 0 12px;
   border-radius: 10px;
-  border: 1px solid #e5e7eb;
-  background: #ffffff;
-  color: #374151;
+  border: 1px solid var(--tc-e5e7eb, #e5e7eb);
+  background: var(--tc-ffffff, #ffffff);
+  color: var(--tc-374151, #374151);
   font-size: 11px;
   font-weight: 500;
   cursor: pointer;
@@ -350,9 +350,9 @@
 }
 
 .recoveryExportBtn:hover {
-  background: #f9fafb;
-  border-color: #d1d5db;
-  color: #111827;
+  background: var(--tc-f9fafb, #f9fafb);
+  border-color: var(--tc-d1d5db, #d1d5db);
+  color: var(--tc-111827, #111827);
 }
 
 .recoveryStatsGrid,
@@ -371,19 +371,19 @@
 }
 
 .goalProgressFill_green {
-  background: #16a34a;
+  background: var(--tc-16a34a, #16a34a);
 }
 
 .goalProgressFill_yellow {
-  background: #eab308;
+  background: var(--tc-eab308, #eab308);
 }
 
 .goalProgressFill_orange {
-  background: #f97316;
+  background: var(--tc-f97316, #f97316);
 }
 
 .goalProgressFill_red {
-  background: #dc2626;
+  background: var(--tc-dc2626, #dc2626);
 }
 
 .revenueRecoveryHeader {
@@ -419,7 +419,7 @@
   line-height: 1;
   font-weight: 400;
   letter-spacing: -0.04em;
-  color: #111827;
+  color: var(--tc-111827, #111827);
 }
 
 .recoveryForecastHero div:first-child span {
@@ -428,7 +428,7 @@
   font-size: 10.5px;
   line-height: 1;
   font-weight: 600;
-  color: #2563eb;
+  color: var(--tc-2563eb, #2563eb);
 }
 
 .recoveryForecastHero div:last-child {
@@ -441,7 +441,7 @@
   line-height: 1;
   font-weight: 500;
   letter-spacing: -0.03em;
-  color: #111827;
+  color: var(--tc-111827, #111827);
 }
 
 .recoveryForecastHero div:last-child span {
@@ -450,7 +450,7 @@
   font-size: 9.5px;
   line-height: 1;
   font-weight: 400;
-  color: #6b7280;
+  color: var(--tc-6b7280, #6b7280);
 }
 
 .recoveryMeasureTrack {
@@ -458,7 +458,7 @@
   width: 100%;
   height: 6px;
   border-radius: 999px;
-  background: #e5e7eb;
+  background: var(--tc-e5e7eb, #e5e7eb);
   overflow: visible;
 }
 
@@ -466,7 +466,7 @@
   position: absolute;
   inset: 0 auto 0 0;
   border-radius: 999px;
-  background: #86efac;
+  background: var(--tc-86efac, #86efac);
 }
 
 .recoveryMeasureMarker {
@@ -475,25 +475,25 @@
   width: 14px;
   height: 14px;
   border-radius: 999px;
-  background: #ffffff;
-  border: 3px solid #e5e7eb;
+  background: var(--tc-ffffff, #ffffff);
+  border: 3px solid var(--tc-e5e7eb, #e5e7eb);
   transform: translate(-50%, -50%);
-  box-shadow: 0 3px 8px rgba(15, 23, 42, 0.12);
+  box-shadow: 0 3px 8px var(--ts-0f172a-12, rgba(15, 23, 42, 0.12));
 }
 
 .recoveryTableWrap {
   width: 100%;
   overflow-x: auto;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--tc-e5e7eb, #e5e7eb);
   border-radius: 14px;
-  background: #ffffff;
+  background: var(--tc-ffffff, #ffffff);
 }
 
 .recoveryTable {
   width: 100%;
   min-width: 1100px;
   border-collapse: collapse;
-  background: #ffffff;
+  background: var(--tc-ffffff, #ffffff);
 }
 
 .recoveryTable th {
@@ -504,24 +504,24 @@
   font-weight: 500;
   letter-spacing: 0;
   text-transform: none;
-  color: #6b7280;
-  background: #fafafa;
-  border-bottom: 1px solid #e5e7eb;
+  color: var(--tc-6b7280, #6b7280);
+  background: var(--tc-fafafa, #fafafa);
+  border-bottom: 1px solid var(--tc-e5e7eb, #e5e7eb);
   white-space: nowrap;
 }
 
 .recoveryTable td {
   height: 62px;
   padding: 0 14px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--tc-f1f5f9, #f1f5f9);
   font-size: 12px;
   font-weight: 400;
-  color: #6b7280;
+  color: var(--tc-6b7280, #6b7280);
   vertical-align: middle;
 }
 
 .recoveryTable tbody tr:hover {
-  background: #fafafa;
+  background: var(--tc-fafafa, #fafafa);
 }
 
 .recoveryTable tbody tr:last-child td {
@@ -533,7 +533,7 @@
   background: transparent;
   padding: 0;
   text-align: left;
-  color: #111827;
+  color: var(--tc-111827, #111827);
   font-size: 12px;
   font-weight: 500;
   cursor: pointer;
@@ -541,7 +541,7 @@
 }
 
 .recoveryAccountBtn:hover {
-  color: #111827;
+  color: var(--tc-111827, #111827);
   text-decoration: underline;
 }
 
@@ -552,7 +552,7 @@
   border: 0;
   border-radius: 0;
   background: transparent;
-  color: #6b7280;
+  color: var(--tc-6b7280, #6b7280);
   font-size: 11px;
   font-weight: 400;
   line-height: 1.4;
@@ -563,7 +563,7 @@
   background: transparent;
   padding: 0;
   text-align: left;
-  color: #2563eb;
+  color: var(--tc-2563eb, #2563eb);
   font-size: 11.5px;
   font-weight: 500;
   cursor: pointer;
@@ -577,7 +577,7 @@
 .emptyRecoveryState {
   height: 120px;
   text-align: center;
-  color: #9ca3af !important;
+  color: var(--tc-9ca3af, #9ca3af) !important;
   font-weight: 500 !important;
 }
 
@@ -588,7 +588,7 @@
   gap: 14px;
   margin-top: 12px;
   font-size: 12px;
-  color: #6b7280;
+  color: var(--tc-6b7280, #6b7280);
 }
 
 .recoveryPagerButtons {
@@ -601,9 +601,9 @@
   min-width: 30px;
   height: 30px;
   border-radius: 9px;
-  border: 1px solid #e5e7eb;
-  background: #ffffff;
-  color: #6b7280;
+  border: 1px solid var(--tc-e5e7eb, #e5e7eb);
+  background: var(--tc-ffffff, #ffffff);
+  color: var(--tc-6b7280, #6b7280);
   font-size: 11px;
   font-weight: 500;
   cursor: pointer;
@@ -611,9 +611,9 @@
 }
 
 .recoveryPagerButtons button:hover:not(:disabled) {
-  background: #f9fafb;
-  border-color: #d1d5db;
-  color: #111827;
+  background: var(--tc-f9fafb, #f9fafb);
+  border-color: var(--tc-d1d5db, #d1d5db);
+  color: var(--tc-111827, #111827);
 }
 
 .recoveryPagerButtons button:disabled {
@@ -622,9 +622,9 @@
 }
 
 .recoveryPagerButtons .recoveryPageActive {
-  background: #111827;
-  border-color: #111827;
-  color: #ffffff;
+  background: var(--tc-111827, #111827);
+  border-color: var(--tc-111827, #111827);
+  color: var(--tc-ffffff, #ffffff);
 }
 
 /* AI CARD */
@@ -640,8 +640,8 @@
 .aiRevenueCard {
   padding: 0;
   border-radius: 18px;
-  border: 1px solid #e5e7eb;
-  background: #ffffff;
+  border: 1px solid var(--tc-e5e7eb, #e5e7eb);
+  background: var(--tc-ffffff, #ffffff);
   box-shadow: none;
   overflow: hidden;
 }
@@ -663,20 +663,20 @@
   font-size: 18px;
   line-height: 1.2;
   font-weight: 500;
-  color: #111827;
+  color: var(--tc-111827, #111827);
 }
 
 .aiRevenueSubtitle {
   margin: 6px 0 0;
   font-size: 12px;
   line-height: 1.5;
-  color: #6b7280;
+  color: var(--tc-6b7280, #6b7280);
 }
 
 .aiCoveragePill {
-  border: 1px solid #e5e7eb;
-  background: #ffffff;
-  color: #6b7280;
+  border: 1px solid var(--tc-e5e7eb, #e5e7eb);
+  background: var(--tc-ffffff, #ffffff);
+  color: var(--tc-6b7280, #6b7280);
   border-radius: 999px;
   padding: 7px 10px;
   font-size: 11px;
@@ -688,7 +688,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: #374151;
+  color: var(--tc-374151, #374151);
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.05em;
@@ -704,8 +704,8 @@
   padding: 4px;
   margin-bottom: 14px;
   border-radius: 12px;
-  border: 1px solid #e5e7eb;
-  background: #fafafa;
+  border: 1px solid var(--tc-e5e7eb, #e5e7eb);
+  background: var(--tc-fafafa, #fafafa);
 }
 
 .aiTab {
@@ -713,7 +713,7 @@
   border: 1px solid transparent;
   background: transparent;
   border-radius: 9px;
-  color: #6b7280;
+  color: var(--tc-6b7280, #6b7280);
   font-size: 11px;
   font-weight: 500;
   cursor: pointer;
@@ -722,14 +722,14 @@
 }
 
 .aiTab:hover {
-  background: #ffffff;
-  color: #111827;
+  background: var(--tc-ffffff, #ffffff);
+  color: var(--tc-111827, #111827);
 }
 
 .aiTabActive {
-  background: #ffffff;
-  color: #111827;
-  border-color: #e5e7eb;
+  background: var(--tc-ffffff, #ffffff);
+  color: var(--tc-111827, #111827);
+  border-color: var(--tc-e5e7eb, #e5e7eb);
   box-shadow: none;
 }
 
@@ -757,8 +757,8 @@
   min-width: 0;
   overflow: hidden;
   border-radius: 14px;
-  border: 1px solid #e5e7eb;
-  background: #ffffff;
+  border: 1px solid var(--tc-e5e7eb, #e5e7eb);
+  background: var(--tc-ffffff, #ffffff);
 }
 
 .aiDriverTableHead,
@@ -768,9 +768,9 @@
   gap: 12px;
   padding: 0 14px;
   height: 46px;
-  background: #fafafa;
-  border-bottom: 1px solid #e5e7eb;
-  color: #6b7280;
+  background: var(--tc-fafafa, #fafafa);
+  border-bottom: 1px solid var(--tc-e5e7eb, #e5e7eb);
+  color: var(--tc-6b7280, #6b7280);
   font-size: 11px;
   font-weight: 500;
   letter-spacing: 0;
@@ -795,8 +795,8 @@
   min-height: 62px;
   padding: 0 14px;
   border: 0;
-  border-bottom: 1px solid #f1f5f9;
-  background: #ffffff;
+  border-bottom: 1px solid var(--tc-f1f5f9, #f1f5f9);
+  background: var(--tc-ffffff, #ffffff);
   text-align: left;
   cursor: pointer;
 }
@@ -808,7 +808,7 @@
 
 .aiDriverRow:hover,
 .aiChurnRow:hover {
-  background: #fafafa;
+  background: var(--tc-fafafa, #fafafa);
 }
 
 .aiDriverAccount {
@@ -831,18 +831,18 @@
 }
 
 .aiAccountInitial {
-  background: #eff6ff;
-  color: #2563eb;
+  background: var(--tc-eff6ff, #eff6ff);
+  color: var(--tc-2563eb, #2563eb);
 }
 
 .aiAccountInitialRed {
-  background: #fef2f2;
-  color: #dc2626;
+  background: var(--tc-fef2f2, #fef2f2);
+  color: var(--tc-dc2626, #dc2626);
 }
 
 .aiDriverAccount strong {
   display: block;
-  color: #111827;
+  color: var(--tc-111827, #111827);
   font-size: 12px;
   line-height: 1.25;
   font-weight: 500;
@@ -854,7 +854,7 @@
 .aiDriverAccount span {
   display: block;
   margin-top: 3px;
-  color: #9ca3af;
+  color: var(--tc-9ca3af, #9ca3af);
   font-size: 10px;
   line-height: 1;
   font-weight: 400;
@@ -866,7 +866,7 @@
 .aiReasonText {
   min-width: 0;
   margin: 0;
-  color: #374151;
+  color: var(--tc-374151, #374151);
   font-size: 11.5px;
   line-height: 1.4;
   font-weight: 400;
@@ -884,7 +884,7 @@
 
 .aiReasonActionCell strong {
   min-width: 0;
-  color: #374151;
+  color: var(--tc-374151, #374151);
   font-size: 11.5px;
   line-height: 1.4;
   font-weight: 500;
@@ -904,9 +904,9 @@
   align-items: center;
   padding: 5px 10px;
   border-radius: 999px;
-  border: 1px solid #e5e7eb;
-  background: #fafafa;
-  color: #475569;
+  border: 1px solid var(--tc-e5e7eb, #e5e7eb);
+  background: var(--tc-fafafa, #fafafa);
+  color: var(--tc-475569, #475569);
   font-size: 10.5px;
   line-height: 1.2;
   font-weight: 500;
@@ -924,11 +924,11 @@
 }
 
 .aiDriverValue {
-  color: #047857;
+  color: var(--tc-047857, #047857);
 }
 
 .aiDriverValueRed {
-  color: #dc2626;
+  color: var(--tc-dc2626, #dc2626);
 }
 
 .aiRiskScore {
@@ -939,9 +939,9 @@
   width: 32px;
   height: 32px;
   border-radius: 999px;
-  border: 1px solid #fecaca;
-  background: #fef2f2;
-  color: #dc2626;
+  border: 1px solid var(--tc-fecaca, #fecaca);
+  background: var(--tc-fef2f2, #fef2f2);
+  color: var(--tc-dc2626, #dc2626);
   display: grid;
   place-items: center;
   font-size: 10.5px;
@@ -951,9 +951,9 @@
 .aiLockedNote {
   margin-top: 10px;
   border-radius: 10px;
-  border: 1px solid #e5e7eb;
-  background: #fafafa;
-  color: #6b7280;
+  border: 1px solid var(--tc-e5e7eb, #e5e7eb);
+  background: var(--tc-fafafa, #fafafa);
+  color: var(--tc-6b7280, #6b7280);
   padding: 10px 12px;
   text-align: center;
   font-size: 11px;
@@ -978,11 +978,11 @@
 .tableSearch {
   width: 100%;
   height: 38px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--tc-e5e7eb, #e5e7eb);
   border-radius: 10px;
   padding: 0 12px;
-  background: #ffffff;
-  color: #111827;
+  background: var(--tc-ffffff, #ffffff);
+  color: var(--tc-111827, #111827);
   font-size: 12px;
   font-weight: 400;
   outline: none;
@@ -990,11 +990,11 @@
 }
 
 .tableSearch::placeholder {
-  color: #9ca3af;
+  color: var(--tc-9ca3af, #9ca3af);
 }
 
 .tableSearch:focus {
-  border-color: #d1d5db;
+  border-color: var(--tc-d1d5db, #d1d5db);
   box-shadow: none;
 }
 
@@ -1002,9 +1002,9 @@
   height: 38px;
   padding: 0 12px;
   border-radius: 10px;
-  border: 1px solid #e5e7eb;
-  background: #ffffff;
-  color: #374151;
+  border: 1px solid var(--tc-e5e7eb, #e5e7eb);
+  background: var(--tc-ffffff, #ffffff);
+  color: var(--tc-374151, #374151);
   font-size: 11px;
   font-weight: 500;
   cursor: pointer;
@@ -1012,8 +1012,8 @@
 }
 
 .exportButton:hover {
-  background: #f9fafb;
-  border-color: #d1d5db;
+  background: var(--tc-f9fafb, #f9fafb);
+  border-color: var(--tc-d1d5db, #d1d5db);
 }
 
 /* ACCOUNT ROWS */
@@ -1021,8 +1021,8 @@
 .aiAccountsCard {
   min-width: 0;
   border-radius: 14px;
-  border: 1px solid #e5e7eb;
-  background: #ffffff;
+  border: 1px solid var(--tc-e5e7eb, #e5e7eb);
+  background: var(--tc-ffffff, #ffffff);
   padding: 12px;
   box-shadow: none;
   overflow: hidden;
@@ -1037,7 +1037,7 @@
 
 .aiAccountsHeader strong {
   display: block;
-  color: #111827;
+  color: var(--tc-111827, #111827);
   font-size: 14px;
   font-weight: 500;
   letter-spacing: -0.02em;
@@ -1046,7 +1046,7 @@
 .aiAccountsHeader span {
   display: block;
   margin-top: 4px;
-  color: #6b7280;
+  color: var(--tc-6b7280, #6b7280);
   font-size: 10.5px;
   font-weight: 400;
 }
@@ -1058,8 +1058,8 @@
 
 .aiAccountRow {
   width: 100%;
-  border: 1px solid #e5e7eb;
-  background: #ffffff;
+  border: 1px solid var(--tc-e5e7eb, #e5e7eb);
+  background: var(--tc-ffffff, #ffffff);
   border-radius: 10px;
   padding: 8px;
   display: grid;
@@ -1071,8 +1071,8 @@
 }
 
 .aiAccountRow:hover {
-  border-color: #d1d5db;
-  background: #fafafa;
+  border-color: var(--tc-d1d5db, #d1d5db);
+  background: var(--tc-fafafa, #fafafa);
 }
 
 .aiAccountMain {
@@ -1081,7 +1081,7 @@
 
 .aiAccountMain strong {
   display: block;
-  color: #111827;
+  color: var(--tc-111827, #111827);
   font-size: 12px;
   font-weight: 500;
   line-height: 1.2;
@@ -1093,14 +1093,14 @@
 .aiAccountMain span {
   display: block;
   margin-top: 3px;
-  color: #9ca3af;
+  color: var(--tc-9ca3af, #9ca3af);
   font-size: 9.5px;
   font-weight: 400;
 }
 
 .aiAccountMain p {
   margin: 4px 0 0;
-  color: #6b7280;
+  color: var(--tc-6b7280, #6b7280);
   font-size: 10.5px;
   line-height: 1.25;
   font-weight: 400;
@@ -1127,18 +1127,18 @@
 }
 
 .aiAccountValue strong {
-  color: #047857;
+  color: var(--tc-047857, #047857);
 }
 
 .aiAccountValueRed strong {
-  color: #dc2626;
+  color: var(--tc-dc2626, #dc2626);
 }
 
 .aiAccountValue span,
 .aiAccountValueRed span {
   display: block;
   margin-top: 5px;
-  color: #6b7280;
+  color: var(--tc-6b7280, #6b7280);
   font-size: 9px;
   font-weight: 500;
 }
@@ -1147,9 +1147,9 @@
   width: 100%;
   margin-top: 10px;
   border-radius: 10px;
-  border: 1px solid #e5e7eb;
-  background: #ffffff;
-  color: #111827;
+  border: 1px solid var(--tc-e5e7eb, #e5e7eb);
+  background: var(--tc-ffffff, #ffffff);
+  color: var(--tc-111827, #111827);
   font-size: 11px;
   font-weight: 500;
   padding: 9px 12px;
@@ -1159,7 +1159,7 @@
 }
 
 .aiViewAllButton:hover {
-  background: #f9fafb;
+  background: var(--tc-f9fafb, #f9fafb);
 }
 
 .aiPagination {
@@ -1175,9 +1175,9 @@
   height: 30px;
   padding: 0 9px;
   border-radius: 9px;
-  border: 1px solid #e5e7eb;
-  background: #ffffff;
-  color: #6b7280;
+  border: 1px solid var(--tc-e5e7eb, #e5e7eb);
+  background: var(--tc-ffffff, #ffffff);
+  color: var(--tc-6b7280, #6b7280);
   font-size: 11px;
   font-weight: 500;
   cursor: pointer;
@@ -1185,26 +1185,26 @@
 }
 
 .aiPagination button:hover:not(:disabled) {
-  background: #f9fafb;
-  color: #111827;
+  background: var(--tc-f9fafb, #f9fafb);
+  color: var(--tc-111827, #111827);
 }
 
 .aiPagination button:disabled {
-  color: #cbd5e1;
+  color: var(--tc-cbd5e1, #cbd5e1);
   cursor: not-allowed;
 }
 
 .aiPagination span {
-  color: #6b7280;
+  color: var(--tc-6b7280, #6b7280);
   font-size: 11px;
   font-weight: 500;
 }
 
 .aiEmpty {
   border-radius: 14px;
-  border: 1px dashed #d1d5db;
-  background: #fafafa;
-  color: #6b7280;
+  border: 1px dashed var(--tc-d1d5db, #d1d5db);
+  background: var(--tc-fafafa, #fafafa);
+  color: var(--tc-6b7280, #6b7280);
   padding: 18px;
   font-size: 12px;
   font-weight: 500;
@@ -1224,9 +1224,9 @@
 }
 
 .aiActionButton {
-  border: 1px solid #e5e7eb;
-  background: #ffffff;
-  color: #475569;
+  border: 1px solid var(--tc-e5e7eb, #e5e7eb);
+  background: var(--tc-ffffff, #ffffff);
+  color: var(--tc-475569, #475569);
   border-radius: 999px;
   padding: 6px 10px;
   font-size: 10.5px;
@@ -1236,9 +1236,9 @@
 }
 
 .aiActionButton:hover {
-  background: #f9fafb;
-  border-color: #d1d5db;
-  color: #111827;
+  background: var(--tc-f9fafb, #f9fafb);
+  border-color: var(--tc-d1d5db, #d1d5db);
+  color: var(--tc-111827, #111827);
 }
 
 /* SUBSCRIBER CARD */
@@ -1256,22 +1256,22 @@
   gap: 6px;
   padding: 6px 9px;
   border-radius: 999px;
-  background: #fafafa;
-  border: 1px solid #e5e7eb;
-  color: #6b7280;
+  background: var(--tc-fafafa, #fafafa);
+  border: 1px solid var(--tc-e5e7eb, #e5e7eb);
+  color: var(--tc-6b7280, #6b7280);
   font-size: 10.5px;
   font-weight: 500;
   white-space: nowrap;
 }
 
 .subscriberTotalPill strong {
-  color: #111827;
+  color: var(--tc-111827, #111827);
   font-size: 11px;
   font-weight: 600;
 }
 
 .subscriberTotalPill span {
-  color: #6b7280;
+  color: var(--tc-6b7280, #6b7280);
 }
 
 /* EMAIL MODAL */
@@ -1286,7 +1286,7 @@
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background: rgba(15, 23, 42, 0.38);
+  background: var(--ts-0f172a-38, rgba(15, 23, 42, 0.38));
   backdrop-filter: blur(5px);
 }
 
@@ -1294,15 +1294,15 @@
   width: min(760px, 100%);
   max-height: 90vh;
   overflow-y: auto;
-  background: #ffffff;
-  border: 1px solid #e5e7eb;
+  background: var(--tc-ffffff, #ffffff);
+  border: 1px solid var(--tc-e5e7eb, #e5e7eb);
   border-radius: 22px;
-  box-shadow: 0 24px 70px rgba(15, 23, 42, 0.18);
+  box-shadow: 0 24px 70px var(--ts-0f172a-18, rgba(15, 23, 42, 0.18));
 }
 
 .emailModalHeader {
   padding: 22px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--tc-f1f5f9, #f1f5f9);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -1315,23 +1315,23 @@
   line-height: 1.15;
   font-weight: 500;
   letter-spacing: -0.03em;
-  color: #111827;
+  color: var(--tc-111827, #111827);
 }
 
 .emailCloseBtn {
   width: 32px;
   height: 32px;
   border-radius: 10px;
-  border: 1px solid #e5e7eb;
-  background: #ffffff;
-  color: #6b7280;
+  border: 1px solid var(--tc-e5e7eb, #e5e7eb);
+  background: var(--tc-ffffff, #ffffff);
+  color: var(--tc-6b7280, #6b7280);
   cursor: pointer;
 }
 
 .emailCloseBtn:hover {
-  background: #f9fafb;
-  border-color: #d1d5db;
-  color: #111827;
+  background: var(--tc-f9fafb, #f9fafb);
+  border-color: var(--tc-d1d5db, #d1d5db);
+  color: var(--tc-111827, #111827);
 }
 
 .emailShell {
@@ -1347,7 +1347,7 @@
   margin-bottom: 7px;
   font-size: 11px;
   font-weight: 500;
-  color: #6b7280;
+  color: var(--tc-6b7280, #6b7280);
 }
 
 .emailInput {
@@ -1355,8 +1355,8 @@
   height: 42px;
   padding: 0 13px;
   border-radius: 11px;
-  border: 1px solid #e5e7eb;
-  color: #111827;
+  border: 1px solid var(--tc-e5e7eb, #e5e7eb);
+  color: var(--tc-111827, #111827);
   font-size: 12px;
   font-weight: 400;
   outline: none;
@@ -1368,8 +1368,8 @@
   min-height: 220px;
   padding: 13px;
   border-radius: 11px;
-  border: 1px solid #e5e7eb;
-  color: #111827;
+  border: 1px solid var(--tc-e5e7eb, #e5e7eb);
+  color: var(--tc-111827, #111827);
   font-size: 12px;
   line-height: 1.6;
   font-weight: 400;
@@ -1380,7 +1380,7 @@
 
 .emailInput:focus,
 .emailTextarea:focus {
-  border-color: #d1d5db;
+  border-color: var(--tc-d1d5db, #d1d5db);
   box-shadow: none;
 }
 
@@ -1395,9 +1395,9 @@
   height: 36px;
   padding: 0 14px;
   border-radius: 10px;
-  border: 1px solid #e5e7eb;
-  background: #ffffff;
-  color: #111827;
+  border: 1px solid var(--tc-e5e7eb, #e5e7eb);
+  background: var(--tc-ffffff, #ffffff);
+  color: var(--tc-111827, #111827);
   font-size: 11px;
   font-weight: 500;
   cursor: pointer;
@@ -1406,8 +1406,8 @@
 
 .emailCancelBtn:hover,
 .emailSendBtn:hover {
-  background: #f9fafb;
-  border-color: #d1d5db;
+  background: var(--tc-f9fafb, #f9fafb);
+  border-color: var(--tc-d1d5db, #d1d5db);
 }
 
 /* STATES */
@@ -1417,15 +1417,15 @@
   display: grid;
   place-items: center;
   gap: 10px;
-  color: #6b7280;
+  color: var(--tc-6b7280, #6b7280);
 }
 
 .loader {
   width: 28px;
   height: 28px;
   border-radius: 999px;
-  border: 3px solid #e5e7eb;
-  border-top-color: #111827;
+  border: 3px solid var(--tc-e5e7eb, #e5e7eb);
+  border-top-color: var(--tc-111827, #111827);
   animation: spin 0.8s linear infinite;
 }
 
@@ -1439,15 +1439,15 @@
 }
 
 .errorBox {
-  color: #991b1b;
-  background: #fef2f2;
-  border: 1px solid #fecaca;
+  color: var(--tc-991b1b, #991b1b);
+  background: var(--tc-fef2f2, #fef2f2);
+  border: 1px solid var(--tc-fecaca, #fecaca);
 }
 
 .toast {
-  color: #166534;
-  background: #f0fdf4;
-  border: 1px solid #bbf7d0;
+  color: var(--tc-166534, #166534);
+  background: var(--tc-f0fdf4, #f0fdf4);
+  border: 1px solid var(--tc-bbf7d0, #bbf7d0);
 }
 
 @keyframes spin {
@@ -1467,11 +1467,11 @@
   align-items: center;
   gap: 10px;
   padding: 11px 13px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--tc-e5e7eb, #e5e7eb);
   border-radius: 14px;
-  background: #ffffff;
-  box-shadow: 0 18px 45px rgba(15, 23, 42, 0.14);
-  color: #111827;
+  background: var(--tc-ffffff, #ffffff);
+  box-shadow: 0 18px 45px var(--ts-0f172a-14, rgba(15, 23, 42, 0.14));
+  color: var(--tc-111827, #111827);
   font-size: 12px;
   font-weight: 500;
 }
@@ -1480,8 +1480,8 @@
   border: 0;
   border-radius: 9px;
   padding: 7px 10px;
-  background: #111827;
-  color: #ffffff;
+  background: var(--tc-111827, #111827);
+  color: var(--tc-ffffff, #ffffff);
   font-size: 11px;
   font-weight: 600;
   cursor: pointer;
@@ -1647,8 +1647,8 @@
 .page {
   min-height: 100vh;
   padding: 34px 28px 40px;
-  background: #ffffff;
-  color: #202124;
+  background: var(--tc-ffffff, #ffffff);
+  color: var(--tc-202124, #202124);
   font-family: Arial, Helvetica, sans-serif;
 }
 
@@ -1662,7 +1662,7 @@
   line-height: 1.15;
   font-weight: 700;
   letter-spacing: -0.03em;
-  color: #202124;
+  color: var(--tc-202124, #202124);
 }
 
 .subtitle {
@@ -1670,7 +1670,7 @@
   font-size: 12px;
   line-height: 1.55;
   font-weight: 400;
-  color: #6b7280;
+  color: var(--tc-6b7280, #6b7280);
 }
 
 .kpiGrid {
@@ -1684,8 +1684,8 @@
 .sideCard,
 .aiRevenueCard,
 .revenueRecoveryCard {
-  background: #ffffff;
-  border: 1px solid #e8e8ea;
+  background: var(--tc-ffffff, #ffffff);
+  border: 1px solid var(--tc-e8e8ea, #e8e8ea);
   border-radius: 18px;
   box-shadow: none;
 }
@@ -1702,16 +1702,16 @@
 .kpiLabel {
   font-size: 12px;
   line-height: 1.35;
-  color: #6b7280;
+  color: var(--tc-6b7280, #6b7280);
 }
 
 .kpiIcon {
   width: 30px;
   height: 30px;
   border-radius: 10px;
-  border-color: #e8e8ea;
-  background: #f8f8f9;
-  color: #7764e8;
+  border-color: var(--tc-e8e8ea, #e8e8ea);
+  background: var(--tc-f8f8f9, #f8f8f9);
+  color: var(--tc-7764e8, #7764e8);
 }
 
 .kpiValue {
@@ -1719,13 +1719,13 @@
   line-height: 1;
   font-weight: 600;
   letter-spacing: -0.04em;
-  color: #202124;
+  color: var(--tc-202124, #202124);
 }
 
 .kpiSub {
   margin-top: 7px;
   font-size: 11px;
-  color: #9ca3af;
+  color: var(--tc-9ca3af, #9ca3af);
 }
 
 .analyticsLayout,
@@ -1771,20 +1771,20 @@
   font-size: 14px;
   line-height: 1.3;
   font-weight: 700;
-  color: #202124;
+  color: var(--tc-202124, #202124);
 }
 
 .chartMeta {
   margin-top: 5px;
   font-size: 11px;
-  color: #9ca3af;
+  color: var(--tc-9ca3af, #9ca3af);
 }
 
 .heroRevenue {
   margin: 10px 0 4px;
   font-size: 22px;
   font-weight: 600;
-  color: #202124;
+  color: var(--tc-202124, #202124);
 }
 
 .chartFilterButton,
@@ -1793,9 +1793,9 @@
 .tableToolbar button {
   min-height: 34px;
   border-radius: 9px;
-  border: 1px solid #e2e2e5;
-  background: #ffffff;
-  color: #374151;
+  border: 1px solid var(--tc-e2e2e5, #e2e2e5);
+  background: var(--tc-ffffff, #ffffff);
+  color: var(--tc-374151, #374151);
   font-family: inherit;
   font-size: 11px;
   font-weight: 700;
@@ -1806,15 +1806,15 @@
 .recoveryExportBtn:hover,
 .exportButton:hover,
 .tableToolbar button:hover {
-  background: #f7f7f8;
-  border-color: #d7d7dc;
-  color: #202124;
+  background: var(--tc-f7f7f8, #f7f7f8);
+  border-color: var(--tc-d7d7dc, #d7d7dc);
+  color: var(--tc-202124, #202124);
 }
 
 .chartFilterMenu {
-  border-color: #e8e8ea;
+  border-color: var(--tc-e8e8ea, #e8e8ea);
   border-radius: 12px;
-  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.1);
+  box-shadow: 0 18px 40px var(--ts-0f172a-10, rgba(15, 23, 42, 0.1));
 }
 
 .chartFilterOption {
@@ -1823,8 +1823,8 @@
 }
 
 .chartFilterOptionActive {
-  background: #f0f0f3;
-  color: #202124;
+  background: var(--tc-f0f0f3, #f0f0f3);
+  color: var(--tc-202124, #202124);
 }
 
 .revenueRecoveryCard {
@@ -1836,29 +1836,29 @@
 .aiRevenueTitle {
   font-size: 18px;
   font-weight: 700;
-  color: #202124;
+  color: var(--tc-202124, #202124);
 }
 
 .revenueRecoveryTop p,
 .revenueRecoveryTitle p,
 .aiRevenueSubtitle {
   font-size: 12px;
-  color: #6b7280;
+  color: var(--tc-6b7280, #6b7280);
 }
 
 .recoveryTableWrap,
 .aiTableWrap {
-  border: 1px solid #e8e8ea;
+  border: 1px solid var(--tc-e8e8ea, #e8e8ea);
   border-radius: 14px;
-  background: #ffffff;
+  background: var(--tc-ffffff, #ffffff);
 }
 
 .recoveryTable th,
 .aiDriverTableHead,
 .aiChurnTableHead {
-  background: #fbfbfc;
-  color: #6b7280;
-  border-bottom-color: #ededf0;
+  background: var(--tc-fbfbfc, #fbfbfc);
+  color: var(--tc-6b7280, #6b7280);
+  border-bottom-color: var(--tc-ededf0, #ededf0);
   font-size: 11px;
   font-weight: 700;
 }
@@ -1866,8 +1866,8 @@
 .recoveryTable td,
 .aiDriverRow,
 .aiChurnRow {
-  border-bottom-color: #f0f0f2;
-  color: #6b7280;
+  border-bottom-color: var(--tc-f0f0f2, #f0f0f2);
+  color: var(--tc-6b7280, #6b7280);
   font-size: 12px;
 }
 
@@ -1875,13 +1875,13 @@
 .aiDriverRow:hover,
 .aiChurnRow:hover,
 .aiAccountRow:hover {
-  background: #f8f8f9;
+  background: var(--tc-f8f8f9, #f8f8f9);
 }
 
 .recoveryAccountBtn,
 .aiAccountName,
 .aiDriverAccount {
-  color: #202124;
+  color: var(--tc-202124, #202124);
   font-weight: 700;
 }
 
@@ -1889,21 +1889,21 @@
 .aiActionButton,
 .aiEmailButton,
 .viewButton {
-  color: #6b5cf6;
+  color: var(--tc-6b5cf6, #6b5cf6);
   font-family: inherit;
   font-weight: 700;
 }
 
 .recoveryPagerButtons button {
-  border-color: #e2e2e5;
+  border-color: var(--tc-e2e2e5, #e2e2e5);
   border-radius: 9px;
   font-family: inherit;
 }
 
 .recoveryPagerButtons .recoveryPageActive,
 .recoveryPageActive {
-  background: #705cf6;
-  border-color: #705cf6;
+  background: var(--tc-705cf6, #705cf6);
+  border-color: var(--tc-705cf6, #705cf6);
   color: #ffffff;
 }
 
@@ -1919,29 +1919,29 @@
 .aiPill,
 .aiStatusPill,
 .aiConfidencePill {
-  border-color: #e8e8ea;
-  background: #fafafa;
-  color: #6b7280;
+  border-color: var(--tc-e8e8ea, #e8e8ea);
+  background: var(--tc-fafafa, #fafafa);
+  color: var(--tc-6b7280, #6b7280);
   font-size: 10px;
   font-weight: 700;
 }
 
 .aiTabs {
-  border-color: #e8e8ea;
-  background: #f8f8f9;
+  border-color: var(--tc-e8e8ea, #e8e8ea);
+  background: var(--tc-f8f8f9, #f8f8f9);
 }
 
 .aiTab {
   font-family: inherit;
-  color: #6b7280;
+  color: var(--tc-6b7280, #6b7280);
   font-size: 12px;
   font-weight: 700;
 }
 
 .aiTabActive {
-  background: #ffffff;
-  color: #202124;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+  background: var(--tc-ffffff, #ffffff);
+  color: var(--tc-202124, #202124);
+  box-shadow: 0 1px 3px var(--ts-0f172a-8, rgba(15, 23, 42, 0.08));
 }
 
 .aiMetricCard,
@@ -1950,15 +1950,15 @@
 .aiInsightCard,
 .aiAccountRow,
 .insightMetricCard {
-  border-color: #eeeeee;
-  background: #fafafa;
+  border-color: var(--tc-eeeeee, #eeeeee);
+  background: var(--tc-fafafa, #fafafa);
   border-radius: 14px;
 }
 
 .aiMetricValue,
 .aiForecastValue,
 .insightMetricValue {
-  color: #202124;
+  color: var(--tc-202124, #202124);
   font-weight: 700;
 }
 
@@ -1971,10 +1971,10 @@
 .tableToolbar input,
 .searchInput {
   min-height: 38px;
-  border: 1px solid #e2e2e5;
+  border: 1px solid var(--tc-e2e2e5, #e2e2e5);
   border-radius: 9px;
-  background: #ffffff;
-  color: #202124;
+  background: var(--tc-ffffff, #ffffff);
+  color: var(--tc-202124, #202124);
   font-family: inherit;
   font-size: 12px;
   outline: none;
@@ -1983,32 +1983,32 @@
 .tableSearchWrap input:focus,
 .tableToolbar input:focus,
 .searchInput:focus {
-  border-color: #b8b0f5;
-  box-shadow: 0 0 0 3px rgba(112, 92, 246, 0.1);
+  border-color: var(--tc-b8b0f5, #b8b0f5);
+  box-shadow: 0 0 0 3px var(--ts-705cf6-10, rgba(112, 92, 246, 0.1));
 }
 
 .modalOverlay {
-  background: rgba(15, 23, 42, 0.42);
+  background: var(--tc-0f172a-42, rgba(15, 23, 42, 0.42));
   backdrop-filter: blur(4px);
 }
 
 .emailModal,
 .drawer,
 .modalCard {
-  border: 1px solid #e8e8ea;
+  border: 1px solid var(--tc-e8e8ea, #e8e8ea);
   border-radius: 20px;
-  background: #ffffff;
-  box-shadow: 0 28px 80px rgba(15, 23, 42, 0.18);
+  background: var(--tc-ffffff, #ffffff);
+  box-shadow: 0 28px 80px var(--ts-0f172a-18, rgba(15, 23, 42, 0.18));
 }
 
 .emailModalHeader,
 .drawerHeader {
-  border-bottom-color: #ededf0;
+  border-bottom-color: var(--tc-ededf0, #ededf0);
 }
 
 .emailModalTitle,
 .drawerTitle {
-  color: #202124;
+  color: var(--tc-202124, #202124);
   font-weight: 700;
 }
 
@@ -2060,11 +2060,11 @@
   overflow: hidden;
   padding: 30px 40px 44px;
   background:
-    radial-gradient(circle at 82% 8%, rgba(255, 255, 255, 0.92), transparent 14%),
-    radial-gradient(circle at 18% 48%, rgba(69, 54, 255, 0.96), transparent 31%),
-    radial-gradient(circle at 5% 92%, rgba(255, 255, 255, 0.48), transparent 20%),
-    linear-gradient(135deg, #8265ff 0%, #2c2baf 35%, #11145b 61%, #070817 100%);
-  color: #ffffff;
+    radial-gradient(circle at 82% 8%, var(--tc-ffffff-92, rgba(255, 255, 255, 0.92)), transparent 14%),
+    radial-gradient(circle at 18% 48%, var(--tc-4536ff-96, rgba(69, 54, 255, 0.96)), transparent 31%),
+    radial-gradient(circle at 5% 92%, var(--tc-ffffff-48, rgba(255, 255, 255, 0.48)), transparent 20%),
+    linear-gradient(135deg, var(--tc-8265ff, #8265ff) 0%, var(--tc-2c2baf, #2c2baf) 35%, var(--tc-11145b, #11145b) 61%, var(--tc-070817, #070817) 100%);
+  color: var(--tc-ffffff, #ffffff);
   font-family: Arial, Helvetica, sans-serif;
 }
 
@@ -2075,9 +2075,9 @@
   inset: 0;
   pointer-events: none;
   background:
-    linear-gradient(120deg, rgba(255, 255, 255, 0.32), transparent 25%),
-    radial-gradient(circle at 70% 35%, rgba(188, 201, 255, 0.28), transparent 24%),
-    radial-gradient(circle at 45% 65%, rgba(255, 255, 255, 0.11), transparent 20%);
+    linear-gradient(120deg, var(--ts-ffffff-32, rgba(255, 255, 255, 0.32)), transparent 25%),
+    radial-gradient(circle at 70% 35%, var(--ts-bcc9ff-28, rgba(188, 201, 255, 0.28)), transparent 24%),
+    radial-gradient(circle at 45% 65%, var(--ts-ffffff-11, rgba(255, 255, 255, 0.11)), transparent 20%);
 }
 
 .header,
@@ -2095,14 +2095,14 @@
 }
 
 .title {
-  color: #ffffff;
+  color: var(--tc-ffffff, #ffffff);
   font-size: 30px;
   font-weight: 700;
   letter-spacing: -0.045em;
 }
 
 .subtitle {
-  color: rgba(255, 255, 255, 0.68);
+  color: var(--tc-ffffff-68, rgba(255, 255, 255, 0.68));
 }
 
 .kpiGrid {
@@ -2115,9 +2115,9 @@
 .sideCard,
 .aiRevenueCard,
 .revenueRecoveryCard {
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  background: rgba(255, 255, 255, 0.92);
-  box-shadow: 0 18px 55px rgba(4, 5, 32, 0.18);
+  border: 1px solid var(--tc-ffffff-28, rgba(255, 255, 255, 0.28));
+  background: var(--tc-ffffff-92, rgba(255, 255, 255, 0.92));
+  box-shadow: 0 18px 55px var(--ts-040520-18, rgba(4, 5, 32, 0.18));
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
 }
@@ -2129,9 +2129,9 @@
 }
 
 .kpiIcon {
-  border-color: rgba(110, 92, 246, 0.13);
-  background: rgba(112, 92, 246, 0.08);
-  color: #5944dc;
+  border-color: var(--tc-6e5cf6-13, rgba(110, 92, 246, 0.13));
+  background: var(--tc-705cf6-8, rgba(112, 92, 246, 0.08));
+  color: var(--tc-5944dc, #5944dc);
 }
 
 .primaryGrid {
@@ -2143,11 +2143,11 @@
   min-height: 520px;
   padding: 24px 24px 18px;
   overflow: visible;
-  border-color: rgba(255, 255, 255, 0.19);
+  border-color: var(--tc-ffffff-19, rgba(255, 255, 255, 0.19));
   background:
-    linear-gradient(145deg, rgba(20, 21, 75, 0.96), rgba(7, 8, 23, 0.94)),
-    rgba(7, 8, 23, 0.94);
-  box-shadow: 0 28px 80px rgba(3, 4, 28, 0.36);
+    linear-gradient(145deg, var(--tc-14154b-96, rgba(20, 21, 75, 0.96)), var(--tc-070817-94, rgba(7, 8, 23, 0.94))),
+    var(--tc-070817-94, rgba(7, 8, 23, 0.94));
+  box-shadow: 0 28px 80px var(--ts-03041c-36, rgba(3, 4, 28, 0.36));
 }
 
 .combinedChartCard::before {
@@ -2157,8 +2157,8 @@
   pointer-events: none;
   border-radius: inherit;
   background:
-    radial-gradient(circle at 10% 5%, rgba(126, 102, 255, 0.25), transparent 31%),
-    radial-gradient(circle at 85% 12%, rgba(255, 255, 255, 0.1), transparent 22%);
+    radial-gradient(circle at 10% 5%, var(--tc-7e66ff-25, rgba(126, 102, 255, 0.25)), transparent 31%),
+    radial-gradient(circle at 85% 12%, var(--tc-ffffff-10, rgba(255, 255, 255, 0.1)), transparent 22%);
 }
 
 .combinedChartCard>* {
@@ -2167,25 +2167,25 @@
 }
 
 .combinedChartCard .chartTitle {
-  color: #ffffff;
+  color: var(--tc-ffffff, #ffffff);
   font-size: 18px;
   font-weight: 700;
 }
 
 .combinedChartCard .chartMeta {
-  color: rgba(255, 255, 255, 0.58);
+  color: var(--tc-ffffff-58, rgba(255, 255, 255, 0.58));
 }
 
 .combinedChartCard .chartFilterButton {
-  border-color: rgba(255, 255, 255, 0.16);
-  background: rgba(255, 255, 255, 0.08);
-  color: rgba(255, 255, 255, 0.82);
+  border-color: var(--tc-ffffff-16, rgba(255, 255, 255, 0.16));
+  background: var(--tc-ffffff-8, rgba(255, 255, 255, 0.08));
+  color: var(--tc-ffffff-82, rgba(255, 255, 255, 0.82));
 }
 
 .combinedChartCard .chartFilterButton:hover {
-  border-color: rgba(255, 255, 255, 0.3);
-  background: rgba(255, 255, 255, 0.13);
-  color: #ffffff;
+  border-color: var(--tc-ffffff-30, rgba(255, 255, 255, 0.3));
+  background: var(--tc-ffffff-13, rgba(255, 255, 255, 0.13));
+  color: var(--tc-ffffff, #ffffff);
 }
 
 .combinedChartSummary {
@@ -2202,14 +2202,14 @@
 .combinedChartSummary span {
   display: block;
   margin-bottom: 7px;
-  color: rgba(255, 255, 255, 0.54);
+  color: var(--tc-ffffff-54, rgba(255, 255, 255, 0.54));
   font-size: 11px;
   font-weight: 700;
 }
 
 .combinedChartSummary strong {
   display: block;
-  color: #ffffff;
+  color: var(--tc-ffffff, #ffffff);
   font-size: 25px;
   line-height: 1;
   font-weight: 700;
@@ -2222,7 +2222,7 @@
   flex-wrap: wrap;
   gap: 18px;
   margin: 18px 0 4px;
-  color: rgba(255, 255, 255, 0.68);
+  color: var(--tc-ffffff-68, rgba(255, 255, 255, 0.68));
   font-size: 11px;
   font-weight: 700;
 }
@@ -2240,15 +2240,15 @@
 }
 
 .legendRevenue {
-  background: #7ea2ff;
+  background: var(--tc-7ea2ff, #7ea2ff);
 }
 
 .legendChurn {
-  background: #ff6f91;
+  background: var(--tc-ff6f91, #ff6f91);
 }
 
 .legendForecast {
-  background: repeating-linear-gradient(90deg, #d8dde9 0 5px, transparent 5px 8px);
+  background: repeating-linear-gradient(90deg, var(--tc-d8dde9, #d8dde9) 0 5px, transparent 5px 8px);
 }
 
 .combinedChart {
@@ -2320,8 +2320,8 @@
 .page {
   min-height: 100vh;
   padding: 28px 30px 34px;
-  background: #ffffff;
-  color: #1f2937;
+  background: var(--tc-ffffff, #ffffff);
+  color: var(--tc-1f2937, #1f2937);
   font-family:
     Inter,
     ui-sans-serif,
@@ -2342,7 +2342,7 @@
   line-height: 1.15;
   font-weight: 400;
   letter-spacing: -0.035em;
-  color: #111827;
+  color: var(--tc-111827, #111827);
 }
 
 .subtitle {
@@ -2350,7 +2350,7 @@
   font-size: 13px;
   line-height: 1.6;
   font-weight: 400;
-  color: #8a94a6;
+  color: var(--tc-8a94a6, #8a94a6);
 }
 
 .kpiGrid {
@@ -2363,10 +2363,10 @@
 .kpiCard {
   min-height: 102px;
   padding: 18px;
-  background: #ffffff;
-  border: 1px solid #edf1f6;
+  background: var(--tc-ffffff, #ffffff);
+  border: 1px solid var(--tc-edf1f6, #edf1f6);
   border-radius: 18px;
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.035);
+  box-shadow: 0 8px 24px var(--ts-0f172a-4, rgba(15, 23, 42, 0.035));
   transition:
     transform 0.18s ease,
     box-shadow 0.18s ease,
@@ -2375,8 +2375,8 @@
 
 .kpiCard:hover {
   transform: translateY(-1px);
-  border-color: #e3e9f1;
-  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.05);
+  border-color: var(--tc-e3e9f1, #e3e9f1);
+  box-shadow: 0 12px 30px var(--ts-0f172a-5, rgba(15, 23, 42, 0.05));
 }
 
 .kpiTop {
@@ -2391,16 +2391,16 @@
   font-size: 12px;
   line-height: 1.35;
   font-weight: 400;
-  color: #8791a2;
+  color: var(--tc-8791a2, #8791a2);
 }
 
 .kpiIcon {
   width: 31px;
   height: 31px;
   border-radius: 11px;
-  border: 1px solid #edf1f6;
-  background: #fafbfc;
-  color: #98a2b3;
+  border: 1px solid var(--tc-edf1f6, #edf1f6);
+  background: var(--tc-fafbfc, #fafbfc);
+  color: var(--tc-98a2b3, #98a2b3);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2417,7 +2417,7 @@
   line-height: 1;
   font-weight: 400;
   letter-spacing: -0.045em;
-  color: #111827;
+  color: var(--tc-111827, #111827);
 }
 
 .kpiSub {
@@ -2425,7 +2425,7 @@
   font-size: 11px;
   line-height: 1.4;
   font-weight: 400;
-  color: #9aa3b2;
+  color: var(--tc-9aa3b2, #9aa3b2);
 }
 
 .analyticsLayout {
@@ -2450,10 +2450,10 @@
 
 .heroChartCard {
   padding: 24px;
-  background: #ffffff;
-  border: 1px solid #edf1f6;
+  background: var(--tc-ffffff, #ffffff);
+  border: 1px solid var(--tc-edf1f6, #edf1f6);
   border-radius: 20px;
-  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.04);
+  box-shadow: 0 10px 30px var(--ts-0f172a-4, rgba(15, 23, 42, 0.04));
   overflow: visible;
 }
 
@@ -2470,7 +2470,7 @@
   line-height: 1.35;
   font-weight: 400;
   letter-spacing: -0.02em;
-  color: #111827;
+  color: var(--tc-111827, #111827);
 }
 
 .chartMeta {
@@ -2478,7 +2478,7 @@
   font-size: 12px;
   line-height: 1.5;
   font-weight: 400;
-  color: #98a2b3;
+  color: var(--tc-98a2b3, #98a2b3);
 }
 
 .heroRevenue {
@@ -2487,7 +2487,7 @@
   line-height: 1;
   font-weight: 400;
   letter-spacing: -0.05em;
-  color: #111827;
+  color: var(--tc-111827, #111827);
 }
 
 .heroChart {
@@ -2499,9 +2499,9 @@
   height: 35px;
   padding: 0 13px;
   border-radius: 11px;
-  border: 1px solid #e8edf3;
-  background: #ffffff;
-  color: #667085;
+  border: 1px solid var(--tc-e8edf3, #e8edf3);
+  background: var(--tc-ffffff, #ffffff);
+  color: var(--tc-667085, #667085);
   font-family: inherit;
   font-size: 11px;
   font-weight: 400;
@@ -2513,18 +2513,18 @@
 }
 
 .chartFilterButton:hover {
-  background: #fafbfc;
-  border-color: #dfe5ec;
-  color: #344054;
+  background: var(--tc-fafbfc, #fafbfc);
+  border-color: var(--tc-dfe5ec, #dfe5ec);
+  color: var(--tc-344054, #344054);
 }
 
 .revenueRecoveryCard,
 .aiRevenueCard,
 .sideCard {
-  background: #ffffff;
-  border: 1px solid #edf1f6;
+  background: var(--tc-ffffff, #ffffff);
+  border: 1px solid var(--tc-edf1f6, #edf1f6);
   border-radius: 20px;
-  box-shadow: 0 8px 26px rgba(15, 23, 42, 0.035);
+  box-shadow: 0 8px 26px var(--ts-0f172a-4, rgba(15, 23, 42, 0.035));
 }
 
 .recoveryTable th,
@@ -2532,8 +2532,8 @@
 .aiChurnTableHead {
   font-size: 11px;
   font-weight: 400;
-  color: #8b95a5;
-  background: #fafbfc;
+  color: var(--tc-8b95a5, #8b95a5);
+  background: var(--tc-fafbfc, #fafbfc);
 }
 
 .recoveryTable td,
@@ -2541,7 +2541,7 @@
 .aiChurnRow {
   font-size: 12px;
   font-weight: 400;
-  color: #4b5563;
+  color: var(--tc-4b5563, #4b5563);
 }
 
 .page button,
@@ -2593,10 +2593,10 @@
   min-height: 410px;
   padding: 20px 22px 16px;
   overflow: visible;
-  border: 1px solid #edf1f6;
+  border: 1px solid var(--tc-edf1f6, #edf1f6);
   border-radius: 20px;
-  background: #ffffff;
-  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.04);
+  background: var(--tc-ffffff, #ffffff);
+  box-shadow: 0 10px 30px var(--ts-0f172a-4, rgba(15, 23, 42, 0.04));
 }
 
 .combinedChartCard::before {
@@ -2604,7 +2604,7 @@
 }
 
 .combinedChartCard .chartTitle {
-  color: #111827;
+  color: var(--tc-111827, #111827);
   font-size: 15px;
   line-height: 1.35;
   font-weight: 400;
@@ -2612,21 +2612,21 @@
 }
 
 .combinedChartCard .chartMeta {
-  color: #98a2b3;
+  color: var(--tc-98a2b3, #98a2b3);
   font-size: 11px;
   font-weight: 400;
 }
 
 .combinedChartCard .chartFilterButton {
-  border-color: #e8edf3;
-  background: #ffffff;
-  color: #667085;
+  border-color: var(--tc-e8edf3, #e8edf3);
+  background: var(--tc-ffffff, #ffffff);
+  color: var(--tc-667085, #667085);
 }
 
 .combinedChartCard .chartFilterButton:hover {
-  border-color: #dfe5ec;
-  background: #fafbfc;
-  color: #344054;
+  border-color: var(--tc-dfe5ec, #dfe5ec);
+  background: var(--tc-fafbfc, #fafbfc);
+  color: var(--tc-344054, #344054);
 }
 
 .combinedChartSummary {
@@ -2640,7 +2640,7 @@
 .combinedChartSummary span {
   display: block;
   margin-bottom: 5px;
-  color: #98a2b3;
+  color: var(--tc-98a2b3, #98a2b3);
   font-size: 10.5px;
   line-height: 1.3;
   font-weight: 400;
@@ -2648,7 +2648,7 @@
 
 .combinedChartSummary strong {
   display: block;
-  color: #111827;
+  color: var(--tc-111827, #111827);
   font-size: 19px;
   line-height: 1;
   font-weight: 400;
@@ -2661,7 +2661,7 @@
   flex-wrap: wrap;
   gap: 16px;
   margin: 13px 0 1px;
-  color: #7f8998;
+  color: var(--tc-7f8998, #7f8998);
   font-size: 10.5px;
   font-weight: 400;
 }
@@ -2679,15 +2679,15 @@
 }
 
 .legendRevenue {
-  background: #5577d8;
+  background: var(--tc-5577d8, #5577d8);
 }
 
 .legendChurn {
-  background: #d15b78;
+  background: var(--tc-d15b78, #d15b78);
 }
 
 .legendForecast {
-  background: repeating-linear-gradient(90deg, #aab4c3 0 4px, transparent 4px 7px);
+  background: repeating-linear-gradient(90deg, var(--tc-aab4c3, #aab4c3) 0 4px, transparent 4px 7px);
 }
 
 .combinedChart {
@@ -2750,10 +2750,10 @@
   min-height: 0;
   justify-self: center;
   padding: 20px 26px 20px;
-  border: 1px solid #e7e9ee;
+  border: 1px solid var(--tc-e7e9ee, #e7e9ee);
   border-radius: 3px;
-  background: #ffffff;
-  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.09);
+  background: var(--tc-ffffff, #ffffff);
+  box-shadow: 0 12px 32px var(--ts-0f172a-9, rgba(15, 23, 42, 0.09));
   overflow: visible;
 }
 
@@ -2762,7 +2762,7 @@
 }
 
 .combinedChartCard .chartTitle {
-  color: #303846;
+  color: var(--tc-303846, #303846);
   font-size: 17px;
   line-height: 1.25;
   font-weight: 400;
@@ -2771,7 +2771,7 @@
 
 .combinedChartCard .chartMeta {
   margin-top: 3px;
-  color: #7e8795;
+  color: var(--tc-7e8795, #7e8795);
   font-size: 10.5px;
   line-height: 1.35;
   font-weight: 400;
@@ -2781,9 +2781,9 @@
   height: 31px;
   padding: 0 10px;
   border-radius: 7px;
-  border-color: #e5e7eb;
-  background: #ffffff;
-  color: #687386;
+  border-color: var(--tc-e5e7eb, #e5e7eb);
+  background: var(--tc-ffffff, #ffffff);
+  color: var(--tc-687386, #687386);
   font-size: 10px;
 }
 
@@ -2797,14 +2797,14 @@
 
 .combinedChartSummary span {
   margin-bottom: 4px;
-  color: #8993a1;
+  color: var(--tc-8993a1, #8993a1);
   font-size: 10px;
   line-height: 1.2;
   font-weight: 400;
 }
 
 .combinedChartSummary strong {
-  color: #364152;
+  color: var(--tc-364152, #364152);
   font-size: 18px;
   line-height: 1;
   font-weight: 400;
@@ -2814,7 +2814,7 @@
 .chartLegend {
   gap: 15px;
   margin: 12px 0 3px;
-  color: #7d8795;
+  color: var(--tc-7d8795, #7d8795);
   font-size: 10px;
   font-weight: 400;
 }
@@ -2825,15 +2825,15 @@
 }
 
 .legendRevenue {
-  background: #5874cf;
+  background: var(--tc-5874cf, #5874cf);
 }
 
 .legendChurn {
-  background: #c95372;
+  background: var(--tc-c95372, #c95372);
 }
 
 .legendForecast {
-  background: repeating-linear-gradient(90deg, #9aa5b5 0 4px, transparent 4px 7px);
+  background: repeating-linear-gradient(90deg, var(--tc-9aa5b5, #9aa5b5) 0 4px, transparent 4px 7px);
 }
 
 .combinedChart {
@@ -2890,9 +2890,9 @@
   width: 100%;
   margin: 0;
   padding: 18px 20px 16px;
-  border: 1px solid #e7ebf1;
+  border: 1px solid var(--tc-e7ebf1, #e7ebf1);
   border-radius: 16px;
-  background: #ffffff;
+  background: var(--tc-ffffff, #ffffff);
   overflow: visible;
 }
 
@@ -2924,7 +2924,7 @@
   font-size: 11px;
   line-height: 1.35;
   font-weight: 400;
-  color: #6b7280;
+  color: var(--tc-6b7280, #6b7280);
 }
 
 .performanceValue {
@@ -2933,7 +2933,7 @@
   line-height: 1;
   font-weight: 500;
   letter-spacing: -0.045em;
-  color: #111827;
+  color: var(--tc-111827, #111827);
 }
 
 .performanceChange {
@@ -2941,8 +2941,8 @@
   margin-top: 9px;
   padding: 5px 8px;
   border-radius: 7px;
-  background: #f7f9fc;
-  color: #7b8494;
+  background: var(--tc-f7f9fc, #f7f9fc);
+  color: var(--tc-7b8494, #7b8494);
   font-size: 10px;
   line-height: 1.2;
   font-weight: 500;
@@ -2963,7 +2963,7 @@
 
 .performanceDivider {
   height: 1px;
-  background: #edf0f4;
+  background: var(--tc-edf0f4, #edf0f4);
 }
 
 
@@ -2971,9 +2971,9 @@
   width: 100%;
   min-width: 0;
   padding: 18px 20px 16px;
-  border: 1px solid #e7ebf1;
+  border: 1px solid var(--tc-e7ebf1, #e7ebf1);
   border-radius: 16px;
-  background: #ffffff;
+  background: var(--tc-ffffff, #ffffff);
   overflow: hidden;
 }
 
@@ -2987,10 +2987,10 @@
 .activeUsersMenu {
   width: 34px;
   height: 34px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--tc-e5e7eb, #e5e7eb);
   border-radius: 11px;
-  background: #ffffff;
-  color: #6b7280;
+  background: var(--tc-ffffff, #ffffff);
+  color: var(--tc-6b7280, #6b7280);
   font-family: inherit;
   font-size: 13px;
   line-height: 1;
@@ -3010,14 +3010,14 @@
   line-height: 1;
   font-weight: 500;
   letter-spacing: -0.045em;
-  color: #111827;
+  color: var(--tc-111827, #111827);
 }
 
 .activeUsersDelta {
   font-size: 11px;
   line-height: 1;
   font-weight: 500;
-  color: #16a34a;
+  color: var(--tc-16a34a, #16a34a);
 }
 
 .activeUsersChart {
@@ -3224,7 +3224,7 @@
 }
 
 .page {
-  color: #111827;
+  color: var(--tc-111827, #111827);
   font-family: "Inter", sans-serif;
 }
 
@@ -3243,7 +3243,7 @@
   line-height: 1.15;
   font-weight: 500;
   letter-spacing: -0.03em;
-  color: #111827;
+  color: var(--tc-111827, #111827);
 }
 
 .subtitle {
@@ -3251,7 +3251,7 @@
   font-size: 13px;
   line-height: 1.5;
   font-weight: 400;
-  color: #6b7280;
+  color: var(--tc-6b7280, #6b7280);
 }
 
 /* KPI cards */
@@ -3261,7 +3261,7 @@
   line-height: 1.3;
   font-weight: 400;
   letter-spacing: 0;
-  color: #6b7280;
+  color: var(--tc-6b7280, #6b7280);
 }
 
 .kpiValue {
@@ -3269,7 +3269,7 @@
   line-height: 1;
   font-weight: 500;
   letter-spacing: -0.04em;
-  color: #111827;
+  color: var(--tc-111827, #111827);
 }
 
 .kpiSub {
@@ -3277,7 +3277,7 @@
   line-height: 1.3;
   font-weight: 400;
   letter-spacing: 0;
-  color: #9ca3af;
+  color: var(--tc-9ca3af, #9ca3af);
 }
 
 /* Chart headings and metrics */
@@ -3288,7 +3288,7 @@
   line-height: 1.3;
   font-weight: 500;
   letter-spacing: -0.01em;
-  color: #111827;
+  color: var(--tc-111827, #111827);
 }
 
 .chartMeta,
@@ -3298,7 +3298,7 @@
   line-height: 1.4;
   font-weight: 400;
   letter-spacing: 0;
-  color: #9ca3af;
+  color: var(--tc-9ca3af, #9ca3af);
 }
 
 .heroRevenue,
@@ -3308,7 +3308,7 @@
   line-height: 1;
   font-weight: 500;
   letter-spacing: -0.04em;
-  color: #111827;
+  color: var(--tc-111827, #111827);
 }
 
 .performanceLabel,
@@ -3316,7 +3316,7 @@
   font-size: 12px;
   line-height: 1.3;
   font-weight: 400;
-  color: #6b7280;
+  color: var(--tc-6b7280, #6b7280);
 }
 
 .performanceChange,
@@ -3372,7 +3372,7 @@
   line-height: 1.2;
   font-weight: 500;
   letter-spacing: -0.03em;
-  color: #111827;
+  color: var(--tc-111827, #111827);
 }
 
 .revenueRecoveryTop p,
@@ -3381,7 +3381,7 @@
   font-size: 12px;
   line-height: 1.5;
   font-weight: 400;
-  color: #6b7280;
+  color: var(--tc-6b7280, #6b7280);
 }
 
 .recoveryForecastHero div:first-child strong {
@@ -3389,7 +3389,7 @@
   line-height: 1;
   font-weight: 500;
   letter-spacing: -0.04em;
-  color: #111827;
+  color: var(--tc-111827, #111827);
 }
 
 .recoveryForecastHero div:first-child span {
@@ -3403,14 +3403,14 @@
   line-height: 1;
   font-weight: 500;
   letter-spacing: -0.03em;
-  color: #111827;
+  color: var(--tc-111827, #111827);
 }
 
 .recoveryForecastHero div:last-child span {
   font-size: 9.5px;
   line-height: 1;
   font-weight: 400;
-  color: #6b7280;
+  color: var(--tc-6b7280, #6b7280);
 }
 
 /* Tables */
@@ -3423,7 +3423,7 @@
   font-weight: 500;
   letter-spacing: 0;
   text-transform: none;
-  color: #6b7280;
+  color: var(--tc-6b7280, #6b7280);
 }
 
 .recoveryTable td,
@@ -3431,7 +3431,7 @@
 .aiChurnRow {
   font-size: 12px;
   font-weight: 400;
-  color: #6b7280;
+  color: var(--tc-6b7280, #6b7280);
 }
 
 .recoveryAccountBtn,
@@ -3441,7 +3441,7 @@
   line-height: 1.25;
   font-weight: 500;
   letter-spacing: 0;
-  color: #111827;
+  color: var(--tc-111827, #111827);
 }
 
 .recoveryReasonPill,
@@ -3519,13 +3519,13 @@
   line-height: 1.15;
   font-weight: 500;
   letter-spacing: -0.03em;
-  color: #111827;
+  color: var(--tc-111827, #111827);
 }
 
 .emailLabel {
   font-size: 11px;
   font-weight: 500;
-  color: #6b7280;
+  color: var(--tc-6b7280, #6b7280);
 }
 
 .emailTextarea {
@@ -3559,9 +3559,9 @@
 
 .revenueRecoveryCard {
   padding: 0;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--tc-e5e7eb, #e5e7eb);
   border-radius: 18px;
-  background: #ffffff;
+  background: var(--tc-ffffff, #ffffff);
   overflow: hidden;
   box-shadow: none;
   font-family: "Inter", ui-sans-serif, system-ui, -apple-system,
@@ -3576,8 +3576,8 @@
   gap: 22px;
   margin: 0;
   padding: 16px 18px;
-  border-bottom: 1px solid #e5e7eb;
-  background: #ffffff;
+  border-bottom: 1px solid var(--tc-e5e7eb, #e5e7eb);
+  background: var(--tc-ffffff, #ffffff);
 }
 
 .revenueRecoveryTitle h3 {
@@ -3586,7 +3586,7 @@
   line-height: 1.2;
   font-weight: 500;
   letter-spacing: -0.03em;
-  color: #111827;
+  color: var(--tc-111827, #111827);
 }
 
 .revenueRecoveryTitle p {
@@ -3594,7 +3594,7 @@
   font-size: 12px;
   line-height: 1.5;
   font-weight: 400;
-  color: #6b7280;
+  color: var(--tc-6b7280, #6b7280);
 }
 
 .recoveryForecastPanel {
@@ -3621,7 +3621,7 @@
   line-height: 1;
   font-weight: 500;
   letter-spacing: -0.04em;
-  color: #111827;
+  color: var(--tc-111827, #111827);
 }
 
 .recoveryForecastHero div:first-child span {
@@ -3630,7 +3630,7 @@
   font-size: 10.5px;
   line-height: 1.2;
   font-weight: 600;
-  color: #047857;
+  color: var(--tc-047857, #047857);
 }
 
 .recoveryForecastHero div:last-child {
@@ -3643,7 +3643,7 @@
   line-height: 1;
   font-weight: 500;
   letter-spacing: -0.03em;
-  color: #111827;
+  color: var(--tc-111827, #111827);
 }
 
 .recoveryForecastHero div:last-child span {
@@ -3652,7 +3652,7 @@
   font-size: 10.5px;
   line-height: 1.2;
   font-weight: 400;
-  color: #6b7280;
+  color: var(--tc-6b7280, #6b7280);
 }
 
 .recoveryMeasureTrack {
@@ -3660,7 +3660,7 @@
   width: 100%;
   height: 6px;
   border-radius: 999px;
-  background: #e5e7eb;
+  background: var(--tc-e5e7eb, #e5e7eb);
   overflow: visible;
 }
 
@@ -3668,7 +3668,7 @@
   position: absolute;
   inset: 0 auto 0 0;
   border-radius: inherit;
-  background: #86efac;
+  background: var(--tc-86efac, #86efac);
 }
 
 .recoveryMeasureMarker {
@@ -3677,10 +3677,10 @@
   width: 14px;
   height: 14px;
   border-radius: 999px;
-  background: #ffffff;
-  border: 3px solid #e5e7eb;
+  background: var(--tc-ffffff, #ffffff);
+  border: 3px solid var(--tc-e5e7eb, #e5e7eb);
   transform: translate(-50%, -50%);
-  box-shadow: 0 3px 8px rgba(15, 23, 42, 0.12);
+  box-shadow: 0 3px 8px var(--ts-0f172a-12, rgba(15, 23, 42, 0.12));
 }
 
 .recoveryActions {
@@ -3692,22 +3692,22 @@
 .recoveryExportBtn {
   height: 34px;
   padding: 0 12px;
-  border: 1px solid #e5e7eb;
-  background: #ffffff;
+  border: 1px solid var(--tc-e5e7eb, #e5e7eb);
+  background: var(--tc-ffffff, #ffffff);
   border-radius: 10px;
   font-family: inherit;
   font-size: 12px;
   line-height: 1;
   font-weight: 400;
-  color: #374151;
+  color: var(--tc-374151, #374151);
   cursor: pointer;
   box-shadow: none;
 }
 
 .recoveryExportBtn:hover {
-  background: #f9fafb;
-  border-color: #e5e7eb;
-  color: #374151;
+  background: var(--tc-f9fafb, #f9fafb);
+  border-color: var(--tc-e5e7eb, #e5e7eb);
+  color: var(--tc-374151, #374151);
 }
 
 .recoveryTableWrap {
@@ -3715,7 +3715,7 @@
   overflow-x: auto;
   border: 0;
   border-radius: 0;
-  background: #ffffff;
+  background: var(--tc-ffffff, #ffffff);
 }
 
 .recoveryTable {
@@ -3723,7 +3723,7 @@
   min-width: 1080px;
   border-collapse: collapse;
   border-spacing: 0;
-  background: #ffffff;
+  background: var(--tc-ffffff, #ffffff);
   table-layout: fixed;
 }
 
@@ -3731,9 +3731,9 @@
   height: 46px;
   padding: 0 14px;
   border: 0;
-  border-bottom: 1px solid #e5e7eb;
-  background: #fafafa;
-  color: #6b7280;
+  border-bottom: 1px solid var(--tc-e5e7eb, #e5e7eb);
+  background: var(--tc-fafafa, #fafafa);
+  color: var(--tc-6b7280, #6b7280);
   font-size: 11px;
   line-height: 1.2;
   font-weight: 500;
@@ -3768,9 +3768,9 @@
   height: 62px;
   padding: 10px 14px;
   border: 0;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--tc-f1f5f9, #f1f5f9);
   background: transparent;
-  color: #6b7280;
+  color: var(--tc-6b7280, #6b7280);
   font-size: 12px;
   line-height: 1.45;
   font-weight: 400;
@@ -3779,12 +3779,12 @@
 }
 
 .recoveryTable tbody tr {
-  background: #ffffff;
+  background: var(--tc-ffffff, #ffffff);
   transition: background 0.14s ease;
 }
 
 .recoveryTable tbody tr:hover {
-  background: #fafafa;
+  background: var(--tc-fafafa, #fafafa);
 }
 
 .recoveryTable tbody tr:last-child td {
@@ -3797,7 +3797,7 @@
   padding: 0;
   border: 0;
   background: transparent;
-  color: #111827;
+  color: var(--tc-111827, #111827);
   font-family: inherit;
   font-size: 12px;
   line-height: 1.35;
@@ -3810,7 +3810,7 @@
 }
 
 .recoveryAccountBtn:hover {
-  color: #111827;
+  color: var(--tc-111827, #111827);
   text-decoration: underline;
 }
 
@@ -3823,8 +3823,8 @@
   padding: 4px 8px;
   border: 0;
   border-radius: 999px;
-  background: #f3f4f6;
-  color: #4b5563;
+  background: var(--tc-f3f4f6, #f3f4f6);
+  color: var(--tc-4b5563, #4b5563);
   font-size: 10.5px;
   line-height: 1.2;
   font-weight: 500;
@@ -3832,14 +3832,14 @@
 }
 
 .recoveryTable td:nth-child(3) {
-  color: #111827;
+  color: var(--tc-111827, #111827);
   font-size: 12px;
   font-weight: 500;
   white-space: nowrap;
 }
 
 .recoveryTable td:nth-child(4) {
-  color: #6b7280;
+  color: var(--tc-6b7280, #6b7280);
   font-size: 11.5px;
   line-height: 1.45;
 }
@@ -3848,10 +3848,10 @@
   min-height: 28px;
   max-width: 100%;
   padding: 5px 9px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--tc-e5e7eb, #e5e7eb);
   border-radius: 9px;
-  background: #ffffff;
-  color: #374151;
+  background: var(--tc-ffffff, #ffffff);
+  color: var(--tc-374151, #374151);
   font-family: inherit;
   font-size: 11px;
   line-height: 1.3;
@@ -3861,8 +3861,8 @@
 }
 
 .recoveryActionBtn:hover {
-  background: #f9fafb;
-  color: #374151;
+  background: var(--tc-f9fafb, #f9fafb);
+  color: var(--tc-374151, #374151);
   text-decoration: none;
 }
 
@@ -3874,7 +3874,7 @@
 .emptyRecoveryState {
   height: 120px !important;
   text-align: center;
-  color: #9ca3af !important;
+  color: var(--tc-9ca3af, #9ca3af) !important;
   font-size: 12px !important;
   font-weight: 400 !important;
 }
@@ -3887,9 +3887,9 @@
   min-height: 55px;
   margin: 0;
   padding: 12px 14px;
-  border-top: 1px solid #e5e7eb;
-  background: #ffffff;
-  color: #6b7280;
+  border-top: 1px solid var(--tc-e5e7eb, #e5e7eb);
+  background: var(--tc-ffffff, #ffffff);
+  color: var(--tc-6b7280, #6b7280);
   font-size: 12px;
   line-height: 1.4;
   font-weight: 400;
@@ -3906,10 +3906,10 @@
   min-width: 30px;
   height: 30px;
   padding: 0;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--tc-e5e7eb, #e5e7eb);
   border-radius: 9px;
-  background: #ffffff;
-  color: #6b7280;
+  background: var(--tc-ffffff, #ffffff);
+  color: var(--tc-6b7280, #6b7280);
   font-family: inherit;
   font-size: 11px;
   line-height: 1;
@@ -3918,9 +3918,9 @@
 }
 
 .recoveryPagerButtons button:hover:not(:disabled) {
-  background: #f9fafb;
-  border-color: #e5e7eb;
-  color: #374151;
+  background: var(--tc-f9fafb, #f9fafb);
+  border-color: var(--tc-e5e7eb, #e5e7eb);
+  color: var(--tc-374151, #374151);
 }
 
 .recoveryPagerButtons button:disabled {
@@ -3929,9 +3929,9 @@
 }
 
 .recoveryPagerButtons .recoveryPageActive {
-  border-color: #111827;
-  background: #111827;
-  color: #ffffff;
+  border-color: var(--tc-111827, #111827);
+  background: var(--tc-111827, #111827);
+  color: var(--tc-ffffff, #ffffff);
 }
 
 @media (max-width: 1100px) {
@@ -3971,9 +3971,9 @@
 .recoveryTableShell {
   width: 100%;
   overflow: hidden;
-  border: 1px solid #e7ebf1;
+  border: 1px solid var(--tc-e7ebf1, #e7ebf1);
   border-radius: 14px;
-  background: #ffffff;
+  background: var(--tc-ffffff, #ffffff);
 }
 
 .recoveryToolbar {
@@ -3981,8 +3981,8 @@
   align-items: center;
   gap: 10px;
   padding: 12px;
-  border-bottom: 1px solid #edf0f4;
-  background: #ffffff;
+  border-bottom: 1px solid var(--tc-edf0f4, #edf0f4);
+  background: var(--tc-ffffff, #ffffff);
 }
 
 .recoverySearch {
@@ -3998,7 +3998,7 @@
   left: 12px;
   width: 14px;
   height: 14px;
-  color: #8b95a7;
+  color: var(--tc-8b95a7, #8b95a7);
   pointer-events: none;
 }
 
@@ -4006,22 +4006,22 @@
   width: 100%;
   height: 36px;
   padding: 0 12px 0 35px;
-  border: 1px solid #e1e6ed;
+  border: 1px solid var(--tc-e1e6ed, #e1e6ed);
   border-radius: 9px;
   outline: none;
-  background: #ffffff;
-  color: #182033;
+  background: var(--tc-ffffff, #ffffff);
+  color: var(--tc-182033, #182033);
   font: inherit;
   font-size: 11px;
 }
 
 .recoverySearch input::placeholder {
-  color: #98a1b2;
+  color: var(--tc-98a1b2, #98a1b2);
 }
 
 .recoverySearch input:focus {
-  border-color: #b9c6d8;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.06);
+  border-color: var(--tc-b9c6d8, #b9c6d8);
+  box-shadow: 0 0 0 3px var(--ts-2563eb-6, rgba(37, 99, 235, 0.06));
 }
 
 .recoveryFilters {
@@ -4039,10 +4039,10 @@
   justify-content: center;
   gap: 7px;
   padding: 0 11px;
-  border: 1px solid #e1e6ed;
+  border: 1px solid var(--tc-e1e6ed, #e1e6ed);
   border-radius: 9px;
-  background: #ffffff;
-  color: #4b5568;
+  background: var(--tc-ffffff, #ffffff);
+  color: var(--tc-4b5568, #4b5568);
   font-family: inherit;
   font-size: 10.5px;
   font-weight: 500;
@@ -4058,13 +4058,13 @@
 
 .recoveryToolbarExport {
   margin-left: auto;
-  color: #2563eb;
+  color: var(--tc-2563eb, #2563eb);
 }
 
 .recoveryFilterBtn:hover,
 .recoveryToolbarExport:hover {
-  border-color: #cfd6e0;
-  background: #f9fafb;
+  border-color: var(--tc-cfd6e0, #cfd6e0);
+  background: var(--tc-f9fafb, #f9fafb);
 }
 
 .recoveryTableWrap {
@@ -4072,7 +4072,7 @@
   overflow-x: auto;
   border: 0 !important;
   border-radius: 0 !important;
-  background: #ffffff;
+  background: var(--tc-ffffff, #ffffff);
 }
 
 .recoveryTable {
@@ -4080,15 +4080,15 @@
   min-width: 900px;
   table-layout: fixed;
   border-collapse: collapse;
-  background: #ffffff;
+  background: var(--tc-ffffff, #ffffff);
 }
 
 .recoveryTable th {
   height: 42px !important;
   padding: 0 12px !important;
-  border-bottom: 1px solid #e9edf2 !important;
-  background: #fbfcfd !important;
-  color: #7b8495 !important;
+  border-bottom: 1px solid var(--tc-e9edf2, #e9edf2) !important;
+  background: var(--tc-fbfcfd, #fbfcfd) !important;
+  color: var(--tc-7b8495, #7b8495) !important;
   font-size: 10px !important;
   line-height: 1 !important;
   font-weight: 500 !important;
@@ -4125,9 +4125,9 @@
 .recoveryTable td {
   height: 62px !important;
   padding: 8px 12px !important;
-  border-bottom: 1px solid #eef1f5 !important;
-  background: #ffffff;
-  color: #566174 !important;
+  border-bottom: 1px solid var(--tc-eef1f5, #eef1f5) !important;
+  background: var(--tc-ffffff, #ffffff);
+  color: var(--tc-566174, #566174) !important;
   font-size: 10.5px !important;
   line-height: 1.35;
   vertical-align: middle !important;
@@ -4139,7 +4139,7 @@
 }
 
 .recoveryTable tbody tr:hover td {
-  background: #fbfcfe !important;
+  background: var(--tc-fbfcfe, #fbfcfe) !important;
 }
 
 .recoveryAccountBtn {
@@ -4170,33 +4170,33 @@
 }
 
 .recoveryAvatar1 {
-  background: #edf4ff;
-  color: #2563eb;
+  background: var(--tc-edf4ff, #edf4ff);
+  color: var(--tc-2563eb, #2563eb);
 }
 
 .recoveryAvatar2 {
-  background: #f4edff;
-  color: #8b5cf6;
+  background: var(--tc-f4edff, #f4edff);
+  color: var(--tc-8b5cf6, #8b5cf6);
 }
 
 .recoveryAvatar3 {
-  background: #fff6df;
-  color: #d98b00;
+  background: var(--tc-fff6df, #fff6df);
+  color: var(--tc-d98b00, #d98b00);
 }
 
 .recoveryAvatar4 {
-  background: #e9f9f2;
-  color: #079669;
+  background: var(--tc-e9f9f2, #e9f9f2);
+  color: var(--tc-079669, #079669);
 }
 
 .recoveryAvatar5 {
-  background: #f3ecff;
-  color: #7c3aed;
+  background: var(--tc-f3ecff, #f3ecff);
+  color: var(--tc-7c3aed, #7c3aed);
 }
 
 .recoveryAvatar6 {
-  background: #eef5ff;
-  color: #2d6cdf;
+  background: var(--tc-eef5ff, #eef5ff);
+  color: var(--tc-2d6cdf, #2d6cdf);
 }
 
 .recoveryAccountCopy {
@@ -4207,7 +4207,7 @@
 .recoveryAccountCopy strong {
   display: block;
   overflow: hidden;
-  color: #182033;
+  color: var(--tc-182033, #182033);
   font-size: 11px;
   line-height: 1.2;
   font-weight: 500;
@@ -4219,7 +4219,7 @@
   display: block;
   overflow: hidden;
   margin-top: 3px;
-  color: #929bab;
+  color: var(--tc-929bab, #929bab);
   font-size: 9.5px;
   line-height: 1.15;
   font-weight: 400;
@@ -4243,18 +4243,18 @@
 }
 
 .recoveryOpportunity_blue {
-  background: #edf5ff;
-  color: #2766b5;
+  background: var(--tc-edf5ff, #edf5ff);
+  color: var(--tc-2766b5, #2766b5);
 }
 
 .recoveryOpportunity_amber {
-  background: #fff7e5;
-  color: #bd7900;
+  background: var(--tc-fff7e5, #fff7e5);
+  color: var(--tc-bd7900, #bd7900);
 }
 
 .recoveryOpportunity_green {
-  background: #eaf9f1;
-  color: #07805b;
+  background: var(--tc-eaf9f1, #eaf9f1);
+  color: var(--tc-07805b, #07805b);
 }
 
 .recoveryImpact {
@@ -4266,7 +4266,7 @@
 }
 
 .recoveryImpact strong {
-  color: #182033;
+  color: var(--tc-182033, #182033);
   font-size: 11px;
   line-height: 1;
   font-weight: 600;
@@ -4292,21 +4292,21 @@
 }
 
 .recoveryRiskHigh {
-  border-color: #fee2e2;
-  background: #fff5f5;
-  color: #dc2626;
+  border-color: var(--tc-fee2e2, #fee2e2);
+  background: var(--tc-fff5f5, #fff5f5);
+  color: var(--tc-dc2626, #dc2626);
 }
 
 .recoveryRiskMedium {
-  border-color: #fdecc8;
-  background: #fff9ec;
-  color: #c77a00;
+  border-color: var(--tc-fdecc8, #fdecc8);
+  background: var(--tc-fff9ec, #fff9ec);
+  color: var(--tc-c77a00, #c77a00);
 }
 
 .recoveryRiskLow {
-  border-color: #d9f3e7;
-  background: #f1fbf6;
-  color: #07875f;
+  border-color: var(--tc-d9f3e7, #d9f3e7);
+  background: var(--tc-f1fbf6, #f1fbf6);
+  color: var(--tc-07875f, #07875f);
 }
 
 .recoveryActionBtn {
@@ -4341,18 +4341,18 @@
 }
 
 .recoveryAction_blue {
-  background: #eef5ff !important;
-  color: #2d619a !important;
+  background: var(--tc-eef5ff, #eef5ff) !important;
+  color: var(--tc-2d619a, #2d619a) !important;
 }
 
 .recoveryAction_amber {
-  background: #fff7e8 !important;
-  color: #ad7000 !important;
+  background: var(--tc-fff7e8, #fff7e8) !important;
+  color: var(--tc-ad7000, #ad7000) !important;
 }
 
 .recoveryAction_green {
-  background: #edf9f3 !important;
-  color: #087858 !important;
+  background: var(--tc-edf9f3, #edf9f3) !important;
+  color: var(--tc-087858, #087858) !important;
 }
 
 .recoveryActionBtn:hover {
@@ -4368,12 +4368,12 @@
   border: 0;
   border-radius: 7px;
   background: transparent;
-  color: #536075;
+  color: var(--tc-536075, #536075);
   cursor: pointer;
 }
 
 .recoveryRowOpen:hover {
-  background: #f1f4f8;
+  background: var(--tc-f1f4f8, #f1f4f8);
 }
 
 .recoveryRowOpen svg {
@@ -4384,11 +4384,11 @@
 .recoveryPagination {
   margin-top: 0 !important;
   padding: 11px 12px;
-  border: 1px solid #e7ebf1;
+  border: 1px solid var(--tc-e7ebf1, #e7ebf1);
   border-top: 0;
   border-radius: 0 0 14px 14px;
-  background: #ffffff;
-  color: #7b8495 !important;
+  background: var(--tc-ffffff, #ffffff);
+  color: var(--tc-7b8495, #7b8495) !important;
   font-size: 10px !important;
 }
 
@@ -4396,13 +4396,13 @@
   min-width: 28px !important;
   height: 28px !important;
   border-radius: 8px !important;
-  color: #677286 !important;
+  color: var(--tc-677286, #677286) !important;
   font-size: 10px !important;
 }
 
 .recoveryPagerButtons .recoveryPageActive {
-  border-color: #2563eb !important;
-  background: #2563eb !important;
+  border-color: var(--tc-2563eb, #2563eb) !important;
+  background: var(--tc-2563eb, #2563eb) !important;
   color: #ffffff !important;
 }
 
@@ -4444,9 +4444,9 @@
 .revenueRecoveryCard {
   overflow: hidden;
   padding: 0 !important;
-  border: 1px solid #e7e9ee !important;
+  border: 1px solid var(--tc-e7e9ee, #e7e9ee) !important;
   border-radius: 14px !important;
-  background: #ffffff !important;
+  background: var(--tc-ffffff, #ffffff) !important;
   box-shadow: none !important;
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
 }
@@ -4454,13 +4454,13 @@
 .revenueRecoveryHeader {
   margin: 0 !important;
   padding: 18px 18px 16px !important;
-  border-bottom: 1px solid #eceef2;
-  background: #ffffff;
+  border-bottom: 1px solid var(--tc-eceef2, #eceef2);
+  background: var(--tc-ffffff, #ffffff);
 }
 
 .revenueRecoveryTitle h3 {
   margin: 0 !important;
-  color: #171923 !important;
+  color: var(--tc-171923, #171923) !important;
   font-size: 16px !important;
   line-height: 1.25 !important;
   font-weight: 500 !important;
@@ -4469,7 +4469,7 @@
 
 .revenueRecoveryTitle p {
   margin: 5px 0 0 !important;
-  color: #7b8190 !important;
+  color: var(--tc-7b8190, #7b8190) !important;
   font-size: 11px !important;
   line-height: 1.45 !important;
   font-weight: 400 !important;
@@ -4481,41 +4481,41 @@
 
 .recoveryForecastHero div:first-child strong,
 .recoveryForecastHero div:last-child strong {
-  color: #171923 !important;
+  color: var(--tc-171923, #171923) !important;
   font-weight: 500 !important;
 }
 
 .recoveryForecastHero div:first-child span,
 .recoveryForecastHero div:last-child span {
-  color: #8a91a0 !important;
+  color: var(--tc-8a91a0, #8a91a0) !important;
   font-size: 9.5px !important;
   font-weight: 400 !important;
 }
 
 .recoveryMeasureTrack {
   height: 4px !important;
-  background: #edf0f3 !important;
+  background: var(--tc-edf0f3, #edf0f3) !important;
 }
 
 .recoveryMeasureFill {
-  background: #8ed1a7 !important;
+  background: var(--tc-8ed1a7, #8ed1a7) !important;
 }
 
 .recoveryMeasureMarker {
   width: 11px !important;
   height: 11px !important;
   border-width: 2px !important;
-  border-color: #dfe4e9 !important;
+  border-color: var(--tc-dfe4e9, #dfe4e9) !important;
   box-shadow: none !important;
 }
 
 .recoveryExportBtn {
   height: 34px !important;
   padding: 0 12px !important;
-  border: 1px solid #e1e5eb !important;
+  border: 1px solid var(--tc-e1e5eb, #e1e5eb) !important;
   border-radius: 9px !important;
-  background: #ffffff !important;
-  color: #5f6675 !important;
+  background: var(--tc-ffffff, #ffffff) !important;
+  color: var(--tc-5f6675, #5f6675) !important;
   font-size: 10.5px !important;
   font-weight: 500 !important;
   box-shadow: none !important;
@@ -4525,9 +4525,9 @@
   width: auto !important;
   margin: 0 14px 14px !important;
   overflow: hidden !important;
-  border: 1px solid #e7e9ee !important;
+  border: 1px solid var(--tc-e7e9ee, #e7e9ee) !important;
   border-radius: 12px !important;
-  background: #ffffff !important;
+  background: var(--tc-ffffff, #ffffff) !important;
   box-shadow: none !important;
 }
 
@@ -4535,8 +4535,8 @@
   min-height: 58px !important;
   padding: 10px 12px !important;
   gap: 9px !important;
-  border-bottom: 1px solid #eceef2 !important;
-  background: #ffffff !important;
+  border-bottom: 1px solid var(--tc-eceef2, #eceef2) !important;
+  background: var(--tc-ffffff, #ffffff) !important;
 }
 
 .recoverySearch {
@@ -4548,16 +4548,16 @@
   left: 11px !important;
   width: 13px !important;
   height: 13px !important;
-  color: #9aa1ad !important;
+  color: var(--tc-9aa1ad, #9aa1ad) !important;
 }
 
 .recoverySearch input {
   height: 34px !important;
   padding: 0 11px 0 33px !important;
-  border: 1px solid #e3e6eb !important;
+  border: 1px solid var(--tc-e3e6eb, #e3e6eb) !important;
   border-radius: 8px !important;
-  background: #ffffff !important;
-  color: #272a33 !important;
+  background: var(--tc-ffffff, #ffffff) !important;
+  color: var(--tc-272a33, #272a33) !important;
   font-family: inherit !important;
   font-size: 10.5px !important;
   line-height: 1 !important;
@@ -4566,11 +4566,11 @@
 }
 
 .recoverySearch input::placeholder {
-  color: #a2a8b3 !important;
+  color: var(--tc-a2a8b3, #a2a8b3) !important;
 }
 
 .recoverySearch input:focus {
-  border-color: #cfd4dc !important;
+  border-color: var(--tc-cfd4dc, #cfd4dc) !important;
   box-shadow: none !important;
 }
 
@@ -4583,10 +4583,10 @@
   height: 34px !important;
   padding: 0 11px !important;
   gap: 6px !important;
-  border: 1px solid #e3e6eb !important;
+  border: 1px solid var(--tc-e3e6eb, #e3e6eb) !important;
   border-radius: 8px !important;
-  background: #ffffff !important;
-  color: #646b79 !important;
+  background: var(--tc-ffffff, #ffffff) !important;
+  color: var(--tc-646b79, #646b79) !important;
   font-family: inherit !important;
   font-size: 10px !important;
   line-height: 1 !important;
@@ -4602,15 +4602,15 @@
 
 .recoveryToolbarExport {
   margin-left: auto !important;
-  color: #5f6675 !important;
+  color: var(--tc-5f6675, #5f6675) !important;
 }
 
 .recoveryFilterBtn:hover,
 .recoveryToolbarExport:hover,
 .recoveryExportBtn:hover {
-  border-color: #d4d8df !important;
-  background: #fafafa !important;
-  color: #272a33 !important;
+  border-color: var(--tc-d4d8df, #d4d8df) !important;
+  background: var(--tc-fafafa, #fafafa) !important;
+  color: var(--tc-272a33, #272a33) !important;
 }
 
 .recoveryTableWrap {
@@ -4625,16 +4625,16 @@
   min-width: 860px !important;
   table-layout: fixed !important;
   border-collapse: collapse !important;
-  background: #ffffff !important;
+  background: var(--tc-ffffff, #ffffff) !important;
   font-family: inherit !important;
 }
 
 .recoveryTable th {
   height: 40px !important;
   padding: 0 12px !important;
-  border-bottom: 1px solid #eceef2 !important;
-  background: #fbfbfc !important;
-  color: #8b909c !important;
+  border-bottom: 1px solid var(--tc-eceef2, #eceef2) !important;
+  background: var(--tc-fbfbfc, #fbfbfc) !important;
+  color: var(--tc-8b909c, #8b909c) !important;
   font-family: inherit !important;
   font-size: 9.5px !important;
   line-height: 1 !important;
@@ -4673,9 +4673,9 @@
   height: 58px !important;
   padding: 7px 12px !important;
   overflow: hidden !important;
-  border-bottom: 1px solid #eff0f3 !important;
-  background: #ffffff !important;
-  color: #626977 !important;
+  border-bottom: 1px solid var(--tc-eff0f3, #eff0f3) !important;
+  background: var(--tc-ffffff, #ffffff) !important;
+  color: var(--tc-626977, #626977) !important;
   font-family: inherit !important;
   font-size: 10px !important;
   line-height: 1.35 !important;
@@ -4688,7 +4688,7 @@
 }
 
 .recoveryTable tbody tr:hover td {
-  background: #fbfbfc !important;
+  background: var(--tc-fbfbfc, #fbfbfc) !important;
 }
 
 .recoveryAccountBtn {
@@ -4724,7 +4724,7 @@
 .recoveryAccountCopy strong {
   display: block !important;
   overflow: hidden !important;
-  color: #2b2e37 !important;
+  color: var(--tc-2b2e37, #2b2e37) !important;
   font-size: 10.5px !important;
   line-height: 1.2 !important;
   font-weight: 500 !important;
@@ -4737,7 +4737,7 @@
   display: block !important;
   overflow: hidden !important;
   margin-top: 3px !important;
-  color: #9a9fab !important;
+  color: var(--tc-9a9fab, #9a9fab) !important;
   font-size: 8.8px !important;
   line-height: 1.1 !important;
   font-weight: 400 !important;
@@ -4764,18 +4764,18 @@
 }
 
 .recoveryOpportunity_blue {
-  background: #eef4ff !important;
-  color: #5270a7 !important;
+  background: var(--tc-eef4ff, #eef4ff) !important;
+  color: var(--tc-5270a7, #5270a7) !important;
 }
 
 .recoveryOpportunity_amber {
-  background: #fff6e5 !important;
-  color: #a57528 !important;
+  background: var(--tc-fff6e5, #fff6e5) !important;
+  color: var(--tc-a57528, #a57528) !important;
 }
 
 .recoveryOpportunity_green {
-  background: #eaf8f1 !important;
-  color: #4f856b !important;
+  background: var(--tc-eaf8f1, #eaf8f1) !important;
+  color: var(--tc-4f856b, #4f856b) !important;
 }
 
 .recoveryImpact {
@@ -4785,7 +4785,7 @@
 
 .recoveryImpact strong {
   display: block !important;
-  color: #323640 !important;
+  color: var(--tc-323640, #323640) !important;
   font-size: 10.5px !important;
   line-height: 1.15 !important;
   font-weight: 500 !important;
@@ -4801,18 +4801,18 @@
 }
 
 .recoveryRiskHigh {
-  background: #fff0f0 !important;
-  color: #bc6767 !important;
+  background: var(--tc-fff0f0, #fff0f0) !important;
+  color: var(--tc-bc6767, #bc6767) !important;
 }
 
 .recoveryRiskMedium {
-  background: #fff7e8 !important;
-  color: #a97a31 !important;
+  background: var(--tc-fff7e8, #fff7e8) !important;
+  color: var(--tc-a97a31, #a97a31) !important;
 }
 
 .recoveryRiskLow {
-  background: #eef7f2 !important;
-  color: #5c886f !important;
+  background: var(--tc-eef7f2, #eef7f2) !important;
+  color: var(--tc-5c886f, #5c886f) !important;
 }
 
 .recoveryActionBtn {
@@ -4826,8 +4826,8 @@
   overflow: hidden !important;
   border: 0 !important;
   border-radius: 8px !important;
-  background: #f7f8fa !important;
-  color: #626977 !important;
+  background: var(--tc-f7f8fa, #f7f8fa) !important;
+  color: var(--tc-626977, #626977) !important;
   font-family: inherit !important;
   font-size: 9.5px !important;
   line-height: 1.3 !important;
@@ -4853,18 +4853,18 @@
 }
 
 .recoveryAction_blue {
-  background: #f2f6fc !important;
-  color: #5f7190 !important;
+  background: var(--tc-f2f6fc, #f2f6fc) !important;
+  color: var(--tc-5f7190, #5f7190) !important;
 }
 
 .recoveryAction_amber {
-  background: #fff8ec !important;
-  color: #92733e !important;
+  background: var(--tc-fff8ec, #fff8ec) !important;
+  color: var(--tc-92733e, #92733e) !important;
 }
 
 .recoveryAction_green {
-  background: #eef8f3 !important;
-  color: #5e806d !important;
+  background: var(--tc-eef8f3, #eef8f3) !important;
+  color: var(--tc-5e806d, #5e806d) !important;
 }
 
 .recoveryActionBtn:hover {
@@ -4880,7 +4880,7 @@
   border: 0 !important;
   border-radius: 7px !important;
   background: transparent !important;
-  color: #a1a7b2 !important;
+  color: var(--tc-a1a7b2, #a1a7b2) !important;
   cursor: pointer !important;
 }
 
@@ -4891,13 +4891,13 @@
 }
 
 .recoveryRowOpen:hover {
-  background: #f2f3f5 !important;
-  color: #555c69 !important;
+  background: var(--tc-f2f3f5, #f2f3f5) !important;
+  color: var(--tc-555c69, #555c69) !important;
 }
 
 .emptyRecoveryState {
   height: 116px !important;
-  color: #9298a4 !important;
+  color: var(--tc-9298a4, #9298a4) !important;
   font-size: 10.5px !important;
   font-weight: 400 !important;
   text-align: center !important;
@@ -4906,7 +4906,7 @@
 .recoveryPagination {
   margin: 0 !important;
   padding: 0 16px 15px !important;
-  color: #8a909c !important;
+  color: var(--tc-8a909c, #8a909c) !important;
   font-family: inherit !important;
   font-size: 9.5px !important;
   font-weight: 400 !important;
@@ -4920,10 +4920,10 @@
   min-width: 28px !important;
   height: 28px !important;
   padding: 0 8px !important;
-  border: 1px solid #e2e5ea !important;
+  border: 1px solid var(--tc-e2e5ea, #e2e5ea) !important;
   border-radius: 7px !important;
-  background: #ffffff !important;
-  color: #777e8b !important;
+  background: var(--tc-ffffff, #ffffff) !important;
+  color: var(--tc-777e8b, #777e8b) !important;
   font-family: inherit !important;
   font-size: 9.5px !important;
   font-weight: 400 !important;
@@ -4931,15 +4931,15 @@
 }
 
 .recoveryPagerButtons button:hover:not(:disabled) {
-  border-color: #d4d8de !important;
-  background: #fafafa !important;
-  color: #2d3139 !important;
+  border-color: var(--tc-d4d8de, #d4d8de) !important;
+  background: var(--tc-fafafa, #fafafa) !important;
+  color: var(--tc-2d3139, #2d3139) !important;
 }
 
 .recoveryPagerButtons .recoveryPageActive {
-  border-color: #d9dde3 !important;
-  background: #f1f3f6 !important;
-  color: #333741 !important;
+  border-color: var(--tc-d9dde3, #d9dde3) !important;
+  background: var(--tc-f1f3f6, #f1f3f6) !important;
+  color: var(--tc-333741, #333741) !important;
 }
 
 @media (max-width: 1050px) {
@@ -4970,9 +4970,9 @@
 .revenueOverviewCard,
 .revenueRecoveryCard {
   min-width: 0;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--tc-e5e7eb, #e5e7eb);
   border-radius: 18px;
-  background: #ffffff;
+  background: var(--tc-ffffff, #ffffff);
   box-shadow: none;
 }
 
@@ -4993,7 +4993,7 @@
 .revenueOverviewEyebrow {
   display: block;
   margin-bottom: 4px;
-  color: #6b7280;
+  color: var(--tc-6b7280, #6b7280);
   font-size: 11px;
   line-height: 1.3;
   font-weight: 500;
@@ -5002,7 +5002,7 @@
 .revenueOverviewHeader h3,
 .revenueQueueHeading h3 {
   margin: 0;
-  color: #111827;
+  color: var(--tc-111827, #111827);
   font-size: 15px;
   line-height: 1.25;
   font-weight: 600;
@@ -5015,7 +5015,7 @@
 
 .revenueQueueHeading p {
   margin: 5px 0 0;
-  color: #9ca3af;
+  color: var(--tc-9ca3af, #9ca3af);
   font-size: 11px;
   line-height: 1.45;
 }
@@ -5024,10 +5024,10 @@
   flex: 0 0 auto;
   min-height: 32px;
   padding: 0 10px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--tc-e5e7eb, #e5e7eb);
   border-radius: 9px;
-  color: #6b7280;
-  background: #ffffff;
+  color: var(--tc-6b7280, #6b7280);
+  background: var(--tc-ffffff, #ffffff);
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -5040,7 +5040,7 @@
 .revenueOverviewPeriod svg {
   width: 13px;
   height: 13px;
-  color: #9ca3af;
+  color: var(--tc-9ca3af, #9ca3af);
   flex: 0 0 auto;
 }
 
@@ -5052,7 +5052,7 @@
 }
 
 .revenueOverviewValueRow strong {
-  color: #111827;
+  color: var(--tc-111827, #111827);
   font-size: 30px;
   line-height: 1;
   font-weight: 600;
@@ -5061,7 +5061,7 @@
 
 .revenueOverviewValueRow span {
   margin-bottom: 2px;
-  color: #16a34a;
+  color: var(--tc-16a34a, #16a34a);
   font-size: 11px;
   font-weight: 600;
 }
@@ -5071,7 +5071,7 @@
   align-items: center;
   gap: 16px;
   margin-top: 18px;
-  color: #6b7280;
+  color: var(--tc-6b7280, #6b7280);
   font-size: 10.5px;
 }
 
@@ -5089,11 +5089,11 @@
 }
 
 .legendRevenue {
-  background: #5b9be6;
+  background: var(--tc-5b9be6, #5b9be6);
 }
 
 .legendForecast {
-  background: #d7dee8;
+  background: var(--tc-d7dee8, #d7dee8);
 }
 
 .revenueOverviewChart {
@@ -5120,9 +5120,9 @@
   min-width: 0;
   min-height: 74px;
   padding: 12px;
-  border: 1px solid #edf0f4;
+  border: 1px solid var(--tc-edf0f4, #edf0f4);
   border-radius: 12px;
-  background: #ffffff;
+  background: var(--tc-ffffff, #ffffff);
 }
 
 .revenueOverviewStats span,
@@ -5131,7 +5131,7 @@
 }
 
 .revenueOverviewStats span {
-  color: #8b95a5;
+  color: var(--tc-8b95a5, #8b95a5);
   font-size: 9.5px;
   line-height: 1.25;
   font-weight: 500;
@@ -5141,7 +5141,7 @@
 
 .revenueOverviewStats strong {
   margin-top: 8px;
-  color: #111827;
+  color: var(--tc-111827, #111827);
   font-size: 15px;
   line-height: 1;
   font-weight: 600;
@@ -5160,8 +5160,8 @@
 }
 
 .revenueImpactSection .recoveryTableShell {
-  border-top: 1px solid #f0f2f5;
-  background: #ffffff;
+  border-top: 1px solid var(--tc-f0f2f5, #f0f2f5);
+  background: var(--tc-ffffff, #ffffff);
 }
 
 .revenueImpactSection .recoveryToolbar {
@@ -5171,7 +5171,7 @@
   align-items: center;
   padding: 12px 16px;
   margin: 0;
-  border-bottom: 1px solid #eef1f4;
+  border-bottom: 1px solid var(--tc-eef1f4, #eef1f4);
 }
 
 .revenueImpactSection .recoveryFilters {
@@ -5194,10 +5194,10 @@
 .revenueImpactSection .recoveryFilterBtn,
 .revenueImpactSection .recoveryToolbarExport {
   padding: 0 9px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--tc-e5e7eb, #e5e7eb);
   border-radius: 9px;
-  background: #ffffff;
-  color: #667085;
+  background: var(--tc-ffffff, #ffffff);
+  color: var(--tc-667085, #667085);
   font-size: 9.5px;
   font-weight: 500;
   white-space: nowrap;
@@ -5217,8 +5217,8 @@
 .revenueImpactSection .recoveryTable th {
   height: 40px;
   padding: 0 12px;
-  background: #fbfcfd;
-  color: #7c8798;
+  background: var(--tc-fbfcfd, #fbfcfd);
+  color: var(--tc-7c8798, #7c8798);
   font-size: 9.5px;
   font-weight: 500;
 }
@@ -5226,7 +5226,7 @@
 .revenueImpactSection .recoveryTable td {
   height: 59px;
   padding: 0 12px;
-  color: #667085;
+  color: var(--tc-667085, #667085);
   font-size: 10.5px;
 }
 
@@ -5291,7 +5291,7 @@
 }
 
 .revenueImpactSection .recoveryImpact strong {
-  color: #111827;
+  color: var(--tc-111827, #111827);
   font-size: 10.5px;
   font-weight: 600;
 }
@@ -5301,7 +5301,7 @@
   align-items: center;
   gap: 7px;
   width: 100%;
-  color: #475467;
+  color: var(--tc-475467, #475467);
   font-size: 9.5px;
   line-height: 1.35;
   font-weight: 400;
@@ -5322,7 +5322,7 @@
 .revenueImpactSection .recoveryPagination {
   padding: 10px 16px 14px;
   margin: 0;
-  border-top: 1px solid #f0f2f5;
+  border-top: 1px solid var(--tc-f0f2f5, #f0f2f5);
 }
 
 @media (max-width: 1320px) {
@@ -5377,8 +5377,8 @@
 .page {
   min-height: 100vh;
   padding: 24px;
-  background: #ffffff;
-  color: #111827;
+  background: var(--tc-ffffff, #ffffff);
+  color: var(--tc-111827, #111827);
   font-family: "Inter", sans-serif;
 }
 
@@ -5392,7 +5392,7 @@
   line-height: 1.15;
   font-weight: 500;
   letter-spacing: -0.03em;
-  color: #111827;
+  color: var(--tc-111827, #111827);
 }
 
 .subtitle {
@@ -5400,14 +5400,14 @@
   font-size: 13px;
   line-height: 1.5;
   font-weight: 400;
-  color: #6b7280;
+  color: var(--tc-6b7280, #6b7280);
 }
 
 .kpiCard {
-  background: #ffffff;
-  border: 1px solid #e5e7eb;
+  background: var(--tc-ffffff, #ffffff);
+  border: 1px solid var(--tc-e5e7eb, #e5e7eb);
   border-radius: 16px;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  box-shadow: 0 1px 2px var(--ts-0f172a-3, rgba(15, 23, 42, 0.03));
 }
 
 .kpiLabel {
@@ -5415,7 +5415,7 @@
   font-size: 12px;
   line-height: 1.35;
   font-weight: 400;
-  color: #6b7280;
+  color: var(--tc-6b7280, #6b7280);
 }
 
 .kpiValue {
@@ -5424,7 +5424,7 @@
   line-height: 1;
   font-weight: 500;
   letter-spacing: -0.04em;
-  color: #111827;
+  color: var(--tc-111827, #111827);
 }
 
 .kpiSub,
@@ -5432,14 +5432,14 @@
   font-size: 10.5px;
   line-height: 1.3;
   font-weight: 400;
-  color: #9ca3af;
+  color: var(--tc-9ca3af, #9ca3af);
 }
 
 .kpiIcon {
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--tc-e5e7eb, #e5e7eb);
   border-radius: 10px;
-  background: #fafafa;
-  color: #6b7280;
+  background: var(--tc-fafafa, #fafafa);
+  color: var(--tc-6b7280, #6b7280);
 }
 
 .chartTitle,
@@ -5447,7 +5447,7 @@
 .revenueRecoveryTop h3,
 .revenueRecoveryTitle h3,
 .aiAccountsHeader strong {
-  color: #111827;
+  color: var(--tc-111827, #111827);
   font-weight: 500;
 }
 
@@ -5472,14 +5472,14 @@
   font-size: 12px;
   line-height: 1.5;
   font-weight: 400;
-  color: #6b7280;
+  color: var(--tc-6b7280, #6b7280);
 }
 
 .heroRevenue,
 .performanceValue,
 .combinedChartSummary strong,
 .recoveryForecastHero div:first-child strong {
-  color: #111827;
+  color: var(--tc-111827, #111827);
   font-weight: 500;
   letter-spacing: -0.04em;
 }
@@ -5499,7 +5499,7 @@
 .recoveryForecastHero div:last-child span {
   font-size: 10.5px;
   font-weight: 400;
-  color: #6b7280;
+  color: var(--tc-6b7280, #6b7280);
 }
 
 .chartFilterButton,
@@ -5523,10 +5523,10 @@
 .exportButton {
   height: 34px;
   padding: 0 12px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--tc-e5e7eb, #e5e7eb);
   border-radius: 10px;
-  background: #ffffff;
-  color: #374151;
+  background: var(--tc-ffffff, #ffffff);
+  color: var(--tc-374151, #374151);
 }
 
 .chartFilterButton:hover,
@@ -5534,21 +5534,21 @@
 .exportButton:hover,
 .aiViewAllButton:hover,
 .aiActionButton:hover {
-  background: #f9fafb;
-  border-color: #e5e7eb;
-  color: #111827;
+  background: var(--tc-f9fafb, #f9fafb);
+  border-color: var(--tc-e5e7eb, #e5e7eb);
+  color: var(--tc-111827, #111827);
 }
 
 .chartFilterOption {
   font-family: inherit;
   font-size: 12px;
   font-weight: 400;
-  color: #374151;
+  color: var(--tc-374151, #374151);
 }
 
 .chartFilterOptionActive {
-  background: #f3f4f6;
-  color: #111827;
+  background: var(--tc-f3f4f6, #f3f4f6);
+  color: var(--tc-111827, #111827);
   font-weight: 500;
 }
 
@@ -5564,7 +5564,7 @@
   font-family: inherit;
   font-size: 12px;
   font-weight: 400;
-  color: #374151;
+  color: var(--tc-374151, #374151);
 }
 
 .tableSearch,
@@ -5572,16 +5572,16 @@
 .tableToolbar input,
 .searchInput {
   height: 38px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--tc-e5e7eb, #e5e7eb);
   border-radius: 10px;
-  background: #ffffff;
+  background: var(--tc-ffffff, #ffffff);
 }
 
 .tableSearch::placeholder,
 .tableSearchWrap input::placeholder,
 .tableToolbar input::placeholder,
 .searchInput::placeholder {
-  color: #9ca3af;
+  color: var(--tc-9ca3af, #9ca3af);
 }
 
 .tableSearch:focus,
@@ -5590,8 +5590,8 @@
 .searchInput:focus,
 .emailInput:focus,
 .emailTextarea:focus {
-  border-color: #d1d5db;
-  box-shadow: 0 0 0 3px rgba(209, 213, 219, 0.22);
+  border-color: var(--tc-d1d5db, #d1d5db);
+  box-shadow: 0 0 0 3px var(--ts-d1d5db-22, rgba(209, 213, 219, 0.22));
   outline: none;
 }
 
@@ -5603,8 +5603,8 @@
   font-weight: 500;
   letter-spacing: 0;
   text-transform: none;
-  color: #6b7280;
-  background: #fafafa;
+  color: var(--tc-6b7280, #6b7280);
+  background: var(--tc-fafafa, #fafafa);
 }
 
 .recoveryTable td,
@@ -5612,7 +5612,7 @@
 .aiChurnRow {
   font-size: 12px;
   font-weight: 400;
-  color: #6b7280;
+  color: var(--tc-6b7280, #6b7280);
 }
 
 .recoveryAccountBtn,
@@ -5621,7 +5621,7 @@
 .aiReasonActionCell strong {
   font-size: 12px;
   font-weight: 500;
-  color: #111827;
+  color: var(--tc-111827, #111827);
 }
 
 .aiDriverAccount span,
@@ -5629,7 +5629,7 @@
 .aiAccountsHeader span {
   font-size: 10.5px;
   font-weight: 400;
-  color: #9ca3af;
+  color: var(--tc-9ca3af, #9ca3af);
 }
 
 .recoveryReasonPill,
@@ -5639,13 +5639,13 @@
   font-size: 11.5px;
   line-height: 1.4;
   font-weight: 400;
-  color: #6b7280;
+  color: var(--tc-6b7280, #6b7280);
 }
 
 .recoveryActionBtn {
   font-size: 11.5px;
   font-weight: 500;
-  color: #374151;
+  color: var(--tc-374151, #374151);
 }
 
 .aiCoveragePill,
@@ -5656,9 +5656,9 @@
 .performanceChange {
   font-size: 10.5px;
   font-weight: 500;
-  color: #4b5563;
-  background: #f3f4f6;
-  border-color: #e5e7eb;
+  color: var(--tc-4b5563, #4b5563);
+  background: var(--tc-f3f4f6, #f3f4f6);
+  border-color: var(--tc-e5e7eb, #e5e7eb);
 }
 
 .aiRiskScore span {
@@ -5670,7 +5670,7 @@
 .aiPagination span {
   font-size: 12px;
   font-weight: 400;
-  color: #6b7280;
+  color: var(--tc-6b7280, #6b7280);
 }
 
 .recoveryPagerButtons button,
@@ -5678,34 +5678,34 @@
   width: 30px;
   height: 30px;
   padding: 0;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--tc-e5e7eb, #e5e7eb);
   border-radius: 10px;
-  background: #ffffff;
-  color: #374151;
+  background: var(--tc-ffffff, #ffffff);
+  color: var(--tc-374151, #374151);
 }
 
 .recoveryPagerButtons .recoveryPageActive {
-  background: #111827;
-  color: #ffffff;
-  border-color: #111827;
+  background: var(--tc-111827, #111827);
+  color: var(--tc-ffffff, #ffffff);
+  border-color: var(--tc-111827, #111827);
 }
 
 .emailModalTitle {
   font-size: 20px;
   font-weight: 500;
-  color: #111827;
+  color: var(--tc-111827, #111827);
 }
 
 .emailLabel {
   font-size: 12px;
   font-weight: 400;
-  color: #6b7280;
+  color: var(--tc-6b7280, #6b7280);
 }
 
 .actionToast {
   font-size: 12px;
   font-weight: 500;
-  color: #111827;
+  color: var(--tc-111827, #111827);
 }
 
 @media (max-width: 760px) {
@@ -5745,8 +5745,8 @@
   font-size: 9px;
   line-height: 1.2;
   font-weight: 400;
-  color: #7b8493;
-  background: #fbfcfd;
+  color: var(--tc-7b8493, #7b8493);
+  background: var(--tc-fbfcfd, #fbfcfd);
 }
 
 .revenueImpactSection .recoveryTable td {
@@ -5755,7 +5755,7 @@
   font-size: 10px;
   line-height: 1.35;
   font-weight: 400;
-  color: #667085;
+  color: var(--tc-667085, #667085);
 }
 
 .revenueImpactSection .recoveryTable th:nth-child(1),
@@ -5809,7 +5809,7 @@
   font-size: 10px;
   line-height: 1.25;
   font-weight: 500;
-  color: #1f2937;
+  color: var(--tc-1f2937, #1f2937);
 }
 
 .revenueImpactSection .recoveryAccountCopy small {
@@ -5821,14 +5821,14 @@
   font-size: 8.5px;
   line-height: 1.2;
   font-weight: 400;
-  color: #98a2b3;
+  color: var(--tc-98a2b3, #98a2b3);
 }
 
 .revenueImpactSection .recoveryImpact strong {
   font-size: 10px;
   line-height: 1.2;
   font-weight: 500;
-  color: #344054;
+  color: var(--tc-344054, #344054);
   white-space: nowrap;
 }
 
@@ -5852,7 +5852,7 @@
   font-size: 9px;
   line-height: 1.3;
   font-weight: 400;
-  color: #475467;
+  color: var(--tc-475467, #475467);
 }
 
 .revenueImpactSection .recoveryActionBtn svg {
@@ -5993,10 +5993,10 @@
   height: 29px;
   max-width: 118px;
   padding: 0 24px 0 8px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--tc-e5e7eb, #e5e7eb);
   border-radius: 8px;
-  background: #ffffff;
-  color: #667085;
+  background: var(--tc-ffffff, #ffffff);
+  color: var(--tc-667085, #667085);
   font: inherit;
   font-size: 8.5px;
   font-weight: 400;
@@ -6006,7 +6006,7 @@
 }
 
 .recoveryFilterSelect select:focus {
-  border-color: #cbd5e1;
+  border-color: var(--tc-cbd5e1, #cbd5e1);
 }
 
 .recoveryFilterSelect svg {
@@ -6014,7 +6014,7 @@
   right: 7px;
   width: 10px;
   height: 10px;
-  color: #98a2b3;
+  color: var(--tc-98a2b3, #98a2b3);
   pointer-events: none;
 }
 
@@ -6242,7 +6242,7 @@
 }
 
 .legendChurn {
-  background: #8b83df;
+  background: var(--tc-8b83df, #8b83df);
 }
 
 .revenueImpactSection .recoveryTableWrap {
@@ -6327,7 +6327,7 @@
 .churnForecastStats small {
   display: block;
   margin-top: 5px;
-  color: #9ca3af;
+  color: var(--tc-9ca3af, #9ca3af);
   font-size: 8.5px;
   line-height: 1.35;
   font-weight: 400;
@@ -6347,10 +6347,10 @@
 .impactTableCard {
   min-width: 0;
   overflow: hidden;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--tc-e5e7eb, #e5e7eb);
   border-radius: 16px;
-  background: #ffffff;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  background: var(--tc-ffffff, #ffffff);
+  box-shadow: 0 1px 2px var(--ts-0f172a-3, rgba(15, 23, 42, 0.03));
 }
 
 .impactTableHeader {
@@ -6360,7 +6360,7 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 14px;
-  border-bottom: 1px solid #e5e7eb;
+  border-bottom: 1px solid var(--tc-e5e7eb, #e5e7eb);
 }
 
 .impactTableHeader h3 {
@@ -6369,7 +6369,7 @@
   line-height: 1.3;
   font-weight: 500;
   letter-spacing: -0.01em;
-  color: #111827;
+  color: var(--tc-111827, #111827);
 }
 
 .impactTableHeader p {
@@ -6377,17 +6377,17 @@
   font-size: 10.5px;
   line-height: 1.4;
   font-weight: 400;
-  color: #9ca3af;
+  color: var(--tc-9ca3af, #9ca3af);
 }
 
 .impactViewAllButton {
   height: 28px;
   flex: 0 0 auto;
   padding: 0 9px;
-  border: 1px solid #dbe5f2;
+  border: 1px solid var(--tc-dbe5f2, #dbe5f2);
   border-radius: 8px;
-  background: #ffffff;
-  color: #2563eb;
+  background: var(--tc-ffffff, #ffffff);
+  color: var(--tc-2563eb, #2563eb);
   font-family: inherit;
   font-size: 10.5px;
   line-height: 1;
@@ -6396,8 +6396,8 @@
 }
 
 .impactViewAllButton:hover {
-  background: #f8fafc;
-  border-color: #cbd5e1;
+  background: var(--tc-f8fafc, #f8fafc);
+  border-color: var(--tc-cbd5e1, #cbd5e1);
 }
 
 .impactTableWrap {
@@ -6410,15 +6410,15 @@
   min-width: 660px;
   border-collapse: collapse;
   table-layout: fixed;
-  background: #ffffff;
+  background: var(--tc-ffffff, #ffffff);
 }
 
 .impactTable th {
   height: 36px;
   padding: 0 12px;
-  border-bottom: 1px solid #e5e7eb;
-  background: #fafafa;
-  color: #6b7280;
+  border-bottom: 1px solid var(--tc-e5e7eb, #e5e7eb);
+  background: var(--tc-fafafa, #fafafa);
+  color: var(--tc-6b7280, #6b7280);
   text-align: left;
   font-size: 10px;
   line-height: 1;
@@ -6451,8 +6451,8 @@
 .impactTable td {
   height: 52px;
   padding: 7px 12px;
-  border-bottom: 1px solid #f1f5f9;
-  color: #6b7280;
+  border-bottom: 1px solid var(--tc-f1f5f9, #f1f5f9);
+  color: var(--tc-6b7280, #6b7280);
   vertical-align: middle;
   font-size: 11px;
   line-height: 1.35;
@@ -6465,7 +6465,7 @@
 }
 
 .impactTable tbody tr:hover {
-  background: #fafafa;
+  background: var(--tc-fafafa, #fafafa);
 }
 
 .impactTable tbody tr:last-child td {
@@ -6491,16 +6491,16 @@
   display: grid;
   place-items: center;
   border-radius: 999px;
-  background: #eaf1ff;
-  color: #2563eb;
+  background: var(--tc-eaf1ff, #eaf1ff);
+  color: var(--tc-2563eb, #2563eb);
   font-size: 9.5px;
   line-height: 1;
   font-weight: 500;
 }
 
 .impactAccountInitialRisk {
-  background: #f1edff;
-  color: #7c3aed;
+  background: var(--tc-f1edff, #f1edff);
+  color: var(--tc-7c3aed, #7c3aed);
 }
 
 .impactAccountCopy {
@@ -6511,7 +6511,7 @@
 .impactAccountCopy strong {
   display: block;
   overflow: hidden;
-  color: #374151;
+  color: var(--tc-374151, #374151);
   font-size: 11px;
   line-height: 1.2;
   font-weight: 500;
@@ -6523,7 +6523,7 @@
   display: block;
   margin-top: 2px;
   overflow: hidden;
-  color: #9ca3af;
+  color: var(--tc-9ca3af, #9ca3af);
   font-size: 8.5px;
   line-height: 1.2;
   font-weight: 400;
@@ -6545,26 +6545,26 @@
 }
 
 .impactRiskHigh {
-  border: 1px solid #fecaca;
-  background: #fef2f2;
-  color: #dc2626;
+  border: 1px solid var(--tc-fecaca, #fecaca);
+  background: var(--tc-fef2f2, #fef2f2);
+  color: var(--tc-dc2626, #dc2626);
 }
 
 .impactRiskMedium {
-  border: 1px solid #fed7aa;
-  background: #fff7ed;
-  color: #c2410c;
+  border: 1px solid var(--tc-fed7aa, #fed7aa);
+  background: var(--tc-fff7ed, #fff7ed);
+  color: var(--tc-c2410c, #c2410c);
 }
 
 .impactRiskLow {
-  border: 1px solid #bbf7d0;
-  background: #ecfdf5;
-  color: #047857;
+  border: 1px solid var(--tc-bbf7d0, #bbf7d0);
+  background: var(--tc-ecfdf5, #ecfdf5);
+  color: var(--tc-047857, #047857);
 }
 
 .impactMoney,
 .impactMoneyRisk {
-  color: #374151;
+  color: var(--tc-374151, #374151);
   font-size: 11px;
   line-height: 1;
   font-weight: 500;
@@ -6572,13 +6572,13 @@
 }
 
 .impactMoneyRisk {
-  color: #4b5563;
+  color: var(--tc-4b5563, #4b5563);
 }
 
 .impactOpportunityText,
 .impactReasonText {
   min-width: 0;
-  color: #6b7280;
+  color: var(--tc-6b7280, #6b7280);
   font-size: 10.5px;
   line-height: 1.35;
   font-weight: 400;
@@ -6592,7 +6592,7 @@
   padding: 0;
   border: 0;
   background: transparent;
-  color: #059669;
+  color: var(--tc-059669, #059669);
   font-family: inherit;
   font-size: 11px;
   line-height: 1;
@@ -6617,19 +6617,19 @@
   flex: 0 0 54px;
   overflow: hidden;
   border-radius: 999px;
-  background: #e5e7eb;
+  background: var(--tc-e5e7eb, #e5e7eb);
 }
 
 .impactProbabilityFill {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: #8b5cf6;
+  background: var(--tc-8b5cf6, #8b5cf6);
 }
 
 .impactProbability strong {
   min-width: 28px;
-  color: #4b5563;
+  color: var(--tc-4b5563, #4b5563);
   font-size: 10px;
   line-height: 1;
   font-weight: 500;
@@ -6639,7 +6639,7 @@
 
 .impactEmptyState {
   height: 104px !important;
-  color: #9ca3af !important;
+  color: var(--tc-9ca3af, #9ca3af) !important;
   font-size: 11px !important;
   font-weight: 400 !important;
   text-align: center;
@@ -6673,10 +6673,10 @@
 .impactActionButton {
   min-height: 28px;
   padding: 0 10px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--tc-e5e7eb, #e5e7eb);
   border-radius: 8px;
-  background: #ffffff;
-  color: #374151;
+  background: var(--tc-ffffff, #ffffff);
+  color: var(--tc-374151, #374151);
   font-family: inherit;
   font-size: 10.5px;
   line-height: 1;
@@ -6687,9 +6687,9 @@
 }
 
 .impactActionButton:hover {
-  border-color: #d1d5db;
-  background: #f9fafb;
-  color: #111827;
+  border-color: var(--tc-d1d5db, #d1d5db);
+  background: var(--tc-f9fafb, #f9fafb);
+  color: var(--tc-111827, #111827);
 }
 
 /* Retention outreach modal — matches the risk-account email popup */
@@ -6702,7 +6702,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(15, 23, 42, 0.38);
+  background: var(--ts-0f172a-38, rgba(15, 23, 42, 0.38));
   backdrop-filter: blur(5px);
 }
 
@@ -6710,10 +6710,10 @@
   width: min(620px, calc(100vw - 48px));
   max-height: 92vh;
   overflow-y: auto;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--tc-e5e7eb, #e5e7eb);
   border-radius: 22px;
-  background: #ffffff;
-  box-shadow: 0 24px 80px rgba(15, 23, 42, 0.18);
+  background: var(--tc-ffffff, #ffffff);
+  box-shadow: 0 24px 80px var(--ts-0f172a-18, rgba(15, 23, 42, 0.18));
 }
 
 .emailModalHeader {
@@ -6723,12 +6723,12 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  border-bottom: 1px solid #e5e7eb;
+  border-bottom: 1px solid var(--tc-e5e7eb, #e5e7eb);
 }
 
 .emailModalTitle {
   margin: 0;
-  color: #111827;
+  color: var(--tc-111827, #111827);
   font-size: 20px;
   line-height: 1.15;
   font-weight: 500;
@@ -6739,10 +6739,10 @@
   width: 34px;
   height: 34px;
   flex: 0 0 34px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--tc-e5e7eb, #e5e7eb);
   border-radius: 10px;
-  background: #ffffff;
-  color: #6b7280;
+  background: var(--tc-ffffff, #ffffff);
+  color: var(--tc-6b7280, #6b7280);
   display: grid;
   place-items: center;
   font-family: inherit;
@@ -6752,8 +6752,8 @@
 }
 
 .emailCloseBtn:hover:not(:disabled) {
-  background: #f9fafb;
-  color: #111827;
+  background: var(--tc-f9fafb, #f9fafb);
+  color: var(--tc-111827, #111827);
 }
 
 .emailShell {
@@ -6767,7 +6767,7 @@
 }
 
 .emailLabel {
-  color: #6b7280;
+  color: var(--tc-6b7280, #6b7280);
   font-size: 11px;
   line-height: 1.3;
   font-weight: 500;
@@ -6776,10 +6776,10 @@
 .emailInput,
 .emailTextarea {
   width: 100%;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--tc-e5e7eb, #e5e7eb);
   border-radius: 12px;
-  background: #ffffff;
-  color: #111827;
+  background: var(--tc-ffffff, #ffffff);
+  color: var(--tc-111827, #111827);
   font-family: inherit;
   font-size: 13px;
   font-weight: 400;
@@ -6800,13 +6800,13 @@
 
 .emailInput:focus,
 .emailTextarea:focus {
-  border-color: #d1d5db;
-  box-shadow: 0 0 0 3px rgba(209, 213, 219, 0.22);
+  border-color: var(--tc-d1d5db, #d1d5db);
+  box-shadow: 0 0 0 3px var(--ts-d1d5db-22, rgba(209, 213, 219, 0.22));
 }
 
 .emailInput:read-only {
-  background: #fafafa;
-  color: #6b7280;
+  background: var(--tc-fafafa, #fafafa);
+  color: var(--tc-6b7280, #6b7280);
 }
 
 .emailInput:disabled,
@@ -6819,10 +6819,10 @@
 .emailError {
   margin: 2px 0 14px;
   padding: 10px 12px;
-  border: 1px solid #fecaca;
+  border: 1px solid var(--tc-fecaca, #fecaca);
   border-radius: 10px;
-  background: #fef2f2;
-  color: #dc2626;
+  background: var(--tc-fef2f2, #fef2f2);
+  color: var(--tc-dc2626, #dc2626);
   font-size: 11px;
   line-height: 1.4;
   font-weight: 500;
@@ -6848,23 +6848,23 @@
 }
 
 .emailCancelBtn {
-  border: 1px solid #e5e7eb;
-  background: #ffffff;
-  color: #374151;
+  border: 1px solid var(--tc-e5e7eb, #e5e7eb);
+  background: var(--tc-ffffff, #ffffff);
+  color: var(--tc-374151, #374151);
 }
 
 .emailCancelBtn:hover:not(:disabled) {
-  background: #f9fafb;
+  background: var(--tc-f9fafb, #f9fafb);
 }
 
 .emailSendBtn {
-  border: 1px solid #111827;
-  background: #111827;
-  color: #ffffff;
+  border: 1px solid var(--tc-111827, #111827);
+  background: var(--tc-111827, #111827);
+  color: var(--tc-ffffff, #ffffff);
 }
 
 .emailSendBtn:hover:not(:disabled) {
-  background: #1f2937;
+  background: var(--tc-1f2937, #1f2937);
 }
 
 .emailCancelBtn:disabled,
@@ -7130,7 +7130,7 @@
 
 .modalOverlay {
   padding: 24px;
-  background: rgba(15, 23, 42, 0.42);
+  background: var(--tc-0f172a-42, rgba(15, 23, 42, 0.42));
   backdrop-filter: blur(7px);
   -webkit-backdrop-filter: blur(7px);
 }
@@ -7139,16 +7139,16 @@
   width: min(920px, calc(100vw - 48px));
   max-height: 94vh;
   overflow-y: auto;
-  border: 1px solid #e6eaf0;
+  border: 1px solid var(--tc-e6eaf0, #e6eaf0);
   border-radius: 20px;
-  background: #ffffff;
-  box-shadow: 0 30px 90px rgba(15, 23, 42, 0.2);
+  background: var(--tc-ffffff, #ffffff);
+  box-shadow: 0 30px 90px var(--ts-0f172a-20, rgba(15, 23, 42, 0.2));
 }
 
 .emailModalHeader {
   min-height: 86px;
   padding: 20px 24px;
-  border-bottom: 1px solid #edf0f4;
+  border-bottom: 1px solid var(--tc-edf0f4, #edf0f4);
 }
 
 .emailModalHeading {
@@ -7164,10 +7164,10 @@
   flex: 0 0 42px;
   display: grid;
   place-items: center;
-  border: 1px solid #e7ebf1;
+  border: 1px solid var(--tc-e7ebf1, #e7ebf1);
   border-radius: 12px;
-  background: #f8fafc;
-  color: #334155;
+  background: var(--tc-f8fafc, #f8fafc);
+  color: var(--tc-334155, #334155);
 }
 
 .emailModalTitle {
@@ -7179,7 +7179,7 @@
 
 .emailModalSubtitle {
   margin: 4px 0 0;
-  color: #8a94a6;
+  color: var(--tc-8a94a6, #8a94a6);
   font-size: 11.5px;
   line-height: 1.45;
   font-weight: 400;
@@ -7189,7 +7189,7 @@
   width: 34px;
   height: 34px;
   border-radius: 10px;
-  background: #ffffff;
+  background: var(--tc-ffffff, #ffffff);
   font-size: 19px;
 }
 
@@ -7210,17 +7210,17 @@
 }
 
 .emailLabel {
-  color: #475569;
+  color: var(--tc-475569, #475569);
   font-size: 11px;
   font-weight: 500;
 }
 
 .emailInput,
 .emailTextarea {
-  border-color: #e3e8ef;
+  border-color: var(--tc-e3e8ef, #e3e8ef);
   border-radius: 10px;
-  background: #ffffff;
-  color: #172033;
+  background: var(--tc-ffffff, #ffffff);
+  color: var(--tc-172033, #172033);
   font-size: 12.5px;
 }
 
@@ -7230,8 +7230,8 @@
 }
 
 .emailInput:read-only {
-  background: #fbfcfd;
-  color: #64748b;
+  background: var(--tc-fbfcfd, #fbfcfd);
+  color: var(--tc-64748b, #64748b);
 }
 
 .emailMessageWrap {
@@ -7250,7 +7250,7 @@
   position: absolute;
   right: 13px;
   bottom: 11px;
-  color: #98a2b3;
+  color: var(--tc-98a2b3, #98a2b3);
   font-size: 10.5px;
   line-height: 1;
   pointer-events: none;
@@ -7258,16 +7258,16 @@
 
 .emailInput:focus,
 .emailTextarea:focus {
-  border-color: #b8c1cf;
-  box-shadow: 0 0 0 3px rgba(148, 163, 184, 0.13);
+  border-color: var(--tc-b8c1cf, #b8c1cf);
+  box-shadow: 0 0 0 3px var(--ts-94a3b8-13, rgba(148, 163, 184, 0.13));
 }
 
 .emailCtaCard {
   margin-top: 4px;
   padding: 17px;
-  border: 1px solid #e4e9f0;
+  border: 1px solid var(--tc-e4e9f0, #e4e9f0);
   border-radius: 14px;
-  background: #ffffff;
+  background: var(--tc-ffffff, #ffffff);
 }
 
 .emailCtaHeader {
@@ -7279,20 +7279,20 @@
 
 .emailCtaHeader h3 {
   margin: 0;
-  color: #172033;
+  color: var(--tc-172033, #172033);
   font-size: 12.5px;
   line-height: 1.35;
   font-weight: 500;
 }
 
 .emailCtaHeader h3 span {
-  color: #8a94a6;
+  color: var(--tc-8a94a6, #8a94a6);
   font-weight: 400;
 }
 
 .emailCtaHeader p {
   margin: 4px 0 0;
-  color: #8a94a6;
+  color: var(--tc-8a94a6, #8a94a6);
   font-size: 11px;
   line-height: 1.45;
 }
@@ -7315,7 +7315,7 @@
   position: absolute;
   inset: 0;
   border-radius: 999px;
-  background: #d6dce5;
+  background: var(--tc-d6dce5, #d6dce5);
   transition: background 0.18s ease;
 }
 
@@ -7327,13 +7327,13 @@
   width: 15px;
   height: 15px;
   border-radius: 999px;
-  background: #ffffff;
-  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.2);
+  background: var(--tc-ffffff, #ffffff);
+  box-shadow: 0 1px 4px var(--ts-0f172a-20, rgba(15, 23, 42, 0.2));
   transition: transform 0.18s ease;
 }
 
 .emailCtaToggle input:checked+span {
-  background: #2563eb;
+  background: var(--tc-2563eb, #2563eb);
 }
 
 .emailCtaToggle input:checked+span::after {
@@ -7341,7 +7341,7 @@
 }
 
 .emailCtaToggle input:focus-visible+span {
-  outline: 3px solid rgba(37, 99, 235, 0.16);
+  outline: 3px solid var(--tc-2563eb-16, rgba(37, 99, 235, 0.16));
   outline-offset: 2px;
 }
 
@@ -7353,7 +7353,7 @@
 .emailCtaContent {
   margin-top: 16px;
   padding-top: 16px;
-  border-top: 1px solid #edf0f4;
+  border-top: 1px solid var(--tc-edf0f4, #edf0f4);
 }
 
 .emailCtaFields {
@@ -7374,10 +7374,10 @@
   align-items: center;
   justify-content: center;
   padding: 10px 16px;
-  border: 1px solid #dfe5ec;
+  border: 1px solid var(--tc-dfe5ec, #dfe5ec);
   border-radius: 10px;
-  background: #ffffff;
-  color: #172033;
+  background: var(--tc-ffffff, #ffffff);
+  color: var(--tc-172033, #172033);
   font-size: 12px;
   line-height: 1.2;
   font-weight: 500;
@@ -7387,8 +7387,8 @@
 }
 
 .emailCtaPreview:hover {
-  border-color: #cfd6df;
-  background: #fafbfc;
+  border-color: var(--tc-cfd6df, #cfd6df);
+  background: var(--tc-fafbfc, #fafbfc);
 }
 
 .emailError {
@@ -7398,17 +7398,17 @@
 .emailModalActions {
   margin-top: 18px;
   padding-top: 18px;
-  border-top: 1px solid #edf0f4;
+  border-top: 1px solid var(--tc-edf0f4, #edf0f4);
 }
 
 .emailCancelBtn,
 .emailSendBtn {
   min-width: 92px;
   height: 39px;
-  border: 1px solid #dfe5ec;
+  border: 1px solid var(--tc-dfe5ec, #dfe5ec);
   border-radius: 10px;
-  background: #ffffff;
-  color: #172033;
+  background: var(--tc-ffffff, #ffffff);
+  color: var(--tc-172033, #172033);
   font-size: 11.5px;
   font-weight: 500;
   box-shadow: none;
@@ -7416,9 +7416,9 @@
 
 .emailCancelBtn:hover:not(:disabled),
 .emailSendBtn:hover:not(:disabled) {
-  border-color: #cfd6df;
-  background: #fafbfc;
-  color: #111827;
+  border-color: var(--tc-cfd6df, #cfd6df);
+  background: var(--tc-fafbfc, #fafbfc);
+  color: var(--tc-111827, #111827);
 }
 
 .srOnly {
@@ -7476,7 +7476,7 @@
   justify-content: center !important;
   padding: 28px !important;
   overflow-y: auto !important;
-  background: rgba(28, 36, 52, 0.38) !important;
+  background: var(--ts-1c2434-38, rgba(28, 36, 52, 0.38)) !important;
   backdrop-filter: blur(9px) !important;
   -webkit-backdrop-filter: blur(9px) !important;
 }
@@ -7486,11 +7486,11 @@
   max-height: calc(100vh - 56px) !important;
   margin: auto !important;
   overflow-y: auto !important;
-  color: #172033 !important;
-  background: #ffffff !important;
-  border: 1px solid #e5eaf0 !important;
+  color: var(--tc-172033, #172033) !important;
+  background: var(--tc-ffffff, #ffffff) !important;
+  border: 1px solid var(--tc-e5eaf0, #e5eaf0) !important;
   border-radius: 20px !important;
-  box-shadow: 0 30px 90px rgba(15, 23, 42, 0.2) !important;
+  box-shadow: 0 30px 90px var(--ts-0f172a-20, rgba(15, 23, 42, 0.2)) !important;
 }
 
 .emailModalHeader {
@@ -7500,7 +7500,7 @@
   align-items: center !important;
   justify-content: space-between !important;
   gap: 20px !important;
-  border-bottom: 1px solid #edf0f4 !important;
+  border-bottom: 1px solid var(--tc-edf0f4, #edf0f4) !important;
 }
 
 .emailModalHeading {
@@ -7516,10 +7516,10 @@
   flex: 0 0 46px !important;
   display: grid !important;
   place-items: center !important;
-  border: 1px solid #e7ebf1 !important;
+  border: 1px solid var(--tc-e7ebf1, #e7ebf1) !important;
   border-radius: 13px !important;
-  background: #f8fafc !important;
-  color: #172033 !important;
+  background: var(--tc-f8fafc, #f8fafc) !important;
+  color: var(--tc-172033, #172033) !important;
 }
 
 .emailModalIcon svg {
@@ -7530,7 +7530,7 @@
 
 .emailModalTitle {
   margin: 0 !important;
-  color: #172033 !important;
+  color: var(--tc-172033, #172033) !important;
   font-size: 19px !important;
   line-height: 1.25 !important;
   font-weight: 500 !important;
@@ -7539,7 +7539,7 @@
 
 .emailModalSubtitle {
   margin: 5px 0 0 !important;
-  color: #8a94a6 !important;
+  color: var(--tc-8a94a6, #8a94a6) !important;
   font-size: 12px !important;
   line-height: 1.45 !important;
   font-weight: 400 !important;
@@ -7552,10 +7552,10 @@
   display: grid !important;
   place-items: center !important;
   padding: 0 !important;
-  border: 1px solid #dfe5ec !important;
+  border: 1px solid var(--tc-dfe5ec, #dfe5ec) !important;
   border-radius: 10px !important;
-  background: #ffffff !important;
-  color: #475569 !important;
+  background: var(--tc-ffffff, #ffffff) !important;
+  color: var(--tc-475569, #475569) !important;
   font-size: 20px !important;
   line-height: 1 !important;
   font-weight: 300 !important;
@@ -7563,9 +7563,9 @@
 }
 
 .emailCloseBtn:hover:not(:disabled) {
-  background: #fafbfc !important;
-  border-color: #cfd6df !important;
-  color: #111827 !important;
+  background: var(--tc-fafbfc, #fafbfc) !important;
+  border-color: var(--tc-cfd6df, #cfd6df) !important;
+  color: var(--tc-111827, #111827) !important;
 }
 
 .emailShell {
@@ -7586,7 +7586,7 @@
 .emailLabel {
   display: block !important;
   margin-bottom: 8px !important;
-  color: #344054 !important;
+  color: var(--tc-344054, #344054) !important;
   font-size: 11px !important;
   line-height: 1.3 !important;
   font-weight: 500 !important;
@@ -7595,10 +7595,10 @@
 .emailInput,
 .emailTextarea {
   width: 100% !important;
-  border: 1px solid #dfe5ec !important;
+  border: 1px solid var(--tc-dfe5ec, #dfe5ec) !important;
   border-radius: 10px !important;
-  background: #ffffff !important;
-  color: #172033 !important;
+  background: var(--tc-ffffff, #ffffff) !important;
+  color: var(--tc-172033, #172033) !important;
   font-family: inherit !important;
   font-size: 12.5px !important;
   font-weight: 400 !important;
@@ -7612,14 +7612,14 @@
 }
 
 .emailInput:read-only {
-  background: #fbfcfd !important;
-  color: #667085 !important;
+  background: var(--tc-fbfcfd, #fbfcfd) !important;
+  color: var(--tc-667085, #667085) !important;
 }
 
 .emailInput:focus,
 .emailTextarea:focus {
-  border-color: #b8c1cf !important;
-  box-shadow: 0 0 0 3px rgba(148, 163, 184, 0.13) !important;
+  border-color: var(--tc-b8c1cf, #b8c1cf) !important;
+  box-shadow: 0 0 0 3px var(--ts-94a3b8-13, rgba(148, 163, 184, 0.13)) !important;
 }
 
 .emailMessageWrap {
@@ -7638,7 +7638,7 @@
   position: absolute !important;
   right: 14px !important;
   bottom: 12px !important;
-  color: #98a2b3 !important;
+  color: var(--tc-98a2b3, #98a2b3) !important;
   font-size: 10.5px !important;
   line-height: 1 !important;
 }
@@ -7646,9 +7646,9 @@
 .emailCtaCard {
   margin-top: 2px !important;
   padding: 18px !important;
-  border: 1px solid #e3e8ef !important;
+  border: 1px solid var(--tc-e3e8ef, #e3e8ef) !important;
   border-radius: 14px !important;
-  background: #ffffff !important;
+  background: var(--tc-ffffff, #ffffff) !important;
 }
 
 .emailCtaHeader {
@@ -7660,20 +7660,20 @@
 
 .emailCtaHeader h3 {
   margin: 0 !important;
-  color: #172033 !important;
+  color: var(--tc-172033, #172033) !important;
   font-size: 13px !important;
   line-height: 1.35 !important;
   font-weight: 500 !important;
 }
 
 .emailCtaHeader h3 span {
-  color: #8a94a6 !important;
+  color: var(--tc-8a94a6, #8a94a6) !important;
   font-weight: 400 !important;
 }
 
 .emailCtaHeader p {
   margin: 5px 0 0 !important;
-  color: #8a94a6 !important;
+  color: var(--tc-8a94a6, #8a94a6) !important;
   font-size: 11px !important;
   line-height: 1.45 !important;
 }
@@ -7697,7 +7697,7 @@
   position: absolute !important;
   inset: 0 !important;
   border-radius: 999px !important;
-  background: #d6dce5 !important;
+  background: var(--tc-d6dce5, #d6dce5) !important;
   transition: background 0.18s ease !important;
 }
 
@@ -7709,13 +7709,13 @@
   width: 16px !important;
   height: 16px !important;
   border-radius: 999px !important;
-  background: #ffffff !important;
-  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.2) !important;
+  background: var(--tc-ffffff, #ffffff) !important;
+  box-shadow: 0 1px 4px var(--ts-0f172a-20, rgba(15, 23, 42, 0.2)) !important;
   transition: transform 0.18s ease !important;
 }
 
 .emailCtaToggle input:checked+span {
-  background: #2563eb !important;
+  background: var(--tc-2563eb, #2563eb) !important;
 }
 
 .emailCtaToggle input:checked+span::after {
@@ -7725,7 +7725,7 @@
 .emailCtaContent {
   margin-top: 17px !important;
   padding-top: 17px !important;
-  border-top: 1px solid #edf0f4 !important;
+  border-top: 1px solid var(--tc-edf0f4, #edf0f4) !important;
 }
 
 .emailCtaFields {
@@ -7746,10 +7746,10 @@
   align-items: center !important;
   justify-content: center !important;
   padding: 10px 16px !important;
-  border: 1px solid #dfe5ec !important;
+  border: 1px solid var(--tc-dfe5ec, #dfe5ec) !important;
   border-radius: 10px !important;
-  background: #ffffff !important;
-  color: #172033 !important;
+  background: var(--tc-ffffff, #ffffff) !important;
+  color: var(--tc-172033, #172033) !important;
   font-size: 12px !important;
   line-height: 1.2 !important;
   font-weight: 500 !important;
@@ -7758,18 +7758,18 @@
 }
 
 .emailCtaPreview:hover {
-  background: #fafbfc !important;
-  border-color: #cfd6df !important;
-  color: #111827 !important;
+  background: var(--tc-fafbfc, #fafbfc) !important;
+  border-color: var(--tc-cfd6df, #cfd6df) !important;
+  color: var(--tc-111827, #111827) !important;
 }
 
 .emailError {
   margin-top: 14px !important;
   padding: 11px 12px !important;
-  border: 1px solid #fecaca !important;
+  border: 1px solid var(--tc-fecaca, #fecaca) !important;
   border-radius: 10px !important;
-  background: #fef2f2 !important;
-  color: #991b1b !important;
+  background: var(--tc-fef2f2, #fef2f2) !important;
+  color: var(--tc-991b1b, #991b1b) !important;
   font-size: 11.5px !important;
 }
 
@@ -7780,7 +7780,7 @@
   gap: 10px !important;
   margin-top: 18px !important;
   padding-top: 18px !important;
-  border-top: 1px solid #edf0f4 !important;
+  border-top: 1px solid var(--tc-edf0f4, #edf0f4) !important;
 }
 
 .emailCancelBtn,
@@ -7788,10 +7788,10 @@
   min-width: 94px !important;
   height: 40px !important;
   padding: 0 15px !important;
-  border: 1px solid #dfe5ec !important;
+  border: 1px solid var(--tc-dfe5ec, #dfe5ec) !important;
   border-radius: 10px !important;
-  background: #ffffff !important;
-  color: #172033 !important;
+  background: var(--tc-ffffff, #ffffff) !important;
+  color: var(--tc-172033, #172033) !important;
   font-family: inherit !important;
   font-size: 11.5px !important;
   font-weight: 500 !important;
@@ -7800,9 +7800,9 @@
 
 .emailCancelBtn:hover:not(:disabled),
 .emailSendBtn:hover:not(:disabled) {
-  background: #fafbfc !important;
-  border-color: #cfd6df !important;
-  color: #111827 !important;
+  background: var(--tc-fafbfc, #fafbfc) !important;
+  border-color: var(--tc-cfd6df, #cfd6df) !important;
+  color: var(--tc-111827, #111827) !important;
 }
 
 .emailCancelBtn:disabled,
@@ -7856,9 +7856,9 @@
 
 .impactTablePanel {
   width: 100%;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--tc-e5e7eb, #e5e7eb);
   border-radius: 18px;
-  background: #ffffff;
+  background: var(--tc-ffffff, #ffffff);
   overflow: hidden;
 }
 
@@ -7868,12 +7868,12 @@
   justify-content: space-between;
   gap: 18px;
   padding: 16px 14px 14px;
-  border-bottom: 1px solid #e5e7eb;
+  border-bottom: 1px solid var(--tc-e5e7eb, #e5e7eb);
 }
 
 .impactTableHeader h3 {
   margin: 0;
-  color: #111827;
+  color: var(--tc-111827, #111827);
   font-size: 14px;
   line-height: 1.3;
   font-weight: 500;
@@ -7882,7 +7882,7 @@
 
 .impactTableHeader p {
   margin: 5px 0 0;
-  color: #6b7280;
+  color: var(--tc-6b7280, #6b7280);
   font-size: 11px;
   line-height: 1.4;
   font-weight: 400;
@@ -7894,10 +7894,10 @@
   align-items: center;
   min-height: 28px;
   padding: 0 10px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--tc-e5e7eb, #e5e7eb);
   border-radius: 999px;
-  background: #fafafa;
-  color: #6b7280;
+  background: var(--tc-fafafa, #fafafa);
+  color: var(--tc-6b7280, #6b7280);
   font-size: 10.5px;
   font-weight: 500;
   white-space: nowrap;
@@ -7908,8 +7908,8 @@
   grid-template-columns: minmax(260px, 1.8fr) 170px 145px 145px;
   gap: 10px;
   padding: 12px;
-  border-bottom: 1px solid #e5e7eb;
-  background: #ffffff;
+  border-bottom: 1px solid var(--tc-e5e7eb, #e5e7eb);
+  background: var(--tc-ffffff, #ffffff);
 }
 
 .impactSearchWrap {
@@ -7922,7 +7922,7 @@
   top: 50%;
   left: 11px;
   transform: translateY(-50%);
-  color: #9ca3af;
+  color: var(--tc-9ca3af, #9ca3af);
   pointer-events: none;
 }
 
@@ -7930,10 +7930,10 @@
 .impactTableFilters select {
   width: 100%;
   height: 38px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--tc-e5e7eb, #e5e7eb);
   border-radius: 10px;
-  background: #ffffff;
-  color: #374151;
+  background: var(--tc-ffffff, #ffffff);
+  color: var(--tc-374151, #374151);
   font-family: inherit;
   font-size: 12px;
   font-weight: 400;
@@ -7949,13 +7949,13 @@
 }
 
 .impactSearchWrap input::placeholder {
-  color: #9ca3af;
+  color: var(--tc-9ca3af, #9ca3af);
 }
 
 .impactSearchWrap input:focus,
 .impactTableFilters select:focus {
-  border-color: #d1d5db;
-  box-shadow: 0 0 0 3px rgba(209, 213, 219, 0.22);
+  border-color: var(--tc-d1d5db, #d1d5db);
+  box-shadow: 0 0 0 3px var(--ts-d1d5db-22, rgba(209, 213, 219, 0.22));
 }
 
 .impactTableScroll {
@@ -7976,12 +7976,12 @@
 
 .impactTableHead {
   height: 46px;
-  background: #fafafa;
-  border-bottom: 1px solid #e5e7eb;
+  background: var(--tc-fafafa, #fafafa);
+  border-bottom: 1px solid var(--tc-e5e7eb, #e5e7eb);
 }
 
 .impactTableHead span {
-  color: #6b7280;
+  color: var(--tc-6b7280, #6b7280);
   font-size: 11px;
   line-height: 1.3;
   font-weight: 500;
@@ -7989,8 +7989,8 @@
 
 .impactTableRow {
   min-height: 62px;
-  border-bottom: 1px solid #f1f5f9;
-  background: #ffffff;
+  border-bottom: 1px solid var(--tc-f1f5f9, #f1f5f9);
+  background: var(--tc-ffffff, #ffffff);
 }
 
 .impactTableRow:last-child {
@@ -7998,7 +7998,7 @@
 }
 
 .impactTableRow:hover {
-  background: #fafafa;
+  background: var(--tc-fafafa, #fafafa);
 }
 
 .impactAccountButton {
@@ -8014,7 +8014,7 @@
 .impactAccountButton strong {
   display: block;
   overflow: hidden;
-  color: #111827;
+  color: var(--tc-111827, #111827);
   font-size: 12px;
   line-height: 1.25;
   font-weight: 500;
@@ -8026,7 +8026,7 @@
   display: block;
   margin-top: 3px;
   overflow: hidden;
-  color: #9ca3af;
+  color: var(--tc-9ca3af, #9ca3af);
   font-size: 10.5px;
   line-height: 1.2;
   font-weight: 400;
@@ -8050,40 +8050,40 @@
 }
 
 .impactOpportunity_blue {
-  background: #eff6ff;
-  color: #2563eb;
+  background: var(--tc-eff6ff, #eff6ff);
+  color: var(--tc-2563eb, #2563eb);
 }
 
 .impactOpportunity_green {
-  background: #ecfdf5;
-  color: #047857;
+  background: var(--tc-ecfdf5, #ecfdf5);
+  color: var(--tc-047857, #047857);
 }
 
 .impactOpportunity_amber {
-  background: #fff7ed;
-  color: #c2410c;
+  background: var(--tc-fff7ed, #fff7ed);
+  color: var(--tc-c2410c, #c2410c);
 }
 
 .impactBadge_high {
-  background: #fef2f2;
-  color: #dc2626;
+  background: var(--tc-fef2f2, #fef2f2);
+  color: var(--tc-dc2626, #dc2626);
 }
 
 .impactBadge_medium {
-  background: #fff7ed;
-  color: #c2410c;
+  background: var(--tc-fff7ed, #fff7ed);
+  color: var(--tc-c2410c, #c2410c);
 }
 
 .impactBadge_low {
-  background: #f3f4f6;
-  color: #4b5563;
+  background: var(--tc-f3f4f6, #f3f4f6);
+  color: var(--tc-4b5563, #4b5563);
 }
 
 .impactReason,
 .impactSuggestedAction {
   min-width: 0;
   margin: 0;
-  color: #6b7280;
+  color: var(--tc-6b7280, #6b7280);
   font-size: 11.5px;
   line-height: 1.4;
   font-weight: 400;
@@ -8094,7 +8094,7 @@
 }
 
 .impactSuggestedAction {
-  color: #374151;
+  color: var(--tc-374151, #374151);
 }
 
 .impactRowActions {
@@ -8105,10 +8105,10 @@
 .impactRowActions button {
   min-height: 30px;
   padding: 0 10px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--tc-e5e7eb, #e5e7eb);
   border-radius: 10px;
-  background: #ffffff;
-  color: #374151;
+  background: var(--tc-ffffff, #ffffff);
+  color: var(--tc-374151, #374151);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -8122,9 +8122,9 @@
 }
 
 .impactRowActions button:hover {
-  background: #f9fafb;
-  border-color: #d1d5db;
-  color: #111827;
+  background: var(--tc-f9fafb, #f9fafb);
+  border-color: var(--tc-d1d5db, #d1d5db);
+  color: var(--tc-111827, #111827);
 }
 
 .impactTableEmpty {
@@ -8134,19 +8134,19 @@
   display: grid;
   place-content: center;
   text-align: center;
-  color: #6b7280;
+  color: var(--tc-6b7280, #6b7280);
   font-size: 12px;
 }
 
 .impactTableEmpty strong {
-  color: #111827;
+  color: var(--tc-111827, #111827);
   font-size: 12px;
   font-weight: 500;
 }
 
 .impactTableEmpty p {
   margin: 5px 0 0;
-  color: #9ca3af;
+  color: var(--tc-9ca3af, #9ca3af);
   font-size: 11px;
 }
 
@@ -8156,13 +8156,13 @@
   justify-content: space-between;
   gap: 14px;
   padding: 12px 14px;
-  border-top: 1px solid #e5e7eb;
-  background: #ffffff;
+  border-top: 1px solid var(--tc-e5e7eb, #e5e7eb);
+  background: var(--tc-ffffff, #ffffff);
 }
 
 .impactTableFooter p {
   margin: 0;
-  color: #6b7280;
+  color: var(--tc-6b7280, #6b7280);
   font-size: 12px;
   font-weight: 400;
 }
@@ -8177,17 +8177,17 @@
   width: 30px;
   height: 30px;
   padding: 0;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--tc-e5e7eb, #e5e7eb);
   border-radius: 10px;
-  background: #ffffff;
-  color: #374151;
+  background: var(--tc-ffffff, #ffffff);
+  color: var(--tc-374151, #374151);
   font-family: inherit;
   font-size: 12px;
   cursor: pointer;
 }
 
 .impactTableFooter button:hover:not(:disabled) {
-  background: #f9fafb;
+  background: var(--tc-f9fafb, #f9fafb);
 }
 
 .impactTableFooter button:disabled {
@@ -8196,9 +8196,9 @@
 }
 
 .impactTableFooter .impactActivePage {
-  background: #111827;
-  border-color: #111827;
-  color: #ffffff;
+  background: var(--tc-111827, #111827);
+  border-color: var(--tc-111827, #111827);
+  color: var(--tc-ffffff, #ffffff);
 }
 
 @media (max-width: 1000px) {
@@ -8228,10 +8228,10 @@
   width: 100%;
   min-width: 0;
   overflow: hidden;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--tc-e5e7eb, #e5e7eb);
   border-radius: 16px;
-  background: #ffffff;
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.035);
+  background: var(--tc-ffffff, #ffffff);
+  box-shadow: 0 8px 24px var(--ts-0f172a-4, rgba(15, 23, 42, 0.035));
 }
 
 .customerImpactTableTop {
@@ -8240,13 +8240,13 @@
   justify-content: space-between;
   gap: 18px;
   padding: 16px 16px 14px;
-  border-bottom: 1px solid #eef1f4;
-  background: #ffffff;
+  border-bottom: 1px solid var(--tc-eef1f4, #eef1f4);
+  background: var(--tc-ffffff, #ffffff);
 }
 
 .customerImpactTableTop h3 {
   margin: 0;
-  color: #111827;
+  color: var(--tc-111827, #111827);
   font-size: 14px;
   line-height: 1.25;
   font-weight: 500;
@@ -8255,7 +8255,7 @@
 
 .customerImpactTableTop p {
   margin: 5px 0 0;
-  color: #8a94a3;
+  color: var(--tc-8a94a3, #8a94a3);
   font-size: 10.5px;
   line-height: 1.4;
   font-weight: 400;
@@ -8280,17 +8280,17 @@
   left: 10px;
   z-index: 1;
   transform: translateY(-50%);
-  color: #9ca3af;
+  color: var(--tc-9ca3af, #9ca3af);
   pointer-events: none;
 }
 
 .customerImpactSearch input,
 .customerImpactTableTools select {
   height: 34px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--tc-e5e7eb, #e5e7eb);
   border-radius: 9px;
-  background: #ffffff;
-  color: #4b5563;
+  background: var(--tc-ffffff, #ffffff);
+  color: var(--tc-4b5563, #4b5563);
   font-family: inherit;
   font-size: 10.5px;
   font-weight: 400;
@@ -8303,7 +8303,7 @@
 }
 
 .customerImpactSearch input::placeholder {
-  color: #a1a8b3;
+  color: var(--tc-a1a8b3, #a1a8b3);
 }
 
 .customerImpactTableTools select {
@@ -8314,14 +8314,14 @@
 
 .customerImpactSearch input:focus,
 .customerImpactTableTools select:focus {
-  border-color: #cfd5dd;
-  box-shadow: 0 0 0 3px rgba(209, 213, 219, 0.18);
+  border-color: var(--tc-cfd5dd, #cfd5dd);
+  box-shadow: 0 0 0 3px var(--ts-d1d5db-18, rgba(209, 213, 219, 0.18));
 }
 
 .customerImpactTableViewport {
   width: 100%;
   overflow-x: auto;
-  background: #ffffff;
+  background: var(--tc-ffffff, #ffffff);
 }
 
 .customerImpactTable {
@@ -8329,16 +8329,16 @@
   min-width: 920px;
   table-layout: fixed;
   border-collapse: collapse;
-  background: #ffffff;
+  background: var(--tc-ffffff, #ffffff);
 }
 
 .customerImpactTable th {
   height: 42px;
   padding: 0 14px;
   text-align: left;
-  border-bottom: 1px solid #e8ecf1;
-  background: #fafbfc;
-  color: #7a8493;
+  border-bottom: 1px solid var(--tc-e8ecf1, #e8ecf1);
+  background: var(--tc-fafbfc, #fafbfc);
+  color: var(--tc-7a8493, #7a8493);
   font-size: 10px;
   line-height: 1;
   font-weight: 500;
@@ -8351,9 +8351,9 @@
   height: 58px;
   padding: 0 14px;
   vertical-align: middle;
-  border-bottom: 1px solid #f0f2f5;
-  background: #ffffff;
-  color: #667085;
+  border-bottom: 1px solid var(--tc-f0f2f5, #f0f2f5);
+  background: var(--tc-ffffff, #ffffff);
+  color: var(--tc-667085, #667085);
   font-size: 10.5px;
   line-height: 1.35;
   font-weight: 400;
@@ -8364,7 +8364,7 @@
 }
 
 .customerImpactTable tbody tr:hover td {
-  background: #fafbfc;
+  background: var(--tc-fafbfc, #fafbfc);
 }
 
 .customerImpactTable th:nth-child(1),
@@ -8407,7 +8407,7 @@
 .customerImpactAccount strong {
   display: block;
   overflow: hidden;
-  color: #202632;
+  color: var(--tc-202632, #202632);
   font-size: 10.8px;
   line-height: 1.2;
   font-weight: 500;
@@ -8419,7 +8419,7 @@
   display: block;
   margin-top: 4px;
   overflow: hidden;
-  color: #9aa2ae;
+  color: var(--tc-9aa2ae, #9aa2ae);
   font-size: 9px;
   line-height: 1.2;
   font-weight: 400;
@@ -8447,7 +8447,7 @@
   min-width: 0;
   margin: 0;
   overflow: hidden;
-  color: #667085;
+  color: var(--tc-667085, #667085);
   font-size: 10.2px;
   line-height: 1.35;
   font-weight: 400;
@@ -8462,10 +8462,10 @@
   gap: 5px;
   min-height: 28px;
   padding: 0 9px;
-  border: 1px solid #e4e7ec;
+  border: 1px solid var(--tc-e4e7ec, #e4e7ec);
   border-radius: 8px;
-  background: #ffffff;
-  color: #475467;
+  background: var(--tc-ffffff, #ffffff);
+  color: var(--tc-475467, #475467);
   font-family: inherit;
   font-size: 9.5px;
   line-height: 1;
@@ -8475,15 +8475,15 @@
 }
 
 .customerImpactAction:hover {
-  border-color: #d0d5dd;
-  background: #f9fafb;
-  color: #111827;
+  border-color: var(--tc-d0d5dd, #d0d5dd);
+  background: var(--tc-f9fafb, #f9fafb);
+  color: var(--tc-111827, #111827);
 }
 
 .customerImpactEmpty {
   height: 120px !important;
   text-align: center;
-  color: #8a94a3 !important;
+  color: var(--tc-8a94a3, #8a94a3) !important;
   font-size: 11px !important;
 }
 
@@ -8494,7 +8494,7 @@
 
 .customerImpactEmpty strong {
   margin-bottom: 5px;
-  color: #111827;
+  color: var(--tc-111827, #111827);
   font-size: 11px;
   font-weight: 500;
 }
@@ -8506,13 +8506,13 @@
   gap: 12px;
   min-height: 48px;
   padding: 9px 14px;
-  border-top: 1px solid #eef1f4;
-  background: #ffffff;
+  border-top: 1px solid var(--tc-eef1f4, #eef1f4);
+  background: var(--tc-ffffff, #ffffff);
 }
 
 .customerImpactTableBottom p {
   margin: 0;
-  color: #8a94a3;
+  color: var(--tc-8a94a3, #8a94a3);
   font-size: 10px;
   font-weight: 400;
 }
@@ -8527,10 +8527,10 @@
   width: 28px;
   height: 28px;
   padding: 0;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--tc-e5e7eb, #e5e7eb);
   border-radius: 8px;
-  background: #ffffff;
-  color: #667085;
+  background: var(--tc-ffffff, #ffffff);
+  color: var(--tc-667085, #667085);
   font-family: inherit;
   font-size: 10.5px;
   font-weight: 500;
@@ -8538,8 +8538,8 @@
 }
 
 .customerImpactPager button:hover:not(:disabled) {
-  background: #f9fafb;
-  color: #111827;
+  background: var(--tc-f9fafb, #f9fafb);
+  color: var(--tc-111827, #111827);
 }
 
 .customerImpactPager button:disabled {
@@ -8548,8 +8548,8 @@
 }
 
 .customerImpactPager .customerImpactCurrentPage {
-  border-color: #5b61d6;
-  background: #5b61d6;
+  border-color: var(--tc-5b61d6, #5b61d6);
+  background: var(--tc-5b61d6, #5b61d6);
   color: #ffffff;
 }
 
@@ -8730,14 +8730,14 @@
   flex-wrap: wrap;
   gap: 4px;
   margin-top: 8px !important;
-  color: #8b95a5 !important;
+  color: var(--tc-8b95a5, #8b95a5) !important;
   font-size: 9px !important;
   line-height: 1.25 !important;
   font-weight: 400 !important;
 }
 
 .statComparison>span:last-child {
-  color: #8b95a5 !important;
+  color: var(--tc-8b95a5, #8b95a5) !important;
   font-size: 9px;
   font-weight: 400;
   text-transform: none;
@@ -8784,7 +8784,7 @@
   line-height: 1.35 !important;
   font-weight: 400 !important;
   letter-spacing: 0 !important;
-  color: #8b95a5 !important;
+  color: var(--tc-8b95a5, #8b95a5) !important;
 }
 
 /* Revenue Impact / Churn Impact headings */
@@ -8797,7 +8797,7 @@
   line-height: 1.3 !important;
   font-weight: 500 !important;
   letter-spacing: -0.01em !important;
-  color: #111827 !important;
+  color: var(--tc-111827, #111827) !important;
 }
 
 /* Main values such as £2,090.00 and 2.6% */
@@ -8810,7 +8810,7 @@
   line-height: 1 !important;
   font-weight: 500 !important;
   letter-spacing: -0.035em !important;
-  color: #111827 !important;
+  color: var(--tc-111827, #111827) !important;
 }
 
 /* Plain supporting context beside or below the main value */
@@ -8826,7 +8826,7 @@
   line-height: 1.35 !important;
   font-weight: 400 !important;
   letter-spacing: 0 !important;
-  color: #8b95a5 !important;
+  color: var(--tc-8b95a5, #8b95a5) !important;
 }
 
 /* Impact summary cards */
@@ -8850,7 +8850,7 @@
   font-weight: 400 !important;
   letter-spacing: 0 !important;
   text-transform: none !important;
-  color: #8b95a5 !important;
+  color: var(--tc-8b95a5, #8b95a5) !important;
 }
 
 /* Summary values only */
@@ -8864,7 +8864,7 @@
   line-height: 1 !important;
   font-weight: 500 !important;
   letter-spacing: -0.025em !important;
-  color: #111827 !important;
+  color: var(--tc-111827, #111827) !important;
 }
 
 /* Comparison row layout and typography */
@@ -8898,7 +8898,7 @@
   font-weight: 400 !important;
   letter-spacing: 0 !important;
   text-transform: none !important;
-  color: #98a1b2 !important;
+  color: var(--tc-98a1b2, #98a1b2) !important;
 }
 
 /* Keep the coloured change indicator compact without changing its colour */
@@ -8950,19 +8950,19 @@
 /* ========================================================================== */
 
 .page {
-    --ink: #1f1e1b;
-    --muted: #6f6e69;
-    --faint: #9a9893;
-    --line: #e8e6df;
-    --line-soft: #f0eee8;
-    --wash: #faf9f7;
+    --ink: var(--tc-1f1e1b, #1f1e1b);
+    --muted: var(--tc-6f6e69, #6f6e69);
+    --faint: var(--tc-9a9893, #9a9893);
+    --line: var(--tc-e8e6df, #e8e6df);
+    --line-soft: var(--tc-f0eee8, #f0eee8);
+    --wash: var(--tc-faf9f7, #faf9f7);
     display: flex;
     flex-direction: column;
     gap: 32px;
     min-height: 100vh;
     margin: -24px;
     padding: 40px 48px 56px;
-    background: #ffffff;
+    background: var(--tc-ffffff, #ffffff);
     color: var(--ink);
 }
 
@@ -9004,7 +9004,7 @@
     border: 1px solid var(--line);
     border-radius: 10px;
     overflow: hidden;
-    background: #ffffff;
+    background: var(--tc-ffffff, #ffffff);
 }
 
 .page .kpiCard {
@@ -9082,7 +9082,7 @@
 .page .customerImpactTableCard {
     border: 1px solid var(--line);
     border-radius: 10px;
-    background: #ffffff;
+    background: var(--tc-ffffff, #ffffff);
     box-shadow: none;
 }
 
@@ -9154,7 +9154,7 @@
     height: 32px;
     border: 1px solid var(--line);
     border-radius: 8px;
-    background: #ffffff;
+    background: var(--tc-ffffff, #ffffff);
     color: var(--ink);
     font-size: 12.5px;
     box-shadow: none;
@@ -9208,7 +9208,7 @@
     height: 34px;
     border: 1px solid var(--line);
     border-radius: 8px;
-    background: #ffffff;
+    background: var(--tc-ffffff, #ffffff);
     box-shadow: none;
 }
 
@@ -9270,7 +9270,7 @@
     padding: 0 10px;
     border: 1px solid var(--line);
     border-radius: 8px;
-    background: #ffffff;
+    background: var(--tc-ffffff, #ffffff);
     color: var(--ink);
     font-size: 12.5px;
     font-weight: 500;
@@ -9291,7 +9291,7 @@
 .page .customerImpactCurrentPage {
     background: var(--ink) !important;
     border-color: var(--ink) !important;
-    color: #ffffff !important;
+    color: var(--tc-ffffff, #ffffff) !important;
 }
 
 @media (max-width: 900px) {
@@ -9331,15 +9331,15 @@
 }
 
 .page .legendRevenue {
-    background: #3b6fe0 !important;
+    background: var(--tc-3b6fe0, #3b6fe0) !important;
 }
 
 .page .legendChurn {
-    background: #3b6fe0 !important;
+    background: var(--tc-3b6fe0, #3b6fe0) !important;
 }
 
 .page .legendForecast {
-    background: repeating-linear-gradient(90deg, #3b6fe0 0 4px, transparent 4px 7px) !important;
+    background: repeating-linear-gradient(90deg, var(--tc-3b6fe0, #3b6fe0) 0 4px, transparent 4px 7px) !important;
 }
 
 /* Bigger charts (now with dates along the bottom) */
@@ -9391,15 +9391,15 @@
 }
 
 .queueGroup_high {
-    color: #b42318;
+    color: var(--tc-b42318, #b42318);
 }
 
 .queueGroup_medium {
-    color: #b54708;
+    color: var(--tc-b54708, #b54708);
 }
 
 .queueGroup_low {
-    color: #15803d;
+    color: var(--tc-15803d, #15803d);
 }
 
 .page .customerImpactTable .queueGroupRow em {
@@ -9573,13 +9573,13 @@
    Content is unchanged; this layer only restyles it.
    ================================================================== */
 .page {
-    --c-ink: #1f1e1b;
-    --c-muted: #6f6e69;
-    --c-faint: #9a9893;
-    --c-line: #e8e6df;
-    --c-line-soft: #f0eee8;
-    --c-wash: #faf9f7;
-    background: #fff !important;
+    --c-ink: var(--tc-1f1e1b, #1f1e1b);
+    --c-muted: var(--tc-6f6e69, #6f6e69);
+    --c-faint: var(--tc-9a9893, #9a9893);
+    --c-line: var(--tc-e8e6df, #e8e6df);
+    --c-line-soft: var(--tc-f0eee8, #f0eee8);
+    --c-wash: var(--tc-faf9f7, #faf9f7);
+    background: var(--tc-ffffff, #fff) !important;
 }
 
 .page::before,
@@ -9605,7 +9605,7 @@
     gap: 0 !important;
     border: 1px solid var(--c-line) !important;
     border-radius: 10px !important;
-    background: #fff !important;
+    background: var(--tc-ffffff, #fff) !important;
     overflow: hidden;
 }
 
@@ -9702,7 +9702,7 @@
     padding: 20px !important;
     border: 1px solid var(--c-line) !important;
     border-radius: 10px !important;
-    background: #fff !important;
+    background: var(--tc-ffffff, #fff) !important;
     box-shadow: none !important;
 }
 
@@ -9832,7 +9832,7 @@
 .page .revenueOverviewPeriod {
     border: 1px solid var(--c-line) !important;
     border-radius: 6px !important;
-    background: #fff !important;
+    background: var(--tc-ffffff, #fff) !important;
     font-size: 12px !important;
     color: var(--c-muted) !important;
 }
@@ -9914,7 +9914,7 @@
 .page .customerImpactTable tbody td {
     padding: 12px 16px !important;
     border-bottom: 1px solid var(--c-line-soft) !important;
-    background: #fff !important;
+    background: var(--tc-ffffff, #fff) !important;
     font-size: 13px !important;
 }
 
@@ -9924,7 +9924,7 @@
 
 .page .queueGroupRow td {
     padding: 10px 16px !important;
-    background: #fff !important;
+    background: var(--tc-ffffff, #fff) !important;
 }
 
 /* Smaller screens */
@@ -10022,7 +10022,7 @@
 .page .customerImpactTableCard {
     border: 1px solid var(--c-line) !important;
     border-radius: 12px !important;
-    background: #fff !important;
+    background: var(--tc-ffffff, #fff) !important;
     box-shadow: none !important;
 }
 

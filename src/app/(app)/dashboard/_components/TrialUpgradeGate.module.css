@@ -3,17 +3,17 @@
    black primary buttons, Claude orange used sparingly. */
 
 .overlay {
-    --page: #ffffff;
-    --card: #ffffff;
-    --line: #e8e6dc;
-    --line-soft: #f0eee6;
-    --ink: #1f1e1d;
-    --ink-2: #3d3d3a;
-    --muted: #73726c;
-    --faint: #a3a29d;
-    --accent: #1f1e1d;
-    --accent-soft: #f4f4f2;
-    --risk: #b8423e;
+    --page: var(--tc-ffffff, #ffffff);
+    --card: var(--tc-ffffff, #ffffff);
+    --line: var(--tc-e8e6dc, #e8e6dc);
+    --line-soft: var(--tc-f0eee6, #f0eee6);
+    --ink: var(--tc-1f1e1d, #1f1e1d);
+    --ink-2: var(--tc-3d3d3a, #3d3d3a);
+    --muted: var(--tc-73726c, #73726c);
+    --faint: var(--tc-a3a29d, #a3a29d);
+    --accent: var(--tc-1f1e1d, #1f1e1d);
+    --accent-soft: var(--tc-f4f4f2, #f4f4f2);
+    --risk: var(--tc-b8423e, #b8423e);
 
     position: fixed;
     inset: 0;
@@ -199,7 +199,7 @@
     width: 28px;
     height: 28px;
     border-radius: 8px;
-    background: #fbeeed;
+    background: var(--tc-fbeeed, #fbeeed);
     color: var(--risk);
 }
 
@@ -344,7 +344,7 @@
     padding: 3px 9px;
     border-radius: 999px;
     background: var(--accent-soft);
-    color: #3d3d3a;
+    color: var(--tc-3d3d3a, #3d3d3a);
     font-size: 11.5px;
     font-weight: 600;
 }
@@ -418,11 +418,11 @@
 .primaryButton {
     border: 1px solid var(--ink);
     background: var(--ink);
-    color: #ffffff;
+    color: var(--tc-ffffff, #ffffff);
 }
 
 .primaryButton:hover:not(:disabled) {
-    background: #000000;
+    background: var(--tc-000000, #000000);
 }
 
 .secondaryButton {
@@ -450,10 +450,10 @@
 .error {
     margin-top: 12px;
     padding: 10px 12px;
-    border: 1px solid #f0c9c4;
+    border: 1px solid var(--tc-f0c9c4, #f0c9c4);
     border-radius: 8px;
-    background: #fdf2f0;
-    color: #8f2d28;
+    background: var(--tc-fdf2f0, #fdf2f0);
+    color: var(--tc-8f2d28, #8f2d28);
     font-size: 13px;
 }
 
@@ -512,8 +512,8 @@
     margin: -4px 0 14px;
     padding: 8px 10px;
     border-radius: 8px;
-    background: #eef6f0;
-    color: #1f6b45;
+    background: var(--tc-eef6f0, #eef6f0);
+    color: var(--tc-1f6b45, #1f6b45);
     font-size: 13px;
     font-weight: 500;
     line-height: 1.4;
@@ -528,7 +528,7 @@
     margin: 10px 0 0;
     padding: 8px 10px;
     border-radius: 8px;
-    background: #f6f5f1;
+    background: var(--tc-f6f5f1, #f6f5f1);
     color: var(--ink-2);
     font-size: 12.5px;
     line-height: 1.45;

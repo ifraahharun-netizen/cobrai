@@ -214,7 +214,7 @@ export default function PlanWizard({ tier, accounts }: { tier: Tier; accounts: R
                             <p className={styles.desc}>{a.why}</p>
                             <ul style={{ margin: 0, paddingLeft: 18 }}>
                                 {a.recommended.map((r, i) => (
-                                    <li key={i} style={{ fontSize: 13, color: "rgba(15,23,42,.85)", marginBottom: 6 }}>
+                                    <li key={i} style={{ fontSize: 13, color: "var(--tc-0f172a-85, rgba(15,23,42,.85))", marginBottom: 6 }}>
                                         {r}
                                     </li>
                                 ))}

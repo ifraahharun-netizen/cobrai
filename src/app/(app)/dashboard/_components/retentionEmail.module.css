@@ -1,14 +1,14 @@
 /* Rendered into <body>, outside the page, so it brings its own tokens and fonts. */
 .overlay {
-    --ink: #1f1e1b;
-    --soft: #6f6e69;
-    --faint: #8a8780;
-    --cream: #f5f4f0;
-    --cream-deep: #efeee9;
-    --line: #e8e6df;
-    --clay: #1f1e1b;
-    --clay-hover: #000000;
-    --link: #2563eb;
+    --ink: var(--tc-1f1e1b, #1f1e1b);
+    --soft: var(--tc-6f6e69, #6f6e69);
+    --faint: var(--tc-8a8780, #8a8780);
+    --cream: var(--tc-f5f4f0, #f5f4f0);
+    --cream-deep: var(--tc-efeee9, #efeee9);
+    --line: var(--tc-e8e6df, #e8e6df);
+    --clay: var(--tc-1f1e1b, #1f1e1b);
+    --clay-hover: var(--tc-000000, #000000);
+    --link: var(--tc-2563eb, #2563eb);
     --serif: inherit;
 
     position: fixed;
@@ -18,7 +18,7 @@
     align-items: center;
     justify-content: center;
     padding: 20px;
-    background: rgba(31, 30, 27, 0.4);
+    background: var(--ts-1f1e1b-40, rgba(31, 30, 27, 0.4));
     color: var(--ink);
     font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     font-size: 14px;
@@ -34,8 +34,8 @@
     overflow: hidden;
     border: 1px solid var(--line);
     border-radius: 12px;
-    background: #ffffff;
-    box-shadow: 0 24px 60px rgba(31, 30, 27, 0.16);
+    background: var(--tc-ffffff, #ffffff);
+    box-shadow: 0 24px 60px var(--ts-1f1e1b-16, rgba(31, 30, 27, 0.16));
     animation: rise 0.22s cubic-bezier(0.2, 0.7, 0.3, 1);
 }
 
@@ -67,7 +67,7 @@
 
 .panel button:focus-visible,
 .fine a:focus-visible {
-    outline: 2px solid #bfdbfe;
+    outline: 2px solid var(--tc-bfdbfe, #bfdbfe);
     outline-offset: 2px;
 }
 
@@ -136,7 +136,7 @@
     border: 1px solid var(--ink);
     border-radius: 8px;
     background: var(--ink);
-    color: #ffffff;
+    color: var(--tc-ffffff, #ffffff);
     font-size: 13.5px;
     font-weight: 500;
     white-space: nowrap;
@@ -144,7 +144,7 @@
 }
 
 .send:hover:not(:disabled) {
-    background: #000000;
+    background: var(--tc-000000, #000000);
 }
 
 .send:disabled {
@@ -170,7 +170,7 @@
     padding: 26px 36px;
     border: 1px solid var(--line);
     border-radius: 10px;
-    background: #ffffff;
+    background: var(--tc-ffffff, #ffffff);
 }
 
 .panel .to {
@@ -226,7 +226,7 @@
 .composer textarea::placeholder,
 .field input::placeholder,
 .field textarea::placeholder {
-    color: #918e83;
+    color: var(--tc-918e83, #918e83);
 }
 
 .subject:disabled,
@@ -247,7 +247,7 @@
     min-height: 200px;
     margin-top: 10px;
     border: 0;
-    background: #ffffff;
+    background: var(--tc-ffffff, #ffffff);
 }
 
 .ctas {
@@ -266,7 +266,7 @@
     padding: 0 20px;
     border: 1px solid var(--ink);
     border-radius: 8px;
-    background: #ffffff;
+    background: var(--tc-ffffff, #ffffff);
     font-size: 14px;
     font-weight: 600;
 }
@@ -274,8 +274,8 @@
 .missing {
     padding: 1px 7px;
     border-radius: 6px;
-    background: #fbeee8;
-    color: #97401f;
+    background: var(--tc-fbeee8, #fbeee8);
+    color: var(--tc-97401f, #97401f);
     font-size: 11.5px;
     font-weight: 500;
 }
@@ -310,7 +310,7 @@
 
 .panel .error {
     margin-bottom: 8px;
-    color: #a3341f;
+    color: var(--tc-a3341f, #a3341f);
     font-size: 13.5px;
     text-align: center;
 }
@@ -331,7 +331,7 @@
 }
 
 .reply .replyError {
-    color: #a3341f;
+    color: var(--tc-a3341f, #a3341f);
 }
 
 .undo {
@@ -357,12 +357,12 @@
     padding: 14px 12px 10px 18px;
     border: 1px solid var(--line);
     border-radius: 10px;
-    background: #ffffff;
+    background: var(--tc-ffffff, #ffffff);
     transition: border-color 0.15s ease;
 }
 
 .composer:focus-within {
-    border-color: #c4c0b0;
+    border-color: var(--tc-c4c0b0, #c4c0b0);
 }
 
 .composer textarea {
@@ -429,7 +429,7 @@
     height: 32px;
     border: 1px solid var(--line);
     border-radius: 8px;
-    background: #ffffff;
+    background: var(--tc-ffffff, #ffffff);
     color: var(--ink);
     font-size: 13.5px;
     font-weight: 500;
@@ -486,8 +486,8 @@
     padding: 16px;
     border: 1px solid var(--line);
     border-radius: 10px;
-    background: #ffffff;
-    box-shadow: 0 12px 32px rgba(31, 30, 27, 0.12);
+    background: var(--tc-ffffff, #ffffff);
+    box-shadow: 0 12px 32px var(--ts-1f1e1b-12, rgba(31, 30, 27, 0.12));
     animation: rise 0.12s ease;
 }
 
@@ -544,7 +544,7 @@
     border: 1px solid var(--line);
     border-radius: 8px;
     outline: none;
-    background: #ffffff;
+    background: var(--tc-ffffff, #ffffff);
     color: var(--ink);
     font-size: 14px;
     line-height: 1.45;
@@ -553,7 +553,7 @@
 
 .field input:focus,
 .field textarea:focus {
-    border-color: #c9c6bd;
+    border-color: var(--tc-c9c6bd, #c9c6bd);
 }
 
 .pop .fixed {
@@ -584,7 +584,7 @@
 }
 
 .swatches button[aria-checked="true"] {
-    box-shadow: 0 0 0 2px #ffffff, 0 0 0 3.5px var(--ink);
+    box-shadow: 0 0 0 2px var(--ts-ffffff, #ffffff), 0 0 0 3.5px var(--ink);
 }
 
 .text,
@@ -607,7 +607,7 @@
 
 .done {
     background: var(--ink);
-    color: #ffffff;
+    color: var(--tc-ffffff, #ffffff);
 }
 
 @keyframes fade {

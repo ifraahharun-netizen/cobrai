@@ -2,8 +2,8 @@
     width: 100%;
     min-height: 100vh;
     padding: 24px;
-    background: #ffffff;
-    color: #111827;
+    background: var(--tc-ffffff, #ffffff);
+    color: var(--tc-111827, #111827);
     font-family: "Inter", sans-serif;
 }
 
@@ -20,7 +20,7 @@
     font-size: 24px;
     font-weight: 500;
     letter-spacing: -0.03em;
-    color: #111827;
+    color: var(--tc-111827, #111827);
 }
 
 .pageTopbar p {
@@ -28,7 +28,7 @@
     font-size: 13px;
     line-height: 1.5;
     font-weight: 400;
-    color: #6b7280;
+    color: var(--tc-6b7280, #6b7280);
 }
 
 .chartGrid {
@@ -41,8 +41,8 @@
 .chartCard {
     min-width: 0;
     overflow: hidden;
-    border: 1px solid #e5e7eb;
-    background: #ffffff;
+    border: 1px solid var(--tc-e5e7eb, #e5e7eb);
+    background: var(--tc-ffffff, #ffffff);
     border-radius: 18px;
 }
 
@@ -59,7 +59,7 @@
     font-size: 12px;
     line-height: 1.4;
     font-weight: 400;
-    color: #6b7280;
+    color: var(--tc-6b7280, #6b7280);
 }
 
 .cardHeader h2 {
@@ -68,14 +68,14 @@
     line-height: 1.2;
     font-weight: 500;
     letter-spacing: -0.04em;
-    color: #111827;
+    color: var(--tc-111827, #111827);
 }
 
 .dateButton {
     height: 34px;
     padding: 0 10px;
-    border: 1px solid #e5e7eb;
-    background: #ffffff;
+    border: 1px solid var(--tc-e5e7eb, #e5e7eb);
+    background: var(--tc-ffffff, #ffffff);
     border-radius: 10px;
     display: inline-flex;
     align-items: center;
@@ -85,13 +85,13 @@
     font-family: inherit;
     font-size: 12px;
     font-weight: 400;
-    color: #374151;
+    color: var(--tc-374151, #374151);
     cursor: default;
 }
 
 .dateButton svg {
     flex-shrink: 0;
-    color: #9ca3af;
+    color: var(--tc-9ca3af, #9ca3af);
 }
 
 .primaryMetric {
@@ -108,7 +108,7 @@
     line-height: 1;
     font-weight: 500;
     letter-spacing: -0.05em;
-    color: #111827;
+    color: var(--tc-111827, #111827);
 }
 
 .primaryTrend {
@@ -121,19 +121,19 @@
     font-size: 11px;
     line-height: 1.2;
     font-weight: 400;
-    color: #9ca3af;
+    color: var(--tc-9ca3af, #9ca3af);
 }
 
 .positive {
-    color: #4f9f7b;
+    color: var(--tc-4f9f7b, #4f9f7b);
 }
 
 .negative {
-    color: #c76b6b;
+    color: var(--tc-c76b6b, #c76b6b);
 }
 
 .neutral {
-    color: #6b7280;
+    color: var(--tc-6b7280, #6b7280);
 }
 
 .legend {
@@ -150,7 +150,7 @@
     font-size: 11px;
     line-height: 1.2;
     font-weight: 400;
-    color: #6b7280;
+    color: var(--tc-6b7280, #6b7280);
 }
 
 .legendBlock {
@@ -161,11 +161,11 @@
 }
 
 .revenueBlock {
-    background: #397fc2;
+    background: var(--tc-397fc2, #397fc2);
 }
 
 .churnBlock {
-    background: #6558c7;
+    background: var(--tc-6558c7, #6558c7);
 }
 
 .legendLine {
@@ -177,11 +177,11 @@
 }
 
 .revenueLegendLine {
-    border-top-color: #397fc2;
+    border-top-color: var(--tc-397fc2, #397fc2);
 }
 
 .churnLegendLine {
-    border-top-color: #6558c7;
+    border-top-color: var(--tc-6558c7, #6558c7);
 }
 
 .chartWrap {
@@ -198,31 +198,31 @@
 }
 
 .gridLine {
-    stroke: #f1f5f9;
+    stroke: var(--tc-f1f5f9, #f1f5f9);
     stroke-width: 1;
     vector-effect: non-scaling-stroke;
 }
 
 .axisText {
-    fill: #9ca3af;
+    fill: var(--tc-9ca3af, #9ca3af);
     font-size: 10.5px;
     font-family: "Inter", sans-serif;
     font-weight: 400;
 }
 
 .forecastZone {
-    fill: #fafafa;
+    fill: var(--tc-fafafa, #fafafa);
 }
 
 .forecastDivider {
-    stroke: #e5e7eb;
+    stroke: var(--tc-e5e7eb, #e5e7eb);
     stroke-width: 1;
     stroke-dasharray: 3 5;
     vector-effect: non-scaling-stroke;
 }
 
 .forecastLabel {
-    fill: #9ca3af;
+    fill: var(--tc-9ca3af, #9ca3af);
     font-size: 8.5px;
     font-family: "Inter", sans-serif;
     font-weight: 500;
@@ -244,23 +244,23 @@
 }
 
 .revenueLine {
-    stroke: #397fc2;
+    stroke: var(--tc-397fc2, #397fc2);
     stroke-width: 2;
 }
 
 .revenueForecastLine {
-    stroke: #397fc2;
+    stroke: var(--tc-397fc2, #397fc2);
     stroke-width: 2;
     stroke-dasharray: 6 6;
 }
 
 .churnLine {
-    stroke: #6558c7;
+    stroke: var(--tc-6558c7, #6558c7);
     stroke-width: 2;
 }
 
 .churnForecastLine {
-    stroke: #6558c7;
+    stroke: var(--tc-6558c7, #6558c7);
     stroke-width: 2;
     stroke-dasharray: 6 6;
 }
@@ -272,16 +272,16 @@
 }
 
 .revenueDot {
-    fill: #ffffff;
-    stroke: #397fc2;
+    fill: var(--tc-ffffff, #ffffff);
+    stroke: var(--tc-397fc2, #397fc2);
     stroke-width: 2;
     vector-effect: non-scaling-stroke;
     pointer-events: none;
 }
 
 .churnDot {
-    fill: #ffffff;
-    stroke: #6558c7;
+    fill: var(--tc-ffffff, #ffffff);
+    stroke: var(--tc-6558c7, #6558c7);
     stroke-width: 2;
     vector-effect: non-scaling-stroke;
     pointer-events: none;
@@ -292,10 +292,10 @@
     z-index: 10;
     min-width: 158px;
     padding: 10px;
-    border: 1px solid #e5e7eb;
+    border: 1px solid var(--tc-e5e7eb, #e5e7eb);
     border-radius: 10px;
-    background: #ffffff;
-    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.1);
+    background: var(--tc-ffffff, #ffffff);
+    box-shadow: 0 12px 30px var(--ts-0f172a-10, rgba(15, 23, 42, 0.1));
     pointer-events: none;
     transform: translate(-50%, calc(-100% - 10px));
 }
@@ -304,7 +304,7 @@
     margin-bottom: 7px;
     font-size: 10.5px;
     font-weight: 400;
-    color: #9ca3af;
+    color: var(--tc-9ca3af, #9ca3af);
 }
 
 .tooltipRow {
@@ -314,13 +314,13 @@
     gap: 6px;
     font-size: 11px;
     font-weight: 400;
-    color: #6b7280;
+    color: var(--tc-6b7280, #6b7280);
 }
 
 .tooltipRow strong {
     font-size: 11px;
     font-weight: 500;
-    color: #111827;
+    color: var(--tc-111827, #111827);
 }
 
 .tooltipDot {
@@ -330,20 +330,20 @@
 }
 
 .blueDot {
-    background: #397fc2;
+    background: var(--tc-397fc2, #397fc2);
 }
 
 .purpleDot {
-    background: #6558c7;
+    background: var(--tc-6558c7, #6558c7);
 }
 
 .tooltipDetail {
     margin-top: 7px;
     padding-top: 7px;
-    border-top: 1px solid #f1f5f9;
+    border-top: 1px solid var(--tc-f1f5f9, #f1f5f9);
     font-size: 10px;
     font-weight: 400;
-    color: #9ca3af;
+    color: var(--tc-9ca3af, #9ca3af);
 }
 
 .metricsGrid {
@@ -357,9 +357,9 @@
     min-width: 0;
     min-height: 92px;
     padding: 12px;
-    border: 1px solid #e5e7eb;
+    border: 1px solid var(--tc-e5e7eb, #e5e7eb);
     border-radius: 12px;
-    background: #ffffff;
+    background: var(--tc-ffffff, #ffffff);
 }
 
 .metricLabel {
@@ -368,7 +368,7 @@
     font-size: 11px;
     line-height: 1.3;
     font-weight: 400;
-    color: #6b7280;
+    color: var(--tc-6b7280, #6b7280);
     white-space: nowrap;
     text-overflow: ellipsis;
 }
@@ -379,7 +379,7 @@
     line-height: 1.2;
     font-weight: 500;
     letter-spacing: -0.03em;
-    color: #111827;
+    color: var(--tc-111827, #111827);
     white-space: nowrap;
     text-overflow: ellipsis;
 }
@@ -396,7 +396,7 @@
     font-size: 10px;
     line-height: 1.3;
     font-weight: 400;
-    color: #9ca3af;
+    color: var(--tc-9ca3af, #9ca3af);
 }
 
 @media (max-width: 1180px) {

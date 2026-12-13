@@ -3,8 +3,9 @@ import { prisma } from "@/lib/prisma";
 import { decrypt } from "@/lib/crypto";
 import { ToolError } from "@/lib/integrations/toolRequest";
 import { USAGE_MAX_AGE_MS, getUsage, readUsage } from "@/lib/usage/current";
+import { freshPosthogCredentials } from "@/lib/usage/posthogConnect";
 import { summariseUsage } from "@/lib/usage/summary";
-import { USAGE_TOOL_NAMES, fetchMixpanelUsage, type UsageTool } from "@/lib/usage/tools";
+import { USAGE_TOOL_NAMES, fetchMixpanelUsage, fetchPosthogUsage, type UsageTool } from "@/lib/usage/tools";
 
 const BATCH = 50;
 
@@ -49,8 +50,15 @@ export async function runUsageSync(workspaceId: string, provider: UsageTool) {
     const where = { workspaceId, provider, status: "connected", accessTokenEnc: row.accessTokenEnc };
     const previous = readUsage(row.metadata);
     try {
-        const credentials = JSON.parse(decrypt(row.accessTokenEnc));
-        const byEmail = await fetchMixpanelUsage(credentials);
+        let byEmail;
+        if (provider === "posthog") {
+            // An OAuth connection may need a new access token first; that changes the stored value.
+            const fresh = await freshPosthogCredentials(workspaceId, row.accessTokenEnc, JSON.parse(decrypt(row.accessTokenEnc)));
+            where.accessTokenEnc = fresh.accessTokenEnc;
+            byEmail = await fetchPosthogUsage(fresh.credentials);
+        } else {
+            byEmail = await fetchMixpanelUsage(JSON.parse(decrypt(row.accessTokenEnc)));
+        }
         const customers = await prisma.customer.findMany({
             where: { workspaceId, isDemo: false },
             select: { id: true, email: true, website: true },

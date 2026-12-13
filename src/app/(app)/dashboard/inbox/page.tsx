@@ -35,6 +35,8 @@ import {
 import type { AccountBrief, AccountBriefRequest, ThreadRead, TriageRequest, ThreadRequest } from "@/lib/ai/claudeInbox";
 import ClaudeMark from "../analytics/ClaudeMark";
 import ReplyEditor, { type ReplyEditorHandle } from "./ReplyEditor";
+import { useTheme } from "@/lib/theme";
+import { darkenHtml } from "@/lib/darkColor.mjs";
 import styles from "./inbox.module.css";
 
 type InboxResponse = {
@@ -150,6 +152,16 @@ function riskTone(account: InboxAccount) {
 }
 
 
+/** Whether a conversation matches the search box text. */
+function threadMatches(thread: InboxThread, query: string) {
+    const q = query.trim().toLowerCase();
+    if (!q) return true;
+    return [thread.customerName, thread.counterpartEmail, thread.subject, thread.preview]
+        .join(" ")
+        .toLowerCase()
+        .includes(q);
+}
+
 export default function InboxPage() {
     const router = useRouter();
     const [user, setUser] = useState<User | null>(null);
@@ -174,11 +186,12 @@ export default function InboxPage() {
     const [retrying, setRetrying] = useState<string | null>(null);
     // A notice belongs to the conversation it is about, so it doesn't follow you to another one.
     const [notice, setNotice] = useState<{ key: string; tone: "ok" | "warn" | "error"; text: string } | null>(null);
-    const [showAccount, setShowAccount] = useState(true);
-    // On narrower screens the account panel covers the conversation, so start with it closed there.
-    useEffect(() => {
-        if (window.matchMedia("(max-width: 1100px)").matches) setShowAccount(false);
-    }, []);
+    const { theme } = useTheme();
+    // On narrower windows the account panel covers part of the email, so it
+    // starts closed there (matches the 1280px breakpoint in inbox.module.css).
+    const [showAccount, setShowAccount] = useState(
+        () => typeof window === "undefined" || window.matchMedia("(min-width: 1281px)").matches
+    );
     // Remember whether the folders column was folded (same approach as the main sidebar).
     const [foldersFolded, setFoldersFolded] = useState(() => {
         if (typeof window === "undefined") return false;
@@ -566,19 +579,10 @@ export default function InboxPage() {
         return result;
     }, [threads, inFolder]);
 
-    const visible = useMemo(() => {
-        const q = query.trim().toLowerCase();
-        return threads
-            .filter((thread) => inFolder(thread, folder))
-            .filter((thread) =>
-                !q
-                    ? true
-                    : [thread.customerName, thread.counterpartEmail, thread.subject, thread.preview]
-                        .join(" ")
-                        .toLowerCase()
-                        .includes(q)
-            );
-    }, [threads, folder, query, inFolder]);
+    const visible = useMemo(
+        () => threads.filter((thread) => inFolder(thread, folder) && threadMatches(thread, query)),
+        [threads, folder, query, inFolder]
+    );
 
     const selected = threads.find((thread) => thread.key === selectedKey) ?? visible[0] ?? null;
     const draft = draftState.key === selected?.key ? draftState : { key: "", text: "", html: "" };
@@ -716,6 +720,10 @@ export default function InboxPage() {
 
     async function sendReply() {
         if (!selected || !draft.text || sending) return;
+        // Stay on this conversation after replying, even if the reply moves it
+        // out of the mailbox being shown (e.g. "Needs reply").
+        const threadKey = selected.key;
+        setSelectedKey(threadKey);
 
         if (data?.source === "demo") {
             const message: InboxMessageView = {
@@ -740,7 +748,7 @@ export default function InboxPage() {
                 preview: message.bodyText.slice(0, 140),
             }));
             replyRef.current?.clear();
-            setNotice({ key: selected.key, tone: "warn", text: "Demo data: the reply was added here but not sent." });
+            setNotice({ key: threadKey, tone: "warn", text: "Demo data: the reply was added here but not sent." });
             return;
         }
 
@@ -790,15 +798,15 @@ export default function InboxPage() {
             replyRef.current?.clear();
             setNotice(
                 json?.status === "sent"
-                    ? { key: selected.key, tone: "ok", text: "Reply sent." }
+                    ? { key: threadKey, tone: "ok", text: "Reply sent." }
                     : {
-                        key: selected.key,
+                        key: threadKey,
                         tone: json?.status === "failed" ? "error" : "warn",
                         text: json?.notice || "Reply saved but not sent.",
                     }
             );
         } catch (error) {
-            setNotice({ key: selected.key, tone: "error", text: error instanceof Error ? error.message : "Could not send the reply." });
+            setNotice({ key: threadKey, tone: "error", text: error instanceof Error ? error.message : "Could not send the reply." });
         } finally {
             setSending(false);
         }
@@ -849,7 +857,9 @@ export default function InboxPage() {
                         <button
                             key={key}
                             type="button"
-                            title={foldersFolded ? `${label}${counts[key] ? ` (${counts[key]})` : ""}` : undefined}
+                            // Named even when only the icon shows (folded, or a mid-width window).
+                            title={`${label}${counts[key] ? ` (${counts[key]})` : ""}`}
+                            aria-label={`${label}${counts[key] ? ` (${counts[key]})` : ""}`}
                             className={`${styles.folder} ${folder === key ? styles.folderActive : ""}`}
                             aria-current={folder === key ? "true" : undefined}
                             onClick={() => {
@@ -871,7 +881,14 @@ export default function InboxPage() {
                         <Search size={14} strokeWidth={1.8} aria-hidden="true" />
                         <input
                             value={query}
-                            onChange={(event) => setQuery(event.target.value)}
+                            onChange={(event) => {
+                                const next = event.target.value;
+                                setQuery(next);
+                                // Like switching mailbox: if the open conversation
+                                // doesn't match, show the first one that does.
+                                const open = threads.find((t) => t.key === selectedKey);
+                                if (open && !threadMatches(open, next)) setSelectedKey(null);
+                            }}
                             placeholder="Search conversations"
                             aria-label="Search conversations"
                         />
@@ -1099,7 +1116,9 @@ export default function InboxPage() {
                                                         <div
                                                             className={`${styles.emailBody} ${styles.emailBodyHtml}`}
                                                             // Cleaned on the server (sanitizeEmailHtml) before it is stored.
-                                                            dangerouslySetInnerHTML={{ __html: message.bodyHtml }}
+                                                            dangerouslySetInnerHTML={{
+                                                                __html: theme === "dark" ? darkenHtml(message.bodyHtml) : message.bodyHtml,
+                                                            }}
                                                         />
                                                     ) : (() => {
                                                         const { body, quoted } = splitQuotedReply(message.bodyText);
