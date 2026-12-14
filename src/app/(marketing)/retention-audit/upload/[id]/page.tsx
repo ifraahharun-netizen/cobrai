@@ -167,8 +167,9 @@ export default function RetentionAuditUploadPage() {
                         </p>
 
                         <p>
-                            Your raw CSV is not
-                            sent to OpenAI
+                            Your raw CSV is not sent
+                            to AI. Only a calculated
+                            summary goes to Claude
                         </p>
                     </div>
                 </div>

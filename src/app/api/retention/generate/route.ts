@@ -1,7 +1,11 @@
 export const runtime = "nodejs";
 
 import { NextRequest, NextResponse } from "next/server";
-import OpenAI from "openai";
+import Anthropic from "@anthropic-ai/sdk";
+import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
+import { z } from "zod";
+import { CLAUDE_BEHAVIOUR_MODEL } from "@/lib/ai/claudeCustomerBehaviour";
+import { claudeLimitResponse, recordClaudeUsage } from "@/lib/ai/claudeUsage";
 import { prisma } from "@/lib/prisma";
 import { verifyFirebaseIdToken } from "@/lib/firebaseAdmin";
 import { paymentRequiredResponse } from "@/lib/billing/access";
@@ -14,8 +18,6 @@ function bearer(req: Request) {
     if (!m) throw new Error("Unauthorized");
     return m[1];
 }
-
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
 export async function POST(req: NextRequest) {
     try {
@@ -53,8 +55,16 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ ok: false, error: "No customers found for this workspace." }, { status: 400 });
         }
 
-        // 4) REAL AI: Generate structured plan
-        const plan = await generateWithOpenAI({ customers, tier });
+        // 4) Claude writes the plan. Counts against the workspace's Claude allowance.
+        const overLimit = await claudeLimitResponse(workspaceId);
+        if (overLimit) return overLimit;
+
+        const workspace = await prisma.workspace.findUnique({
+            where: { id: workspaceId },
+            select: { currency: true },
+        });
+        const plan = await generateWithClaude({ customers, tier, currency: workspace?.currency || "GBP" });
+        await recordClaudeUsage(workspaceId, "retention_plan");
 
         // 5) Enforce tier server-side (real)
         if (tier === "starter") {
@@ -98,18 +108,34 @@ export async function POST(req: NextRequest) {
     }
 }
 
+/** What Claude returns. Lengths are checked after parsing (see below). */
+const PlanSchema = z.object({
+    name: z.string(),
+    goal: z.string(),
+    steps: z.array(z.string()),
+    reasoning: z.string(),
+    suggestedPlans: z.array(z.object({ name: z.string(), why: z.string() })),
+    actions: z.array(
+        z.object({
+            customerId: z.string().nullable(),
+            customerName: z.string().nullable(),
+            title: z.string(),
+            reason: z.string(),
+            priority: z.enum(["High", "Medium", "Low"]),
+            type: z.enum(["email", "inapp_nudge", "webhook", "hubspot_task", "stripe_retry"]),
+        })
+    ),
+});
+
 /**
- * REAL AI generator using OpenAI Responses API + Structured Outputs (json_schema)
- * - Always returns valid JSON for your DB write
- * - Grounded on your actual customers slice (no fake customers)
+ * Claude writes a structured retention plan, grounded only in this
+ * workspace's customers (no invented customers or metrics).
  */
-async function generateWithOpenAI(input: {
+async function generateWithClaude(input: {
     customers: any[];
     tier: Tier;
+    currency: string;
 }) {
-    if (!process.env.OPENAI_API_KEY) {
-        throw new Error("Missing OPENAI_API_KEY");
-    }
 
     // MUCH STRONGER CUSTOMER SIGNALS
     const compactCustomers = input.customers
@@ -148,8 +174,9 @@ async function generateWithOpenAI(input: {
                 healthScore:
                     c.healthScore ?? null,
 
+                // Stored in minor units (pence or cents); Claude gets whole amounts.
                 mrr:
-                    c.mrr ?? null,
+                    typeof c.mrr === "number" ? c.mrr / 100 : null,
 
                 churnReason:
                     c.reason ??
@@ -176,154 +203,6 @@ async function generateWithOpenAI(input: {
                     c.updatedAt ?? null,
             };
         });
-
-    const schema = {
-        name: "cobrai_retention_plan_v2",
-        strict: true,
-
-        schema: {
-            type: "object",
-
-            additionalProperties: false,
-
-            properties: {
-                name: {
-                    type: "string",
-                },
-
-                goal: {
-                    type: "string",
-                },
-
-                steps: {
-                    type: "array",
-
-                    minItems: 3,
-                    maxItems: 8,
-
-                    items: {
-                        type: "string",
-                    },
-                },
-
-                reasoning: {
-                    type: "string",
-                },
-
-                suggestedPlans: {
-                    type: "array",
-
-                    minItems: 2,
-                    maxItems: 5,
-
-                    items: {
-                        type: "object",
-
-                        additionalProperties: false,
-
-                        properties: {
-                            name: {
-                                type: "string",
-                            },
-
-                            why: {
-                                type: "string",
-                            },
-                        },
-
-                        required: [
-                            "name",
-                            "why",
-                        ],
-                    },
-                },
-
-                actions: {
-                    type: "array",
-
-                    minItems: 2,
-                    maxItems: 10,
-
-                    items: {
-                        type: "object",
-
-                        additionalProperties: false,
-
-                        properties: {
-                            customerId: {
-                                anyOf: [
-                                    { type: "string" },
-                                    { type: "null" },
-                                ],
-                            },
-
-                            customerName: {
-                                anyOf: [
-                                    { type: "string" },
-                                    { type: "null" },
-                                ],
-                            },
-
-                            title: {
-                                type: "string",
-                            },
-
-                            reason: {
-                                type: "string",
-                            },
-
-                            priority: {
-                                type: "string",
-
-                                enum: [
-                                    "High",
-                                    "Medium",
-                                    "Low",
-                                ],
-                            },
-
-                            type: {
-                                type: "string",
-
-                                enum: [
-                                    "email",
-                                    "inapp_nudge",
-                                    "webhook",
-                                    "hubspot_task",
-                                    "stripe_retry",
-                                ],
-                            },
-
-                            payload: {
-                                anyOf: [
-                                    { type: "object" },
-                                    { type: "null" },
-                                ],
-                            },
-                        },
-
-                        required: [
-                            "customerId",
-                            "customerName",
-                            "title",
-                            "reason",
-                            "priority",
-                            "type",
-                        ],
-                    },
-                },
-            },
-
-            required: [
-                "name",
-                "goal",
-                "steps",
-                "reasoning",
-                "suggestedPlans",
-                "actions",
-            ],
-        },
-    };
 
     const prompt = `
 You are Cobrai, an AI retention intelligence platform for B2B SaaS companies.
@@ -372,50 +251,37 @@ CUSTOMERS:
 ${JSON.stringify(compactCustomers, null, 2)}
 `;
 
-    const resp = await openai.responses.create({
-        model: "gpt-4o-mini",
-
-        instructions: prompt,
-
-        input: [
+    const client = new Anthropic();
+    const resp = await client.beta.messages.parse({
+        model: CLAUDE_BEHAVIOUR_MODEL,
+        max_tokens: 16000,
+        output_config: { effort: "low", format: betaZodOutputFormat(PlanSchema) },
+        betas: ["server-side-fallback-2026-07-01"],
+        fallbacks: "default",
+        system: [
+            prompt,
+            `MRR amounts are monthly, in ${input.currency}. Write money in ${input.currency} with its symbol, never another currency.`,
+            "Return 3 to 8 steps, 2 to 5 suggested plans and 2 to 10 actions. Only use customerId values from the data; use null when an action isn't about one customer.",
+        ].join("\n\n"),
+        messages: [
             {
                 role: "user",
-
-                content:
-                    "Generate a structured retention plan grounded only in the provided customer data.",
+                content: "Generate a structured retention plan grounded only in the provided customer data.",
             },
         ],
-
-        text: {
-            format: {
-                type: "json_schema",
-                json_schema: schema,
-            } as any,
-        },
-
-        max_output_tokens: 1200,
     });
 
-    const raw =
-        (resp as any).output_text as
-        | string
-        | undefined;
-
-    if (!raw) {
-        throw new Error(
-            "OpenAI returned no output_text"
-        );
+    if (resp.stop_reason === "refusal") {
+        throw new Error("Claude declined to write this plan.");
     }
 
-    let parsed: any;
-
-    try {
-        parsed = JSON.parse(raw);
-    } catch {
-        throw new Error(
-            "OpenAI output was not valid JSON"
-        );
+    const parsed = resp.parsed_output;
+    if (!parsed) {
+        throw new Error("Claude returned a plan in the wrong format.");
     }
+
+    // Only keep customer ids that are really this workspace's customers.
+    const knownIds = new Set(input.customers.map((c) => String(c.id)));
 
     const plan = {
         name: String(
@@ -438,17 +304,12 @@ ${JSON.stringify(compactCustomers, null, 2)}
             parsed.reasoning ?? ""
         ),
 
-        suggestedPlans: Array.isArray(
-            parsed.suggestedPlans
-        )
-            ? parsed.suggestedPlans
-            : [],
+        suggestedPlans: parsed.suggestedPlans.slice(0, 5),
 
-        actions: Array.isArray(
-            parsed.actions
-        )
-            ? parsed.actions
-            : [],
+        actions: parsed.actions.slice(0, 10).map((a) => ({
+            ...a,
+            customerId: a.customerId && knownIds.has(a.customerId) ? a.customerId : null,
+        })),
     };
 
     if (!plan.steps.length) {

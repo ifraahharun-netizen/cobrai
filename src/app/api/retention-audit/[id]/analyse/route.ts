@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { prisma } from "@/lib/prisma";
+import { ratelimit } from "@/lib/rateLimit";
 import { generateAuditNarrative } from "@/lib/retention-audit/ai";
 import { analyseRetentionDataset } from "@/lib/retention-audit/scoring";
 import {
@@ -54,6 +55,15 @@ export async function POST(
             return NextResponse.json(
                 { error: "This analysis link is invalid." },
                 { status: 403 },
+            );
+        }
+
+        // Public page: each analysis calls Claude, so re-runs are limited.
+        const { success } = await ratelimit.limit(`retention-audit-analyse:${id}`);
+        if (!success) {
+            return NextResponse.json(
+                { error: "Too many analyses for this upload. Please wait a minute." },
+                { status: 429 },
             );
         }
 

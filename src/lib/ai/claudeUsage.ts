@@ -8,7 +8,7 @@ import {
     claudeUsageWindowStart,
 } from "@/lib/ai/claudeUsageRules";
 
-export type ClaudeUsageType = "metrics_read" | "metrics_ask" | "customer_behaviour" | "email_draft" | "outcomes_read" | "workspace_insights" | "inbox_triage" | "inbox_summary" | "inbox_draft" | "inbox_account";
+export type ClaudeUsageType = "metrics_read" | "metrics_ask" | "customer_behaviour" | "email_draft" | "outcomes_read" | "workspace_insights" | "inbox_triage" | "inbox_summary" | "inbox_draft" | "inbox_account" | "retention_plan" | "recovery_queue";
 
 /**
  * Checks the workspace's Claude allowance (monthly, or for the whole trial). Returns a 429 response when
