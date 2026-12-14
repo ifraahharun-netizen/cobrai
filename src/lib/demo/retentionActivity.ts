@@ -75,7 +75,7 @@ const progressBreakdown: DemoRetentionActivityRow[] = [
         email: "finance@acmegroups.co.uk",
         action: "Triggered billing recovery workflow",
         aiReason:
-            "OpenAI reasoning detected two failed renewal attempts within 48 hours while product usage remained stable. Cobrai classified the risk as billing friction rather than product dissatisfaction.",
+            "Claude detected two failed renewal attempts within 48 hours while product usage remained stable. Cobrai classified the risk as billing friction rather than product dissatisfaction.",
         aiRecommendation:
             "Update the card, send a billing recovery email, and notify the account owner if the invoice remains unpaid.",
         aiSignals: [
@@ -98,7 +98,7 @@ const progressBreakdown: DemoRetentionActivityRow[] = [
         email: "ops@northstarai.co",
         action: "Sent re-engagement email",
         aiReason:
-            "OpenAI reasoning found weekly active users down 38% over 21 days, with fewer team invites and lower dashboard usage from the admin account.",
+            "Claude found weekly active users down 38% over 21 days, with fewer team invites and lower dashboard usage from the admin account.",
         aiRecommendation:
             "Send a re-engagement email focused on feature adoption and offer a short success review.",
         aiSignals: [
@@ -121,7 +121,7 @@ const progressBreakdown: DemoRetentionActivityRow[] = [
         email: "billing@peakops.io",
         action: "Created card update link",
         aiReason:
-            "OpenAI reasoning detected a failed card charge on renewal day and an expired payment method warning that was not resolved by the customer.",
+            "Claude detected a failed card charge on renewal day and an expired payment method warning that was not resolved by the customer.",
         aiRecommendation:
             "Open the card update page and send a short billing update to the finance contact.",
         aiSignals: [
@@ -144,7 +144,7 @@ const progressBreakdown: DemoRetentionActivityRow[] = [
         email: "billing@peakops.io",
         action: "Recovered failed renewal payment",
         aiReason:
-            "OpenAI reasoning confirmed the invoice was paid after the billing contact opened the recovery email and updated the payment method.",
+            "Claude confirmed the invoice was paid after the billing contact opened the recovery email and updated the payment method.",
         aiRecommendation:
             "Mark the account as recovered and continue monitoring renewal behaviour for the next billing cycle.",
         aiSignals: [
@@ -167,7 +167,7 @@ const progressBreakdown: DemoRetentionActivityRow[] = [
         email: "success@clearpathlabs.com",
         action: "Sent executive retention check-in",
         aiReason:
-            "OpenAI reasoning linked slowed expansion activity with delayed support responses and a 24% decline in collaboration workflow usage.",
+            "Claude linked slowed expansion activity with delayed support responses and a 24% decline in collaboration workflow usage.",
         aiRecommendation:
             "Send an executive check-in, acknowledge support delays, and offer a focused adoption review.",
         aiSignals: [
@@ -190,7 +190,7 @@ const progressBreakdown: DemoRetentionActivityRow[] = [
         email: "admin@orbitstack.dev",
         action: "Sent billing recovery email",
         aiReason:
-            "OpenAI reasoning identified a renewal risk caused by an expired payment method and no billing portal activity after the first reminder.",
+            "Claude identified a renewal risk caused by an expired payment method and no billing portal activity after the first reminder.",
         aiRecommendation:
             "Send a concise payment recovery email and escalate to the account owner if there is no response within 24 hours.",
         aiSignals: [
@@ -213,7 +213,7 @@ const progressBreakdown: DemoRetentionActivityRow[] = [
         email: "team@novaworks.co",
         action: "Sent re-engagement email",
         aiReason:
-            "OpenAI reasoning detected no login activity for 12 days, declining seat usage, and lower feature adoption across the newest team members.",
+            "Claude detected no login activity for 12 days, declining seat usage, and lower feature adoption across the newest team members.",
         aiRecommendation:
             "Send an onboarding-focused re-engagement email and recommend a short product walkthrough.",
         aiSignals: [
@@ -236,7 +236,7 @@ const progressBreakdown: DemoRetentionActivityRow[] = [
         email: "ops@lumahealth.io",
         action: "Sent adoption recovery email",
         aiReason:
-            "OpenAI reasoning found onboarding completion down across recently added users, with only one active admin session in the last 10 days.",
+            "Claude found onboarding completion down across recently added users, with only one active admin session in the last 10 days.",
         aiRecommendation:
             "Send an adoption recovery email highlighting the fastest path to value for new users.",
         aiSignals: [
@@ -259,7 +259,7 @@ const progressBreakdown: DemoRetentionActivityRow[] = [
         email: "growth@cobaltcrm.com",
         action: "Sent expansion risk check-in",
         aiReason:
-            "OpenAI reasoning detected a drop in power-user sessions after pricing-page visits increased, suggesting uncertainty around plan value.",
+            "Claude detected a drop in power-user sessions after pricing-page visits increased, suggesting uncertainty around plan value.",
         aiRecommendation:
             "Send a value-focused check-in and offer to review the account before renewal.",
         aiSignals: [
@@ -282,7 +282,7 @@ const progressBreakdown: DemoRetentionActivityRow[] = [
         email: "hello@cedarworks.co",
         action: "Sent silent churn recovery email",
         aiReason:
-            "OpenAI reasoning flagged silent churn risk after workspace activity dropped steadily without any support tickets or cancellation messages.",
+            "Claude flagged silent churn risk after workspace activity dropped steadily without any support tickets or cancellation messages.",
         aiRecommendation:
             "Send a low-friction check-in asking whether the team needs help getting value from the product.",
         aiSignals: [
@@ -346,7 +346,7 @@ export function getDemoRetentionActivity(): DemoRetentionActivityResponse {
         connectedIntegrations: ["stripe", "hubspot", "resend"],
         kpis,
         aiInsight: {
-            headline: "OpenAI reasoning found billing friction and usage decline driving retention risk",
+            headline: "Claude found billing friction and usage decline driving retention risk",
             summary:
                 "The highest-risk accounts are not all at risk for the same reason. Billing failures are recoverable quickly, while declining activity and slower expansion signals need human follow-up before renewal pressure builds.",
             confidence: "High",

@@ -63,8 +63,7 @@ export async function checkAiUsageLimit(args: {
     const used = await prisma.aiUsageRun.count({
         where: {
             workspaceId: args.workspaceId,
-            // Insights runs: "openai" before the move to Claude, then "claude_insights".
-            source: { in: ["openai", "claude_insights"] },
+            source: "claude_insights",
             createdAt: {
                 gte: startOfMonth(),
             },

@@ -452,13 +452,13 @@ export default function AccountsAtRiskClient() {
             return {
                 ...row,
 
-                // OPENAI-FIRST REASONING
+                // CLAUDE-FIRST REASONING
                 reasonLabel:
                     aiReason.length > 0
                         ? aiReason
                         : fallbackReason,
 
-                // OPENAI-FIRST ACTION
+                // CLAUDE-FIRST ACTION
                 nextAction:
                     aiTitle.length > 0
                         ? aiTitle

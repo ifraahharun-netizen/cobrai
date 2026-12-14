@@ -1051,7 +1051,8 @@ export default function RetentionAuditPage() {
                         >
                             Your raw CSV is processed
                             securely and is not sent
-                            to OpenAI.
+                            to AI. Only a calculated
+                            summary goes to Claude.
                         </small>
                     </form>
                 </section>
