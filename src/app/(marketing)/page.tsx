@@ -52,9 +52,6 @@ export default function HomePage() {
                             <AuthButton view="signup" className={styles.btnPrimary}>
                                 Start free trial
                             </AuthButton>
-                            <Link href="/retention-audit" className={styles.btnSecondary}>
-                                Request a retention audit
-                            </Link>
                         </div>
                         <p className={styles.heroNote}>14-day free trial · No credit card required</p>
                     </div>

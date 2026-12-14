@@ -11,7 +11,6 @@ export default function MarketingHeader() {
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
     const isHomeActive = pathname === "/";
-    const isRetentionAuditActive = pathname === "/retention-audit";
 
     useEffect(() => {
         const handleResize = () => {
@@ -51,13 +50,6 @@ export default function MarketingHeader() {
                 </nav>
 
                 <div className="headerActions">
-                    <Link
-                        href="/retention-audit"
-                        className={`headerGhostBtn ${isRetentionAuditActive ? "active" : ""}`}
-                    >
-                        Request retention audit
-                    </Link>
-
                     <Link href="/login" className="headerGhostBtn">
                         Log in
                     </Link>
@@ -95,14 +87,6 @@ export default function MarketingHeader() {
                         onClick={closeMenu}
                     >
                         Home
-                    </Link>
-
-                    <Link
-                        href="/retention-audit"
-                        className={isRetentionAuditActive ? "mobileNavActive" : ""}
-                        onClick={closeMenu}
-                    >
-                        Request retention audit
                     </Link>
 
                     <div className="mobileMenuDivider" />

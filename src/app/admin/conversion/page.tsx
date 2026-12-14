@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 
 import { prisma } from "@/lib/prisma";
-import { isRetentionAuditAdmin } from "@/lib/retention-audit/admin-auth";
+import { isAdmin } from "@/lib/admin/auth";
 import { CONVERSION_EVENTS, type ConversionEventName } from "@/lib/billing/conversion";
 
 export const dynamic = "force-dynamic";
@@ -37,7 +37,7 @@ export default async function ConversionPage({
 }: {
     searchParams: Promise<{ days?: string }>;
 }) {
-    if (!(await isRetentionAuditAdmin())) redirect("/admin/retention-audits/login");
+    if (!(await isAdmin())) redirect("/admin/login");
 
     const { days: daysParam } = await searchParams;
     const days = [7, 30, 90].includes(Number(daysParam)) ? Number(daysParam) : 30;
