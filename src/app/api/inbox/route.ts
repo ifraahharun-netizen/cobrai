@@ -156,12 +156,15 @@ export async function GET(req: Request) {
 
         const threads = buildThreads(rows);
 
-        // Starred and archived conversations.
+        // Starred, archived and binned conversations.
         if (!setupRequired) {
             try {
                 const states = await prisma.inboxThreadState.findMany({
-                    where: { workspaceId, OR: [{ starredAt: { not: null } }, { archivedAt: { not: null } }] },
-                    select: { threadKey: true, starredAt: true, archivedAt: true },
+                    where: {
+                        workspaceId,
+                        OR: [{ starredAt: { not: null } }, { archivedAt: { not: null } }, { deletedAt: { not: null } }],
+                    },
+                    select: { threadKey: true, starredAt: true, archivedAt: true, deletedAt: true },
                 });
                 const byKey = new Map(states.map((state) => [state.threadKey, state]));
                 for (const thread of threads) {
@@ -170,6 +173,11 @@ export async function GET(req: Request) {
                     // Archived until a message arrives after it was archived.
                     if (state?.archivedAt) {
                         thread.archived = new Date(thread.lastAt).getTime() <= state.archivedAt.getTime();
+                    }
+                    // In the Bin until a message arrives after it was deleted, so a
+                    // customer's new reply is never missed.
+                    if (state?.deletedAt) {
+                        thread.deleted = new Date(thread.lastAt).getTime() <= state.deletedAt.getTime();
                     }
                 }
             } catch (error) {
