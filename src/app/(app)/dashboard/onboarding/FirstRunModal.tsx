@@ -2,7 +2,7 @@
 
 import { startIntegrationConnect } from "@/lib/integrations/startConnect.client";
 import { useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { onAuthStateChanged, type User } from "firebase/auth";
 import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
 import { SiHubspot, SiStripe, SiResend } from "react-icons/si";
@@ -22,6 +22,9 @@ type IntegrationState = {
 export default function FirstRunModal() {
     const router = useRouter();
 
+    // The inbox fills the screen and its Send button sits bottom right, where
+    // the floating card would cover it.
+    const onInbox = (usePathname() ?? "").startsWith("/dashboard/inbox");
     const [user, setUser] = useState<User | null>(null);
     const [loading, setLoading] = useState(true);
     const [showModal, setShowModal] = useState(false);
@@ -180,7 +183,7 @@ export default function FirstRunModal() {
 
     return (
         <>
-            {!showModal ? (
+            {!showModal && !onInbox ? (
                 <button
                     type="button"
                     className={styles.floatingOnboardingCard}

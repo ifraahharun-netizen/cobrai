@@ -82,6 +82,8 @@ function CobraiMark({ size = 13 }: { size?: number }) {
 function initials(name: string) {
     return name
         .split(/[\s@.]+/)
+        // Only words that start with a letter or digit: "Sam (billing)" is "SB", not "S(".
+        .map((part) => part.replace(/^[^\p{L}\p{N}]+/u, ""))
         .filter(Boolean)
         .slice(0, 2)
         .map((part) => part[0]?.toUpperCase())
@@ -1214,7 +1216,16 @@ export default function InboxPage() {
                                         <div className={styles.composeField}>
                                             <span>To</span>
                                             <b>
-                                                {selected.customerName} &lt;{selected.counterpartEmail}&gt;
+                                                {/* The person being replied to: a colleague who wrote in
+                                                    has their own name, not the company's. */}
+                                                {[...selected.messages]
+                                                    .reverse()
+                                                    .find(
+                                                        (m) =>
+                                                            m.direction === "inbound" &&
+                                                            m.fromEmail.toLowerCase() === selected.counterpartEmail.toLowerCase()
+                                                    )?.fromName || selected.customerName}{" "}
+                                                &lt;{selected.counterpartEmail}&gt;
                                             </b>
                                         </div>
                                         <div className={styles.composeField}>
