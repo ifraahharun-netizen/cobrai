@@ -53,6 +53,8 @@ export type InboxMessageView = {
     channel?: InboxChannel | null;
     /** Why an email we sent didn't arrive, in plain words. */
     failureReason?: string | null;
+    /** What the email provider reported for a reply sent from the inbox. */
+    delivery?: "delivered" | "bounced" | "complained" | null;
 };
 
 import { getDemoAccounts } from "./demo/story";

@@ -6,6 +6,7 @@ import { onAuthStateChanged, type User } from "firebase/auth";
 import {
     AlertCircle,
     AlertTriangle,
+    Check,
     Archive,
     CornerUpLeft,
     PanelLeftClose,
@@ -1153,6 +1154,7 @@ export default function InboxPage() {
                                                     {mine &&
                                                     (message.openedAt ||
                                                         message.clickedAt ||
+                                                        message.delivery === "delivered" ||
                                                         message.status === "failed" ||
                                                         message.status === "not_sent") ? (
                                                         <footer className={styles.meta}>
@@ -1168,6 +1170,7 @@ export default function InboxPage() {
                                                                 retention email would only bounce again. */}
                                                             {message.source === "inbox" &&
                                                             (message.status === "failed" || message.status === "not_sent") &&
+                                                            !message.delivery &&
                                                             data?.source === "live" ? (
                                                                 <button
                                                                     type="button"
@@ -1177,6 +1180,11 @@ export default function InboxPage() {
                                                                 >
                                                                     {retrying === message.id ? "Sending…" : "Send again"}
                                                                 </button>
+                                                            ) : null}
+                                                            {message.delivery === "delivered" && !message.openedAt ? (
+                                                                <span>
+                                                                    <Check size={12} aria-hidden="true" /> Delivered
+                                                                </span>
                                                             ) : null}
                                                             {message.openedAt ? (
                                                                 <span>

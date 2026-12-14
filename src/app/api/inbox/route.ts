@@ -19,6 +19,12 @@ type Row = InboxMessageView & {
 /** Retention email statuses that mean it didn't reach the customer. */
 const FAILED_EMAIL_STATUSES = ["failed", "bounced", "complained"];
 
+function failureReasonFor(status: string) {
+    if (status === "bounced") return "Bounced: this address couldn't receive it. Check the customer's email on their account.";
+    if (status === "complained") return "The customer marked it as spam.";
+    return null;
+}
+
 /** True when the inbox table hasn't been created yet (migration not applied). */
 function isMissingTable(error: unknown) {
     return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2021";
@@ -94,12 +100,7 @@ export async function GET(req: Request) {
                     : FAILED_EMAIL_STATUSES.includes(execution.status)
                       ? "failed"
                       : "sent",
-                failureReason:
-                    execution.status === "bounced"
-                        ? "Bounced: this address couldn't receive it. Check the customer's email on their account."
-                        : execution.status === "complained"
-                          ? "The customer marked it as spam."
-                          : null,
+                failureReason: failureReasonFor(execution.status),
                 read: true,
                 openedAt: execution.openedAt?.toISOString() ?? null,
                 clickedAt: execution.clickedAt?.toISOString() ?? null,
@@ -132,7 +133,15 @@ export async function GET(req: Request) {
                     bodyText: message.bodyText,
                     bodyHtml: message.bodyHtml,
                     createdAt: message.createdAt.toISOString(),
-                    status: message.status,
+                    // Bounced or complained replies show as failed, with the reason.
+                    status: FAILED_EMAIL_STATUSES.includes(message.status)
+                        ? "failed"
+                        : message.status === "delivered" ? "sent" : message.status,
+                    delivery:
+                        message.status === "delivered" || message.status === "bounced" || message.status === "complained"
+                            ? message.status
+                            : null,
+                    failureReason: failureReasonFor(message.status),
                     channel: normaliseChannel(message.channel),
                     read: Boolean(message.readAt) || message.direction !== "inbound",
                     archived: Boolean(message.archivedAt),

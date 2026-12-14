@@ -8,6 +8,34 @@ import { FAILED_STATUSES, SUCCESS_STATUSES } from "@/lib/live/refreshActionOutco
 // An action that already has a result keeps it; engagement events only update pending ones.
 const RESULT_STATUSES = [...SUCCESS_STATUSES, ...FAILED_STATUSES];
 
+/**
+ * Delivery status for a reply sent from the inbox: "sent" becomes "delivered",
+ * and a bounce or spam complaint wins over either. Returns null when the email
+ * isn't an inbox reply, so the action lookup below runs instead.
+ */
+async function updateInboxReplyStatus(emailId: string, eventType: string) {
+    const message = await prisma.inboxMessage.findFirst({
+        where: { providerMessageId: emailId, direction: "outbound" },
+        select: { id: true },
+    });
+    if (!message) return null;
+
+    const next =
+        eventType === "email.delivered" ? "delivered"
+            : eventType === "email.bounced" ? "bounced"
+                : eventType === "email.complained" ? "complained"
+                    : null;
+    if (!next) return { id: message.id, updated: false };
+
+    // Events can arrive out of order: never let "delivered" undo a bounce.
+    const from = next === "delivered" ? ["sent"] : ["sent", "delivered"];
+    const result = await prisma.inboxMessage.updateMany({
+        where: { id: message.id, status: { in: from } },
+        data: { status: next },
+    });
+    return { id: message.id, updated: result.count > 0, status: next };
+}
+
 export async function POST(req: NextRequest) {
     try {
         const secret = process.env.RESEND_WEBHOOK_SECRET;
@@ -84,6 +112,12 @@ export async function POST(req: NextRequest) {
                 ok: true,
                 skipped: "No email ID",
             });
+        }
+
+        // Replies sent from the inbox are stored as inbox messages, not actions.
+        const inboxUpdate = await updateInboxReplyStatus(emailId, eventType);
+        if (inboxUpdate) {
+            return NextResponse.json({ ok: true, inbox: inboxUpdate });
         }
 
         const execution = await prisma.actionExecution.findFirst({
