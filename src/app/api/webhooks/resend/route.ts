@@ -10,8 +10,9 @@ const RESULT_STATUSES = [...SUCCESS_STATUSES, ...FAILED_STATUSES];
 
 /**
  * Delivery status for a reply sent from the inbox: "sent" becomes "delivered",
- * and a bounce or spam complaint wins over either. Returns null when the email
- * isn't an inbox reply, so the action lookup below runs instead.
+ * and a bounce or spam complaint wins over either. Opens and clicks keep their
+ * first time (an open also proves it was delivered). Returns null when the
+ * email isn't an inbox reply, so the action lookup below runs instead.
  */
 async function updateInboxReplyStatus(emailId: string, eventType: string) {
     const message = await prisma.inboxMessage.findFirst({
@@ -19,6 +20,22 @@ async function updateInboxReplyStatus(emailId: string, eventType: string) {
         select: { id: true },
     });
     if (!message) return null;
+
+    const now = new Date();
+
+    if (eventType === "email.opened" || eventType === "email.clicked") {
+        const updates = [
+            prisma.inboxMessage.updateMany({ where: { id: message.id, openedAt: null }, data: { openedAt: now } }),
+            prisma.inboxMessage.updateMany({ where: { id: message.id, status: "sent" }, data: { status: "delivered" } }),
+        ];
+        if (eventType === "email.clicked") {
+            updates.push(
+                prisma.inboxMessage.updateMany({ where: { id: message.id, clickedAt: null }, data: { clickedAt: now } })
+            );
+        }
+        const results = await prisma.$transaction(updates);
+        return { id: message.id, updated: results.some((r) => r.count > 0), event: eventType };
+    }
 
     const next =
         eventType === "email.delivered" ? "delivered"
