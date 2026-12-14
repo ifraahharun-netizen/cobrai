@@ -15,7 +15,7 @@ export async function POST(req: Request) {
         const threadKey = typeof body?.threadKey === "string" ? body.threadKey.slice(0, 500) : "";
         const action = body?.action;
 
-        if (!threadKey || !["read", "archive", "unarchive", "star", "unstar", "delete", "restore"].includes(String(action))) {
+        if (!threadKey || !["read", "archive", "unarchive", "star", "unstar", "delete", "restore", "purge"].includes(String(action))) {
             return NextResponse.json({ error: "Invalid request." }, { status: 400 });
         }
 
@@ -29,6 +29,22 @@ export async function POST(req: Request) {
                 create: { workspaceId, threadKey, starredAt },
                 update: { starredAt },
             });
+        } else if (action === "purge") {
+            // Only from the Bin, so nothing is erased by a single stray click.
+            const state = await prisma.inboxThreadState.findUnique({
+                where: { workspaceId_threadKey: { workspaceId, threadKey } },
+                select: { deletedAt: true },
+            });
+            if (!state?.deletedAt) {
+                return NextResponse.json({ error: "Move the conversation to the Bin first." }, { status: 409 });
+            }
+            await prisma.$transaction([
+                prisma.inboxMessage.deleteMany({ where: { ...where, createdAt: { lte: now } } }),
+                prisma.inboxThreadState.update({
+                    where: { workspaceId_threadKey: { workspaceId, threadKey } },
+                    data: { purgedAt: now, deletedAt: null, archivedAt: null, starredAt: null },
+                }),
+            ]);
         } else if (action === "delete" || action === "restore") {
             // Moved to the Bin, not erased: retention emails in the conversation
             // still count towards outcomes, and it can be restored.

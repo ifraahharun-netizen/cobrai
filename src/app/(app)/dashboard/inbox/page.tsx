@@ -23,6 +23,7 @@ import {
     Search,
     Send,
     Star,
+    Trash,
     Trash2,
     Undo2,
     X,
@@ -47,6 +48,8 @@ type InboxResponse = {
     threads: InboxThread[];
     setupRequired: boolean;
     sender?: { name: string; company: string };
+    /** More, older emails exist than were loaded. */
+    hasMore?: boolean;
 };
 
 /** Claude's sorting of a conversation that's waiting on a reply. */
@@ -223,6 +226,10 @@ export default function InboxPage() {
 
     useEffect(() => onAuthStateChanged(getFirebaseAuth(), setUser), []);
 
+    // How many pages of email to load ("Load older emails" adds one).
+    const [pages, setPages] = useState(1);
+    const [loadingOlder, setLoadingOlder] = useState(false);
+
     useEffect(() => {
         if (!user) return;
         let cancelled = false;
@@ -233,7 +240,7 @@ export default function InboxPage() {
             loading = true;
             try {
                 const token = await user!.getIdToken();
-                const res = await fetch("/api/inbox", {
+                const res = await fetch(`/api/inbox?pages=${pages}`, {
                     cache: "no-store",
                     headers: { Authorization: `Bearer ${token}` },
                 });
@@ -251,6 +258,7 @@ export default function InboxPage() {
                 }
             } finally {
                 loading = false;
+                if (!cancelled) setLoadingOlder(false);
             }
         }
 
@@ -271,7 +279,7 @@ export default function InboxPage() {
             window.clearInterval(timer);
             document.removeEventListener("visibilitychange", onVisible);
         };
-    }, [user]);
+    }, [user, pages]);
 
     const threads = useMemo(() => data?.threads ?? [], [data]);
 
@@ -613,7 +621,7 @@ export default function InboxPage() {
     /** Returns an error message if the change couldn't be saved. */
     async function threadAction(
         thread: InboxThread,
-        action: "read" | "archive" | "unarchive" | "star" | "unstar" | "delete" | "restore"
+        action: "read" | "archive" | "unarchive" | "star" | "unstar" | "delete" | "restore" | "purge"
     ): Promise<string | null> {
         if (data?.source !== "live" || !user) return null;
         try {
@@ -689,6 +697,27 @@ export default function InboxPage() {
             updateThread(thread.key, (t) => ({ ...t, deleted: !remove }));
             setNotice({ key: thread.key, tone: "error", text: error });
         }
+    }
+
+    /** Erase a conversation in the Bin. Retention emails still count in Outcomes. */
+    async function deleteForever(thread: InboxThread) {
+        if (
+            !window.confirm(
+                "Delete this conversation forever? Its emails are removed from the Inbox and can't be restored. Retention emails still count in Outcomes."
+            )
+        ) {
+            return;
+        }
+        const error = await threadAction(thread, "purge");
+        if (error) {
+            setNotice({ key: thread.key, tone: "error", text: error });
+            return;
+        }
+        setSelectedKey(null);
+        setNotice(null);
+        setData((current) =>
+            current ? { ...current, threads: current.threads.filter((t) => t.key !== thread.key) } : current
+        );
     }
 
     /** Send a reply that failed or was only saved, as it was written. */
@@ -985,6 +1014,20 @@ export default function InboxPage() {
                             </button>
                             </div>
                         ))}
+
+                        {data?.hasMore && !query.trim() ? (
+                            <button
+                                type="button"
+                                className={styles.loadOlder}
+                                onClick={() => {
+                                    setLoadingOlder(true);
+                                    setPages((n) => n + 1);
+                                }}
+                                disabled={loadingOlder}
+                            >
+                                {loadingOlder ? "Loading…" : "Load older emails"}
+                            </button>
+                        ) : null}
                     </div>
                 </section>
 
@@ -1058,6 +1101,17 @@ export default function InboxPage() {
                                             <Trash2 size={15} strokeWidth={1.8} aria-hidden="true" />
                                         )}
                                     </button>
+                                    {selected.deleted && data?.source === "live" ? (
+                                        <button
+                                            type="button"
+                                            className={`${styles.iconButton} ${styles.iconButtonDanger}`}
+                                            onClick={() => void deleteForever(selected)}
+                                            aria-label="Delete forever"
+                                            title="Delete forever"
+                                        >
+                                            <Trash size={15} strokeWidth={1.8} aria-hidden="true" />
+                                        </button>
+                                    ) : null}
                                     <button
                                         type="button"
                                         className={`${styles.iconButton} ${showAccount && panelTab === "claude" ? styles.iconButtonOn : ""}`}

@@ -1022,6 +1022,9 @@ model InboxThreadState {
   archivedAt  DateTime?
   /// Set when the conversation is moved to the Bin; a newer message brings it back.
   deletedAt   DateTime?
+  /// "Delete forever": inbox messages up to this time were erased, and retention
+  /// emails up to it are hidden in the inbox (they still count in Outcomes).
+  purgedAt    DateTime?
   updatedAt   DateTime  @updatedAt
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
