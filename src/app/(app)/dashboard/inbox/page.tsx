@@ -22,10 +22,12 @@ import {
     MousePointerClick,
     Search,
     Send,
+    SquarePen,
     Star,
     Trash,
     Trash2,
     Undo2,
+    UserPlus,
     X,
 } from "lucide-react";
 import { getFirebaseAuth } from "@/lib/firebase.client";
@@ -39,6 +41,7 @@ import {
 import type { AccountBrief, AccountBriefRequest, ThreadRead, TriageRequest, ThreadRequest } from "@/lib/ai/claudeInbox";
 import ClaudeMark from "../analytics/ClaudeMark";
 import ReplyEditor, { type ReplyEditorHandle } from "./ReplyEditor";
+import ComposeDialog, { type ComposeResult } from "./ComposeDialog";
 import { useTheme } from "@/lib/theme";
 import { darkenHtml } from "@/lib/darkColor.mjs";
 import styles from "./inbox.module.css";
@@ -229,6 +232,10 @@ export default function InboxPage() {
     // How many pages of email to load ("Load older emails" adds one).
     const [pages, setPages] = useState(1);
     const [loadingOlder, setLoadingOlder] = useState(false);
+    // Bumped to load the inbox again now, e.g. after composing a new email.
+    const [reloadTick, setReloadTick] = useState(0);
+    const [composing, setComposing] = useState(false);
+    const [addingAccount, setAddingAccount] = useState<string | null>(null);
 
     useEffect(() => {
         if (!user) return;
@@ -279,7 +286,7 @@ export default function InboxPage() {
             window.clearInterval(timer);
             document.removeEventListener("visibilitychange", onVisible);
         };
-    }, [user, pages]);
+    }, [user, pages, reloadTick]);
 
     const threads = useMemo(() => data?.threads ?? [], [data]);
 
@@ -864,6 +871,53 @@ export default function InboxPage() {
         }
     }
 
+    function onComposed(result: ComposeResult) {
+        setComposing(false);
+        setFolder("all");
+        setQuery("");
+        setSelectedKey(result.threadKey);
+        const added = result.account ? ` ${result.account.name} is in your Accounts.` : "";
+        setNotice(
+            result.status === "sent"
+                ? { key: result.threadKey, tone: "ok", text: `Email sent.${added}` }
+                : {
+                    key: result.threadKey,
+                    tone: "error",
+                    text: `${result.notice || "The email couldn't be sent."} Use Send again to retry.${added}`,
+                }
+        );
+        setReloadTick((tick) => tick + 1);
+    }
+
+    /** "Add to accounts": makes the person in this conversation an account. */
+    async function addToAccounts(thread: InboxThread) {
+        if (!user || addingAccount) return;
+        setAddingAccount(thread.key);
+        try {
+            const contact = [...thread.messages]
+                .reverse()
+                .find((m) => m.direction === "inbound" && m.fromEmail.toLowerCase() === thread.counterpartEmail.toLowerCase());
+            const token = await user.getIdToken();
+            const res = await fetch("/api/inbox/contact", {
+                method: "POST",
+                headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+                body: JSON.stringify({ email: thread.counterpartEmail, name: contact?.fromName || null }),
+            });
+            const json = (await res.json().catch(() => null)) as { account?: { name: string }; error?: string } | null;
+            if (!res.ok || !json?.account) throw new Error(json?.error || "Could not add this to your accounts.");
+            setNotice({ key: thread.key, tone: "ok", text: `${json.account.name} is in your Accounts.` });
+            setReloadTick((tick) => tick + 1);
+        } catch (error) {
+            setNotice({
+                key: thread.key,
+                tone: "error",
+                text: error instanceof Error ? error.message : "Could not add this to your accounts.",
+            });
+        } finally {
+            setAddingAccount(null);
+        }
+    }
+
     return (
         <main className={styles.page}>
             <header className={styles.header}>
@@ -871,8 +925,24 @@ export default function InboxPage() {
                     <h1 className={styles.title}>Inbox</h1>
                     <p className={styles.subtitle}>Retention emails you&apos;ve sent and the replies customers send back.</p>
                 </div>
-                {data?.source === "demo" ? <span className={styles.demoBadge}>Demo data</span> : null}
+                <div className={styles.headerActions}>
+                    {data?.source === "demo" ? <span className={styles.demoBadge}>Demo data</span> : null}
+                    {data?.source === "live" && user ? (
+                        <button type="button" className={styles.buttonPrimary} onClick={() => setComposing(true)}>
+                            <SquarePen size={14} strokeWidth={1.8} aria-hidden="true" />
+                            Compose
+                        </button>
+                    ) : null}
+                </div>
             </header>
+
+            {composing && user ? (
+                <ComposeDialog
+                    getToken={() => user.getIdToken()}
+                    onClose={() => setComposing(false)}
+                    onSent={onComposed}
+                />
+            ) : null}
 
             {data?.setupRequired ? (
                 <div className={styles.banner} role="status">
@@ -1360,6 +1430,8 @@ export default function InboxPage() {
                         onTab={setPanelTab}
                         claude={renderClaudeTab(selected)}
                         onOpenAccount={(id) => router.push(`/dashboard/accounts-at-risk/${id}`)}
+                        onAddAccount={data?.source === "live" ? () => void addToAccounts(selected) : undefined}
+                        adding={addingAccount === selected.key}
                         onClose={() => setShowAccount(false)}
                     />
                 ) : null}
@@ -1374,10 +1446,14 @@ function AccountPanel({
     onTab,
     claude,
     onOpenAccount,
+    onAddAccount,
+    adding,
     onClose,
 }: {
     thread: InboxThread;
     onClose: () => void;
+    onAddAccount?: () => void;
+    adding?: boolean;
     tab: "account" | "claude";
     onTab: (tab: "account" | "claude") => void;
     claude: React.ReactNode;
@@ -1533,6 +1609,17 @@ function AccountPanel({
                             {thread.counterpartEmail} doesn&apos;t match a customer in Cobrai, so there&apos;s no risk or billing
                             data for this conversation.
                         </p>
+                        {onAddAccount ? (
+                            <button
+                                type="button"
+                                className={`${styles.button} ${styles.addAccount}`}
+                                onClick={onAddAccount}
+                                disabled={adding}
+                            >
+                                <UserPlus size={14} strokeWidth={1.8} aria-hidden="true" />
+                                {adding ? "Adding…" : "Add to Accounts"}
+                            </button>
+                        ) : null}
                     </section>
                 </div>
             )}

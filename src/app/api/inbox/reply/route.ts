@@ -18,8 +18,8 @@ function deliveryEnabled() {
 
 /**
  * Send a reply from the inbox. The recipient must already be part of the
- * conversation (they emailed us, or they're the customer we emailed), so the
- * inbox can't be used to email arbitrary addresses.
+ * conversation (they emailed us, they're a customer, or you emailed them from
+ * Compose). New emails to anyone else go through /api/inbox/compose.
  */
 /** A stored message id as an RFC 5322 Message-ID header value, or null. */
 function toMessageIdHeader(value: string | null | undefined) {
@@ -106,8 +106,16 @@ export async function POST(req: Request) {
                 select: { id: true, customerId: true },
             }),
         ]);
+        // Or someone you started an email to from Compose.
+        const priorComposed =
+            customer || priorInbound
+                ? null
+                : await prisma.inboxMessage.findFirst({
+                    where: { workspaceId, direction: "outbound", toEmail: { equals: to, mode: "insensitive" } },
+                    select: { id: true, customerId: true },
+                });
 
-        if (!customer && !priorInbound) {
+        if (!customer && !priorInbound && !priorComposed) {
             return NextResponse.json(
                 { error: "You can only reply to customers or people who have emailed you." },
                 { status: 403 }
@@ -195,7 +203,7 @@ export async function POST(req: Request) {
             : await prisma.inboxMessage.create({
                 data: {
                     workspaceId,
-                    customerId: customer?.id ?? priorInbound?.customerId ?? null,
+                    customerId: customer?.id ?? priorInbound?.customerId ?? priorComposed?.customerId ?? null,
                     threadKey,
                     direction: "outbound",
                     fromEmail: senderEmail || "unverified-sender",

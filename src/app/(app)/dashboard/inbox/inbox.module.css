@@ -2127,3 +2127,89 @@
         margin-left: 42px;
     }
 }
+
+/* Compose: a new email from the Inbox. */
+.headerActions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.composeOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 9vh 16px 16px;
+    background: var(--ts-141412-35, rgba(20, 20, 18, 0.35));
+    overflow-y: auto;
+}
+
+.composeDialog {
+    width: 100%;
+    max-width: 620px;
+    padding: 16px 18px 14px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--tc-ffffff, #ffffff);
+    box-shadow: 0 18px 50px var(--ts-141412-18, rgba(20, 20, 18, 0.18));
+    box-sizing: border-box;
+}
+
+.composeDialogHead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+}
+
+.composeDialogHead h2 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--ink);
+}
+
+.composeField input {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    font: inherit;
+    font-size: 13px;
+    color: var(--ink);
+}
+
+.composeField input::placeholder {
+    color: var(--faint);
+}
+
+.composeCheck {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+    color: var(--muted);
+    font-size: 12.5px;
+    cursor: pointer;
+    user-select: none;
+}
+
+.composeCheck input {
+    margin: 0;
+    accent-color: var(--tc-1f1e1b, #1f1e1b);
+}
+
+.composeDialogHint {
+    margin: 10px 2px 0;
+    font-size: 12px;
+    color: var(--faint);
+}
+
+.addAccount {
+    margin-top: 10px;
+}
