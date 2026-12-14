@@ -1665,8 +1665,8 @@ export default function CustomerDetailPage() {
                                 ) : tier !== "pro" ? (
                                     <p className={ui.notice}>
                                         {typeof emailUsageRemaining === "number"
-                                            ? `${emailUsageRemaining} of ${emailUsageLimit ?? STARTER_EMAIL_LIMIT} email actions left this month.`
-                                            : `Starter includes ${STARTER_EMAIL_LIMIT} email actions.`}
+                                            ? `${emailUsageRemaining} of ${emailUsageLimit ?? STARTER_EMAIL_LIMIT} emails left this week.`
+                                            : `Starter includes ${STARTER_EMAIL_LIMIT} emails a week.`}
                                     </p>
                                 ) : null}
                             </section>

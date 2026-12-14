@@ -293,6 +293,20 @@ export default function FirstRunModal() {
                             </button>
                         </div>
 
+                        <p className={styles.moreTools}>
+                            Use Salesforce, PostHog, Intercom or Zendesk?{" "}
+                            <button
+                                type="button"
+                                className={styles.moreToolsLink}
+                                onClick={() => {
+                                    setShowModal(false);
+                                    router.push("/dashboard/integrations");
+                                }}
+                            >
+                                See all integrations
+                            </button>
+                        </p>
+
                         <p className={styles.urgentNote}>
                             Until your tools are connected, Cobrai can only show demo insights.
                             Connect now to unlock real customer risk and revenue protection.

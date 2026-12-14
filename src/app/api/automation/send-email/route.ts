@@ -271,7 +271,7 @@ export async function POST(req: Request) {
 
         if (tier === "starter" && currentUsed >= STARTER_WEEKLY_EMAIL_CAP) {
             return jsonError(
-                "Starter email limit reached. Upgrade to Pro for unlimited email actions.",
+                "You've sent all 5 emails Starter includes this week. Upgrade to Pro for unlimited emails.",
                 403,
                 "STARTER_EMAIL_LIMIT_REACHED"
             );
