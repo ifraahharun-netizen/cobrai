@@ -95,12 +95,25 @@ async function fetchHubSpotCompanies(accessToken: string): Promise<HubSpotCompan
     return out;
 }
 
+/** HubSpot's own sample company, added to every new HubSpot account. */
+export function isHubSpotSampleCompany(company: { properties?: { domain?: string | null } | null }) {
+    const domain = String(company.properties?.domain || "")
+        .trim()
+        .toLowerCase()
+        .replace(/^https?:\/\//, "")
+        .replace(/^www\./, "")
+        .replace(/\/.*$/, "");
+    return domain === "hubspot.com";
+}
+
 export async function syncHubSpotWorkspace(args: {
     workspaceId: string;
     accessToken: string;
 }) {
     const { workspaceId, accessToken } = args;
-    const companies = await fetchHubSpotCompanies(accessToken);
+    // Every new HubSpot account comes with a sample company for HubSpot itself
+    // (domain hubspot.com). It isn't a customer, so it isn't synced.
+    const companies = (await fetchHubSpotCompanies(accessToken)).filter((company) => !isHubSpotSampleCompany(company));
 
     const accounts: CrmAccount[] = companies.map((company) => {
         const props = company.properties || {};
