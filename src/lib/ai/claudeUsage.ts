@@ -5,13 +5,13 @@ import {
     CLAUDE_MONTHLY_LIMITS,
     claudeLimitMessage,
     claudePlanFor,
-    monthStartUtc,
+    claudeUsageWindowStart,
 } from "@/lib/ai/claudeUsageRules";
 
 export type ClaudeUsageType = "metrics_read" | "metrics_ask" | "customer_behaviour" | "email_draft" | "outcomes_read" | "workspace_insights" | "inbox_triage" | "inbox_summary" | "inbox_draft" | "inbox_account";
 
 /**
- * Checks the workspace's monthly Claude allowance. Returns a 429 response when
+ * Checks the workspace's Claude allowance (monthly, or for the whole trial). Returns a 429 response when
  * it's used up (call before calling Claude), otherwise null.
  */
 export async function claudeLimitResponse(workspaceId: string): Promise<Response | null> {
@@ -20,6 +20,7 @@ export async function claudeLimitResponse(workspaceId: string): Promise<Response
         select: {
             ownerEmail: true,
             tier: true,
+            trialStartedAt: true,
             trialEndsAt: true,
             stripeSubscriptions: {
                 orderBy: { updatedAt: "desc" },
@@ -41,7 +42,7 @@ export async function claudeLimitResponse(workspaceId: string): Promise<Response
     const limit = CLAUDE_MONTHLY_LIMITS[plan];
     const used = await prisma.aiUsageRun.count({
         // Workspace insights record their runs as "claude_insights" (see aiUsage.ts).
-        where: { workspaceId, source: { in: ["claude", "claude_insights"] }, createdAt: { gte: monthStartUtc() } },
+        where: { workspaceId, source: { in: ["claude", "claude_insights"] }, createdAt: { gte: claudeUsageWindowStart({ plan, trialStartedAt: workspace.trialStartedAt }) } },
     });
 
     if (used < limit) return null;
