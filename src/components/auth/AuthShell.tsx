@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CobraiLogo } from "@/components/brand/CobraiLogo";
 import styles from "@/styles/auth.module.css";
 
 type AuthShellProps = {
@@ -15,9 +16,7 @@ export default function AuthShell({ mode, title, subtitle, children }: AuthShell
                 <section className={styles.formPanel}>
                     <div className={styles.formInner}>
                         <Link href="/" className={styles.brand}>
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src="/icon.svg" alt="" className={styles.brandMark} />
-                            Cobrai
+                            <CobraiLogo height={24} />
                         </Link>
 
                         <h1 className={styles.title}>{title}</h1>
