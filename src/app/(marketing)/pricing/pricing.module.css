@@ -1,0 +1,197 @@
+.page {
+    padding: 72px 20px 96px;
+    background: #f6f5f2;
+}
+
+.header {
+    max-width: 720px;
+    margin: 0 auto 40px;
+    text-align: center;
+}
+
+.title {
+    font-family: var(--font-body), Georgia, serif;
+    font-size: clamp(2.2rem, 4.6vw, 3.4rem);
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+    font-weight: 400;
+    color: #111827;
+    margin: 0 0 16px;
+}
+
+.title em {
+    font-style: italic;
+}
+
+.subtitle {
+    font-size: 1rem;
+    line-height: 1.6;
+    color: #6b7280;
+    margin: 0;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    max-width: 780px;
+    margin: 0 auto;
+}
+
+.card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    background: #ffffff;
+    border: 1px solid #e7e5e0;
+    border-radius: 18px;
+    box-shadow: 0 1px 2px rgba(17, 24, 39, 0.04);
+    overflow: hidden;
+}
+
+.featured {
+    border-color: #d6d3cc;
+    box-shadow: 0 12px 32px rgba(17, 24, 39, 0.08);
+}
+
+.badge {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #111827;
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.top {
+    padding: 24px 24px 22px;
+}
+
+.planName {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #111827;
+    margin: 0 0 14px;
+}
+
+.priceRow {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    margin-bottom: 4px;
+}
+
+.price {
+    font-size: 2.6rem;
+    font-weight: 650;
+    letter-spacing: -0.04em;
+    line-height: 1;
+    color: #111827;
+}
+
+.per {
+    font-size: 0.82rem;
+    color: #6b7280;
+}
+
+.billed {
+    font-size: 0.85rem;
+    color: #6b7280;
+    margin: 6px 0 20px;
+}
+
+.button,
+.buttonPrimary {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 42px;
+    border-radius: 10px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.button {
+    background: #f1f0ec;
+    color: #111827;
+    border: 1px solid #e7e5e0;
+}
+
+.button:hover {
+    background: #e9e7e1;
+}
+
+.buttonPrimary {
+    background: #111827;
+    color: #ffffff;
+}
+
+.buttonPrimary:hover {
+    background: #1f2937;
+}
+
+.bottom {
+    padding: 20px 24px 26px;
+    border-top: 1px solid #efede8;
+}
+
+.featuresLabel {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #111827;
+    margin: 0 0 4px;
+}
+
+.intro {
+    font-size: 0.85rem;
+    color: #6b7280;
+    margin: 0 0 16px;
+}
+
+.list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 12px;
+}
+
+.item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.9rem;
+    color: #374151;
+}
+
+.check {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    min-width: 18px;
+    border-radius: 999px;
+    background: #111827;
+    color: #ffffff;
+}
+
+.note {
+    margin: 28px 0 0;
+    text-align: center;
+    font-size: 0.85rem;
+    color: #6b7280;
+}
+
+@media (max-width: 720px) {
+    .grid {
+        grid-template-columns: 1fr;
+    }
+}

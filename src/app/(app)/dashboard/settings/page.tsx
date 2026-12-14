@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useState } from "react";
-import { PRO_PLAN_FEATURES, STARTER_PLAN_FEATURES } from "@/lib/billing/planFeatures";
+import { PRO_PLAN_FEATURES, PRO_PLAN_INTRO, STARTER_PLAN_FEATURES } from "@/lib/billing/planFeatures";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Check } from "lucide-react";
 import styles from "./settings.module.css";
@@ -15,7 +15,7 @@ const auth = getFirebaseAuth();
 const db = getFirebaseDb();
 
 const STARTER_FEATURES = STARTER_PLAN_FEATURES;
-const PRO_FEATURES = PRO_PLAN_FEATURES;
+const PRO_FEATURES = [PRO_PLAN_INTRO, ...PRO_PLAN_FEATURES];
 
 const TERM_IDS = {
     privacy: "a777b328-38d8-4bef-8046-88844055517f",
