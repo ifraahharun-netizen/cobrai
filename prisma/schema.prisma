@@ -992,11 +992,14 @@ model InboxMessage {
   providerMessageId String?   @unique
   inReplyTo         String?
   actionExecutionId String?
-  status            String    @default("received") // received | sent | failed
+  status            String    @default("received") // received | sent | delivered | bounced | complained | failed | not_sent
   channel           String? // tool it came through: cobrai | gmail | outlook | intercom | zendesk | hubspot
   bodyHtml          String? // sanitised HTML for formatted replies sent from the inbox
   readAt            DateTime?
   archivedAt        DateTime?
+  /// First open / click of a reply sent from the inbox, from Resend's webhook.
+  openedAt          DateTime?
+  clickedAt         DateTime?
   createdAt         DateTime  @default(now())
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)

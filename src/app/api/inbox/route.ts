@@ -142,6 +142,8 @@ export async function GET(req: Request) {
                             ? message.status
                             : null,
                     failureReason: failureReasonFor(message.status),
+                    openedAt: message.openedAt?.toISOString() ?? null,
+                    clickedAt: message.clickedAt?.toISOString() ?? null,
                     channel: normaliseChannel(message.channel),
                     read: Boolean(message.readAt) || message.direction !== "inbound",
                     archived: Boolean(message.archivedAt),
