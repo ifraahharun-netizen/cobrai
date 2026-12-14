@@ -1,32 +1,12 @@
 import Link from "next/link";
 import { Check } from "lucide-react";
+import { PRO_PLAN_FEATURES, STARTER_PLAN_FEATURES } from "@/lib/billing/planFeatures";
 
 const twitterBlue = "#1d9bf0";
 
 export default function PricingPage() {
-    const starterFeatures = [
-        "AI-powered churn insights",
-        "Complete customer list ranked by risk score and MRR",
-        "Customer health scoring",
-        "5 AI-written retention emails a week",
-        "Claude summaries and questions (100 a month)",
-        "Shared Inbox for customer replies",
-        "MRR and churn trend charts",
-        "Limited visibility into MRR drivers",
-        "Limited visibility into churn drivers",
-    ];
-
-    const proFeatures = [
-        "Everything in Starter",
-        "Claude summaries and questions (500 a month)",
-        "Advanced MRR forecasting",
-        "Churn prediction and retention signals",
-        "Unlimited AI retention emails",
-        "Card update links for failed payments",
-        "Retention execution monitoring",
-        "Full visibility into MRR and churn drivers",
-        "Critical account prioritisation",
-    ];
+    const starterFeatures = STARTER_PLAN_FEATURES;
+    const proFeatures = PRO_PLAN_FEATURES;
 
     return (
         <section className="landingSection">

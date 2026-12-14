@@ -14,7 +14,8 @@ export type ClaudeUsageType = "metrics_read" | "metrics_ask" | "customer_behavio
  * Checks the workspace's Claude allowance (monthly, or for the whole trial). Returns a 429 response when
  * it's used up (call before calling Claude), otherwise null.
  */
-export async function claudeLimitResponse(workspaceId: string): Promise<Response | null> {
+/** The workspace's plan for Claude limits and plan features: "trial", "starter" or "pro". */
+export async function workspaceClaudePlan(workspaceId: string) {
     const workspace = await prisma.workspace.findUnique({
         where: { id: workspaceId },
         select: {
@@ -39,6 +40,14 @@ export async function claudeLimitResponse(workspaceId: string): Promise<Response
             trialEndsAt: workspace.trialEndsAt,
             hasPaidSubscription: hasActiveSubscription(workspace.stripeSubscriptions),
         });
+    return { plan, trialStartedAt: workspace.trialStartedAt };
+}
+
+export async function claudeLimitResponse(workspaceId: string): Promise<Response | null> {
+    const found = await workspaceClaudePlan(workspaceId);
+    if (!found) return null;
+    const { plan } = found;
+    const workspace = { trialStartedAt: found.trialStartedAt };
     const limit = CLAUDE_MONTHLY_LIMITS[plan];
     const used = await prisma.aiUsageRun.count({
         // Workspace insights record their runs as "claude_insights" (see aiUsage.ts).

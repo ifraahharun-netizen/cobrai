@@ -5,7 +5,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
 import { CLAUDE_BEHAVIOUR_MODEL } from "@/lib/ai/claudeCustomerBehaviour";
-import { claudeLimitResponse, recordClaudeUsage } from "@/lib/ai/claudeUsage";
+import { claudeLimitResponse, recordClaudeUsage, workspaceClaudePlan } from "@/lib/ai/claudeUsage";
 import { prisma } from "@/lib/prisma";
 import { verifyFirebaseIdToken } from "@/lib/firebaseAdmin";
 import { paymentRequiredResponse } from "@/lib/billing/access";
@@ -42,8 +42,10 @@ export async function POST(req: NextRequest) {
 
 
         // 2) Body
-        const body = await req.json().catch(() => ({} as any));
-        const tier: Tier = body?.tier ?? "starter";
+        // The plan comes from the workspace, never the request: Starter gets
+        // 2 actions per plan; Pro and the trial (which is Pro) get the full plan.
+        const found = await workspaceClaudePlan(workspaceId);
+        const tier: Tier = found?.plan === "starter" ? "starter" : "pro";
 
         // 3) Fetch customers (REAL) – keep loose so TS doesn’t fight you
         const customers: any[] = await prisma.customer.findMany({

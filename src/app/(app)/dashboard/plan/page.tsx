@@ -227,7 +227,8 @@ export default function RetentionPlansPage() {
                     Authorization: `Bearer ${token}`,
                     "Content-Type": "application/json",
                 },
-                body: JSON.stringify({ tier: "starter" }),
+                // The server works out the plan from the workspace.
+                body: JSON.stringify({}),
             });
 
             const data = await res.json();

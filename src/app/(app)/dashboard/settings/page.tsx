@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useState } from "react";
+import { PRO_PLAN_FEATURES, STARTER_PLAN_FEATURES } from "@/lib/billing/planFeatures";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Check } from "lucide-react";
 import styles from "./settings.module.css";
@@ -13,25 +14,8 @@ import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
 const auth = getFirebaseAuth();
 const db = getFirebaseDb();
 
-const STARTER_FEATURES = [
-    "AI-powered churn insights",
-    "Complete customer list ranked by risk score and MRR",
-    "Customer health scoring",
-    "Limited AI-generated retention emails",
-    "MRR and churn trend charts",
-    "Limited visibility into MRR and churn drivers",
-];
-
-const PRO_FEATURES = [
-    "Everything in Starter",
-    "Claude summaries and questions (500 a month)",
-    "Advanced MRR forecasting",
-    "Churn prediction and retention signals",
-    "Unlimited AI retention emails",
-    "Card update links for failed payments",
-    "Retention execution monitoring",
-    "Full visibility into MRR and churn drivers",
-];
+const STARTER_FEATURES = STARTER_PLAN_FEATURES;
+const PRO_FEATURES = PRO_PLAN_FEATURES;
 
 const TERM_IDS = {
     privacy: "a777b328-38d8-4bef-8046-88844055517f",
