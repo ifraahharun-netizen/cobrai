@@ -154,7 +154,7 @@ test("Claude allowance: trials get the trial allowance even though they run on t
     assert.equal(claudePlanFor({ tier: "pro", trialEndsAt: future, hasPaidSubscription: true, now }), "pro");
     assert.equal(claudePlanFor({ tier: "starter", trialEndsAt: past, hasPaidSubscription: true, now }), "starter");
     assert.equal(claudePlanFor({ tier: "scale", trialEndsAt: null, hasPaidSubscription: true, now }), "pro");
-    assert.ok(CLAUDE_MONTHLY_LIMITS.trial < CLAUDE_MONTHLY_LIMITS.starter);
+    assert.ok(CLAUDE_MONTHLY_LIMITS.trial <= CLAUDE_MONTHLY_LIMITS.starter);
     assert.ok(CLAUDE_MONTHLY_LIMITS.starter < CLAUDE_MONTHLY_LIMITS.pro);
 });
 

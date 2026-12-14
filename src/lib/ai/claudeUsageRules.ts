@@ -3,7 +3,7 @@
 // customer-behaviour read counts as one request.
 
 export const CLAUDE_MONTHLY_LIMITS = {
-    trial: 30, // free trial and demo workspaces
+    trial: 100, // free trial and demo workspaces
     starter: 100,
     pro: 500,
 } as const;
