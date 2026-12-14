@@ -6,7 +6,7 @@ import { AuthError, getWorkspaceFromRequest } from "@/lib/auth/getWorkspaceFromR
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/** Mark a thread read, star it, archive it or move it back to the inbox. */
+/** Mark a thread read, star it, archive it, move it to the Bin, or move it back. */
 export async function POST(req: Request) {
     try {
         const { workspaceId } = await getWorkspaceFromRequest(req);
@@ -15,7 +15,7 @@ export async function POST(req: Request) {
         const threadKey = typeof body?.threadKey === "string" ? body.threadKey.slice(0, 500) : "";
         const action = body?.action;
 
-        if (!threadKey || !["read", "archive", "unarchive", "star", "unstar"].includes(String(action))) {
+        if (!threadKey || !["read", "archive", "unarchive", "star", "unstar", "delete", "restore"].includes(String(action))) {
             return NextResponse.json({ error: "Invalid request." }, { status: 400 });
         }
 
@@ -28,6 +28,15 @@ export async function POST(req: Request) {
                 where: { workspaceId_threadKey: { workspaceId, threadKey } },
                 create: { workspaceId, threadKey, starredAt },
                 update: { starredAt },
+            });
+        } else if (action === "delete" || action === "restore") {
+            // Moved to the Bin, not erased: retention emails in the conversation
+            // still count towards outcomes, and it can be restored.
+            const deletedAt = action === "delete" ? now : null;
+            await prisma.inboxThreadState.upsert({
+                where: { workspaceId_threadKey: { workspaceId, threadKey } },
+                create: { workspaceId, threadKey, deletedAt },
+                update: { deletedAt },
             });
         } else if (action === "read") {
             await prisma.inboxMessage.updateMany({

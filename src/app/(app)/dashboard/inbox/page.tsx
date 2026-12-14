@@ -23,6 +23,8 @@ import {
     Search,
     Send,
     Star,
+    Trash2,
+    Undo2,
     X,
 } from "lucide-react";
 import { getFirebaseAuth } from "@/lib/firebase.client";
@@ -71,6 +73,7 @@ const FOLDERS: Array<{ key: Folder; label: string; Icon: typeof InboxIcon }> = [
     { key: "sent", label: "Sent, no reply", Icon: Send },
     { key: "failed", label: "Failed", Icon: AlertTriangle },
     { key: "archived", label: "Archived", Icon: Archive },
+    { key: "bin", label: "Bin", Icon: Trash2 },
 ];
 
 /** Cobrai's mark, shown on emails sent through Resend. */
@@ -275,7 +278,7 @@ export default function InboxPage() {
     const inFolder = useCallback(
         (thread: InboxThread, key: Folder) =>
             key === "urgent"
-                ? !thread.archived && thread.needsReply && triage[thread.key]?.priority === "urgent"
+                ? !thread.archived && !thread.deleted && thread.needsReply && triage[thread.key]?.priority === "urgent"
                 : threadInFolder(thread, key),
         [triage]
     );
@@ -314,7 +317,7 @@ export default function InboxPage() {
     // and it's cached on the server until a conversation changes.
     const triageInput = useMemo<TriageRequest | null>(() => {
         const waiting = threads
-            .filter((thread) => thread.needsReply && !thread.archived)
+            .filter((thread) => thread.needsReply && !thread.archived && !thread.deleted)
             .slice(0, 25)
             .map((thread) => {
                 const last = [...thread.messages].reverse().find((message) => message.direction === "inbound");
@@ -610,7 +613,7 @@ export default function InboxPage() {
     /** Returns an error message if the change couldn't be saved. */
     async function threadAction(
         thread: InboxThread,
-        action: "read" | "archive" | "unarchive" | "star" | "unstar"
+        action: "read" | "archive" | "unarchive" | "star" | "unstar" | "delete" | "restore"
     ): Promise<string | null> {
         if (data?.source !== "live" || !user) return null;
         try {
@@ -667,6 +670,23 @@ export default function InboxPage() {
         const error = await threadAction(thread, archive ? "archive" : "unarchive");
         if (error) {
             updateThread(thread.key, (t) => ({ ...t, archived: !archive }));
+            setNotice({ key: thread.key, tone: "error", text: error });
+        }
+    }
+
+    async function toggleBin(thread: InboxThread) {
+        const remove = !thread.deleted;
+        // Keep it open, so it doesn't vanish mid-click when it leaves this folder.
+        setSelectedKey(thread.key);
+        updateThread(thread.key, (t) => ({ ...t, deleted: remove }));
+        setNotice({
+            key: thread.key,
+            tone: "ok",
+            text: remove ? "Moved to the Bin. Restore it from the Bin mailbox." : "Restored from the Bin.",
+        });
+        const error = await threadAction(thread, remove ? "delete" : "restore");
+        if (error) {
+            updateThread(thread.key, (t) => ({ ...t, deleted: !remove }));
             setNotice({ key: thread.key, tone: "error", text: error });
         }
     }
@@ -1023,6 +1043,19 @@ export default function InboxPage() {
                                             <ArchiveRestore size={15} strokeWidth={1.8} aria-hidden="true" />
                                         ) : (
                                             <Archive size={15} strokeWidth={1.8} aria-hidden="true" />
+                                        )}
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className={styles.iconButton}
+                                        onClick={() => void toggleBin(selected)}
+                                        aria-label={selected.deleted ? "Restore from Bin" : "Delete"}
+                                        title={selected.deleted ? "Restore from Bin" : "Delete"}
+                                    >
+                                        {selected.deleted ? (
+                                            <Undo2 size={15} strokeWidth={1.8} aria-hidden="true" />
+                                        ) : (
+                                            <Trash2 size={15} strokeWidth={1.8} aria-hidden="true" />
                                         )}
                                     </button>
                                     <button

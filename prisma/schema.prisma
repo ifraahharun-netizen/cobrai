@@ -1020,6 +1020,8 @@ model InboxThreadState {
   starredAt   DateTime?
   /// Set when the whole conversation is archived; a newer message brings it back.
   archivedAt  DateTime?
+  /// Set when the conversation is moved to the Bin; a newer message brings it back.
+  deletedAt   DateTime?
   updatedAt   DateTime  @updatedAt
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)

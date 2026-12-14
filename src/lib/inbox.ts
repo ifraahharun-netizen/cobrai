@@ -100,12 +100,14 @@ export type InboxThread = {
     hasReply: boolean;
     needsReply: boolean;
     archived: boolean;
+    /** In the Bin: hidden from every other mailbox until restored or a new message arrives. */
+    deleted?: boolean;
     opened: boolean;
     failed: boolean;
     messages: InboxMessageView[];
 };
 
-export type InboxFolder = "all" | "starred" | "needsReply" | "replied" | "opened" | "sent" | "failed" | "archived";
+export type InboxFolder = "all" | "starred" | "needsReply" | "replied" | "opened" | "sent" | "failed" | "archived" | "bin";
 
 /** "Re: Fwd: Renewal check-in" -> "renewal check-in" */
 export function normaliseSubject(subject: string) {
@@ -237,6 +239,8 @@ export function buildThreads(
 
 export function threadInFolder(thread: InboxThread, folder: InboxFolder) {
     if (folder === "starred") return thread.starred;
+    if (folder === "bin") return Boolean(thread.deleted);
+    if (thread.deleted) return false;
     if (folder === "archived") return thread.archived;
     if (thread.archived) return false;
     if (folder === "needsReply") return thread.needsReply;
