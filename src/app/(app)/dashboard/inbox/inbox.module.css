@@ -339,6 +339,35 @@
     text-align: center;
 }
 
+/* "Load older emails" at the end of the conversation list. */
+.loadOlder {
+    display: block;
+    margin: 12px auto 20px;
+    border: 1px solid var(--line-soft);
+    background: transparent;
+    border-radius: 8px;
+    padding: 6px 14px;
+    font: inherit;
+    font-size: 12.5px;
+    color: inherit;
+    cursor: pointer;
+}
+
+.loadOlder:hover:not(:disabled) {
+    background: var(--tc-000000-4, rgba(0, 0, 0, 0.04));
+}
+
+.loadOlder:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+/* "Delete forever", only in the Bin. */
+.iconButton.iconButtonDanger,
+.iconButton.iconButtonDanger:hover {
+    color: var(--tc-c2412d, #c2412d);
+}
+
 /* Reader */
 .reader {
     display: flex;

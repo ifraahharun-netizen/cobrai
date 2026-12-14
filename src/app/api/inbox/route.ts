@@ -16,6 +16,10 @@ type Row = InboxMessageView & {
     archived?: boolean;
 };
 
+const PAGE_MESSAGES = 500;
+const PAGE_RETENTION = 200;
+const MAX_PAGES = 20;
+
 /** Retention email statuses that mean it didn't reach the customer. */
 const FAILED_EMAIL_STATUSES = ["failed", "bounced", "complained"];
 
@@ -33,6 +37,10 @@ function isMissingTable(error: unknown) {
 export async function GET(req: Request) {
     try {
         const { workspaceId } = await getWorkspaceFromRequest(req);
+
+        // "Load older": each page is another PAGE_MESSAGES inbox emails and
+        // PAGE_RETENTION retention emails, newest first.
+        const pages = Math.min(Math.max(Number(new URL(req.url).searchParams.get("pages")) || 1, 1), MAX_PAGES);
 
         const workspace = await prisma.workspace.findUnique({
             where: { id: workspaceId },
@@ -57,7 +65,7 @@ export async function GET(req: Request) {
         const executions = await prisma.actionExecution.findMany({
             where: { workspaceId, subject: { not: null }, body: { not: null } },
             orderBy: { createdAt: "desc" },
-            take: 200,
+            take: PAGE_RETENTION * pages,
             select: {
                 id: true,
                 subject: true,
@@ -74,6 +82,7 @@ export async function GET(req: Request) {
         });
 
         const rows: Row[] = [];
+        let hasMore = executions.length === PAGE_RETENTION * pages;
 
         for (const execution of executions) {
             const to = execution.customer?.email;
@@ -114,9 +123,10 @@ export async function GET(req: Request) {
             const messages = await prisma.inboxMessage.findMany({
                 where: { workspaceId },
                 orderBy: { createdAt: "desc" },
-                take: 500,
+                take: PAGE_MESSAGES * pages,
                 include: { customer: { select: { name: true } } },
             });
+            if (messages.length === PAGE_MESSAGES * pages) hasMore = true;
 
             for (const message of messages) {
                 rows.push({
@@ -154,7 +164,28 @@ export async function GET(req: Request) {
             setupRequired = true;
         }
 
-        const threads = buildThreads(rows);
+        // Conversations deleted forever: drop everything up to that moment. A
+        // message after it starts the conversation afresh.
+        let visibleRows = rows;
+        if (!setupRequired) {
+            try {
+                const purged = await prisma.inboxThreadState.findMany({
+                    where: { workspaceId, purgedAt: { not: null } },
+                    select: { threadKey: true, purgedAt: true },
+                });
+                if (purged.length) {
+                    const cutoff = new Map(purged.map((state) => [state.threadKey, state.purgedAt!.getTime()]));
+                    visibleRows = rows.filter((row) => {
+                        const at = cutoff.get(row.threadKey);
+                        return at === undefined || new Date(row.createdAt).getTime() > at;
+                    });
+                }
+            } catch (error) {
+                if (!isMissingTable(error)) throw error;
+            }
+        }
+
+        const threads = buildThreads(visibleRows);
 
         // Starred, archived and binned conversations.
         if (!setupRequired) {
@@ -271,6 +302,8 @@ export async function GET(req: Request) {
             source: "live",
             threads,
             setupRequired,
+            hasMore,
+            pages,
             // Who replies are from, for Claude's reply writer.
             sender: { name: senderName, company: workspace.name || senderName },
         });
