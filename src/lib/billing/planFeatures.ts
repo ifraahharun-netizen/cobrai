@@ -4,49 +4,49 @@
 // CLAUDE_MONTHLY_LIMITS (claudeUsageRules.ts), STARTER_WEEKLY_EMAIL_CAP
 // (send-email route) and canAccessFeature (permissions.ts).
 
-/** Every Starter feature, for full plan lists. */
+/** Every Starter feature, for full plan lists. Lead with what the customer gets. */
 export const STARTER_PLAN_FEATURES = [
-    "Connect Stripe, HubSpot, PostHog, Intercom, Zendesk and more",
-    "Complete customer list ranked by risk score and MRR",
-    "Customer health scoring and AI churn insights",
-    "Claude account briefs: why an account is at risk and what to do",
-    "Ask Claude about your metrics in plain English",
-    "Shared Inbox: Claude sorts, summarises and drafts replies",
-    "Send emails from your own domain, with delivered, opened and clicked tracking",
+    "See every customer ranked by churn risk and revenue",
+    "Claude explains why each account is at risk and what to do next",
+    "Ask Claude anything about your MRR and churn, in plain English",
+    "Health scores and AI insights that flag churn early",
+    "One shared Inbox where Claude sorts, summarises and drafts your replies",
+    "Send from your own domain and see who opened and clicked",
     "5 AI-written retention emails a week",
-    "AI retention plans",
+    "AI retention plans that tell you who to contact first",
     "100 Claude AI requests a month",
-    "MRR and churn trend charts",
-    "Limited visibility into MRR and churn drivers",
+    "MRR and churn trends at a glance",
+    "A first look at what's driving MRR and churn",
+    "Connects to Stripe, HubSpot, PostHog, Intercom, Zendesk and more",
 ];
 
 /** Every Pro feature, for full plan lists. */
 export const PRO_PLAN_FEATURES = [
-    "Everything in Starter",
+    "Everything in Starter, plus:",
+    "Unlimited AI-written retention emails",
     "500 Claude AI requests a month",
-    "Unlimited AI retention emails",
-    "Full AI retention plans with every recommended action",
-    "Card update links for failed payments",
-    "Advanced MRR forecasting",
-    "Outcomes: Claude explains what each retention action achieved",
-    "Retention automations",
-    "Full visibility into MRR and churn drivers",
-    "Churn prediction and critical account prioritisation",
+    "Win back failed payments with card update links",
+    "See where your MRR is heading with forecasting",
+    "Outcomes: see what every retention action achieved, explained by Claude",
+    "Complete AI retention plans with every recommended action",
+    "Retention automations that run in the background",
+    "The full picture of what's driving MRR and churn",
+    "Churn prediction that puts your most critical accounts first",
 ];
 
 /** The main points, for small plan cards. */
 export const STARTER_PLAN_HIGHLIGHTS = [
-    "Accounts ranked by risk and revenue",
-    "Claude account briefs and answers about your metrics",
+    "Every customer ranked by churn risk and revenue",
+    "Claude explains each at-risk account and what to do",
     "Shared Inbox with Claude-drafted replies",
     "5 AI-written retention emails a week",
     "100 Claude AI requests a month",
 ];
 
 export const PRO_PLAN_HIGHLIGHTS = [
-    "Everything in Starter",
-    "Unlimited AI retention emails",
+    "Everything in Starter, plus:",
+    "Unlimited AI-written retention emails",
+    "Win back failed payments with card update links",
+    "MRR forecasting, Outcomes and automations",
     "500 Claude AI requests a month",
-    "Card update links for failed payments",
-    "Forecasting, Outcomes and automations",
 ];
