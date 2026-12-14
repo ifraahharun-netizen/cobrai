@@ -8,7 +8,9 @@ export default function PricingPage() {
         "AI-powered churn insights",
         "Complete customer list ranked by risk score and MRR",
         "Customer health scoring",
-        "Limited AI-generated retention emails",
+        "5 AI-written retention emails a week",
+        "Claude summaries and questions (100 a month)",
+        "Shared Inbox for customer replies",
         "MRR and churn trend charts",
         "Limited visibility into MRR drivers",
         "Limited visibility into churn drivers",
@@ -446,7 +448,9 @@ export default function PricingPage() {
                             fontSize: "0.88rem",
                         }}
                     >
-                        <span>14-day free trial</span>
+                        <span>14-day free Pro trial</span>
+                        <span>•</span>
+                        <span>No card needed</span>
                         <span>•</span>
                         <span>Cancel anytime</span>
                     </div>

@@ -45,11 +45,21 @@ export async function POST(req: Request) {
         }
 
         if (!user.workspaceId) {
-            const existingWorkspace = await prisma.workspace.findFirst({
-                where: {
-                    ownerEmail: user.email ?? email ?? undefined,
-                },
-            });
+            // Only pick up a workspace this email owns that nobody is signed in
+            // to (e.g. the sign-in was recreated), and only with a verified
+            // email: joining any workspace with the same owner email let a
+            // second sign-in share someone's data.
+            const ownerEmail = String(user.email ?? email ?? "").trim().toLowerCase();
+            const existingWorkspace =
+                ownerEmail && (decoded as any).email_verified === true
+                    ? await prisma.workspace.findFirst({
+                        where: {
+                            ownerEmail: { equals: ownerEmail, mode: "insensitive" },
+                            user: { none: {} },
+                        },
+                        orderBy: { createdAt: "desc" },
+                    })
+                    : null;
 
             let workspaceId = existingWorkspace?.id;
 

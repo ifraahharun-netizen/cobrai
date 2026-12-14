@@ -78,7 +78,9 @@ export async function POST(req: NextRequest) {
                 data: {
                     name: workspaceName,
                     ownerEmail: email,
-                    tier: "starter",
+                    // Not a paid plan: the 14-day Pro trial starts on the
+                    // first dashboard visit (lib/trial), and paying sets the tier.
+                    tier: "free",
                     demoMode: true,
                 },
             });
