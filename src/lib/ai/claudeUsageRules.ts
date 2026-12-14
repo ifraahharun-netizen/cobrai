@@ -30,8 +30,24 @@ export function monthStartUtc(now = new Date()): Date {
     return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
 }
 
+/**
+ * Where usage is counted from. Paid plans reset on the 1st of each month; the
+ * trial's allowance covers the whole trial, so it counts from the trial start.
+ */
+export function claudeUsageWindowStart(args: {
+    plan: ClaudePlan;
+    trialStartedAt: Date | null | undefined;
+    now?: Date;
+}): Date {
+    if (args.plan === "trial" && args.trialStartedAt) return args.trialStartedAt;
+    return monthStartUtc(args.now);
+}
+
 export function claudeLimitMessage(plan: ClaudePlan, limit: number): string {
-    const name = plan === "trial" ? "your trial" : plan === "pro" ? "Pro" : "Starter";
+    if (plan === "trial") {
+        return `You've used all ${limit} Claude requests included with your trial. Choose a plan to keep using Claude.`;
+    }
+    const name = plan === "pro" ? "Pro" : "Starter";
     const next = plan === "pro" ? "It resets on the 1st of next month." : "Upgrade for more, or it resets on the 1st of next month.";
     return `You've used all ${limit} Claude requests included with ${name} this month. ${next}`;
 }
