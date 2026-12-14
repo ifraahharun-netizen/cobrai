@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PRO_PLAN_HIGHLIGHTS, STARTER_PLAN_HIGHLIGHTS } from "@/lib/billing/planFeatures";
 import FeatureHeroVisual from "@/components/landing/FeatureHeroVisual";
 
 export default function FeaturesPage() {
@@ -110,11 +111,9 @@ export default function FeaturesPage() {
                             </p>
 
                             <ul className="marketingPriceFeatures">
-                                <li>Complete customer list</li>
-                                <li>Customer health score</li>
-                                <li>Limited AI insights</li>
-                                <li>Dashboard overview</li>
-                                <li>Manual account outreach</li>
+                                {STARTER_PLAN_HIGHLIGHTS.map((feature) => (
+                                    <li key={feature}>{feature}</li>
+                                ))}
                             </ul>
 
                             <Link href="/signup" className="secondaryBtn">
@@ -141,11 +140,9 @@ export default function FeaturesPage() {
                             </p>
 
                             <ul className="marketingPriceFeatures">
-                                <li>Everything in Starter</li>
-                                <li>Claude summaries and questions (500 a month)</li>
-                                <li>Card update links for failed payments</li>
-                                <li>Advanced AI forecasts</li>
-                                <li>Retention progress tracking</li>
+                                {PRO_PLAN_HIGHLIGHTS.map((feature) => (
+                                    <li key={feature}>{feature}</li>
+                                ))}
                             </ul>
 
                             <Link href="/signup" className="primaryBtn">

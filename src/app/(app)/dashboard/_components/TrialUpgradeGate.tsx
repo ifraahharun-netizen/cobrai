@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { PRO_PLAN_HIGHLIGHTS, STARTER_PLAN_HIGHLIGHTS } from "@/lib/billing/planFeatures";
 import type { User } from "firebase/auth";
 import { ArrowRight, Check, Clock, CreditCard, Lock, MessageCircle, PlugZap, RotateCcw, ShieldCheck, TriangleAlert, X } from "lucide-react";
 
@@ -59,25 +60,13 @@ const PLANS: Record<PaidTier, { name: string; priceMinor: number; tagline: strin
         name: "Starter",
         priceMinor: 9900,
         tagline: "See churn risk early and act on it yourself.",
-        features: [
-            "Accounts ranked by risk and revenue",
-            "MRR, churn and retention analytics",
-            "Customer health scores",
-            "AI-written retention emails",
-            "Claude summaries and questions (100 a month)",
-        ],
+        features: STARTER_PLAN_HIGHLIGHTS,
     },
     pro: {
         name: "Pro",
         priceMinor: 29900,
         tagline: "Recover failed payments and forecast what's next.",
-        features: [
-            "Everything in Starter",
-            "Card update links for failed payments",
-            "Outcomes: track what every retention action achieved",
-            "Revenue forecasting and drivers",
-            "Claude summaries and questions (500 a month)",
-        ],
+        features: PRO_PLAN_HIGHLIGHTS,
     },
 };
 
