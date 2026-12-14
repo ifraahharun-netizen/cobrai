@@ -21,13 +21,17 @@ export const metadata: Metadata = {
     title: "Cobrai",
     description: "AI-powered retention intelligence for subscription businesses.",
 
+    // Safari reads favicon.ico and the PNGs; other browsers use the SVG.
+    // ?v=2 makes browsers drop the old logo they cached.
     icons: {
         icon: [
-            { url: "/icon.svg", type: "image/svg+xml" },
-            { url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
+            { url: "/favicon.ico?v=2", sizes: "any" },
+            { url: "/favicon-32x32.png?v=2", sizes: "32x32", type: "image/png" },
+            { url: "/favicon-16x16.png?v=2", sizes: "16x16", type: "image/png" },
+            { url: "/icon.svg?v=2", type: "image/svg+xml" },
         ],
-        shortcut: "/apple-touch-icon.png",
-        apple: "/apple-touch-icon.png",
+        shortcut: "/favicon.ico?v=2",
+        apple: [{ url: "/apple-touch-icon.png?v=2", sizes: "180x180", type: "image/png" }],
     },
 
     openGraph: {
@@ -63,9 +67,6 @@ export default function RootLayout({
             <head>
                 {/* Dark mode before first paint, so there's no white flash. */}
                 <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
-                <link rel="icon" href="/apple-touch-icon.png" type="image/png" />
-                <link rel="shortcut icon" href="/apple-touch-icon.png" />
-                <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 
                 <link
                     rel="stylesheet"
