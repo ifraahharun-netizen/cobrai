@@ -23,17 +23,14 @@
     display: inline-flex;
     align-items: center;
     text-decoration: none;
+    color: var(--tc-09090b, #09090b);
 }
 
 .logo {
-    width: 96px;
-    height: auto;
-    display: block;
+    display: inline-flex;
 }
 
 .logoMark {
-    width: 24px;
-    height: 24px;
     display: block;
 }
 
@@ -256,8 +253,4 @@
 
 /* The logo files are dark artwork on white: flip them for dark mode, and let
    the (now black) background blend into the sidebar. */
-:global(html[data-theme="dark"]) .logo,
-:global(html[data-theme="dark"]) .logoMark {
-    filter: invert(1) hue-rotate(180deg);
-    mix-blend-mode: screen;
-}
+

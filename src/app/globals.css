@@ -95,11 +95,8 @@ button {
     text-decoration: none;
 }
 
-.logoWrap img {
-    width: 126px;
-    height: auto;
-    display: block;
-    object-fit: contain;
+.logoWrap {
+    color: #09090b;
 }
 
 .topNav {
@@ -2496,7 +2493,8 @@ button {
         min-height: 64px;
     }
 
-    .logoWrap img {
-        width: 104px;
+    .logoWrap .marketingLogo {
+        transform: scale(0.88);
+        transform-origin: left center;
     }
 }

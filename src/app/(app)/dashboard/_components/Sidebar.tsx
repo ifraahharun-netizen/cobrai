@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import Image from "next/image";
 import { Moon, PanelLeftClose, PanelLeftOpen, Sun } from "lucide-react";
 import { useTheme } from "@/lib/theme";
+import { CobraiLogo, CobraiMark } from "@/components/brand/CobraiLogo";
 import styles from "./sidebar.module.css";
 
 type NavItem = {
@@ -46,25 +46,9 @@ export default function Sidebar({ collapsed = false, onToggle }: SidebarProps) {
             <div className={`${styles.header} ${onToggle ? styles.headerFoldable : ""}`}>
                 <Link href="/dashboard" aria-label="Cobrai home" className={styles.brandLink}>
                     {collapsed ? (
-                        <Image
-                            src="/branding/cobrai-mark.png"
-                            alt=""
-                            width={24}
-                            height={24}
-                            priority
-                            unoptimized
-                            className={styles.logoMark}
-                        />
+                        <CobraiMark size={22} className={styles.logoMark} />
                     ) : (
-                        <Image
-                            src="/branding/cobrai-wordmark.png"
-                            alt=""
-                            width={96}
-                            height={24}
-                            priority
-                            unoptimized
-                            className={styles.logo}
-                        />
+                        <CobraiLogo height={20} className={styles.logo} />
                     )}
                 </Link>
 

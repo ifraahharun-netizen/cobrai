@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { CobraiMark } from "@/components/brand/CobraiLogo";
 import { useRouter } from "next/navigation";
 import { onAuthStateChanged, type User } from "firebase/auth";
 import {
@@ -82,11 +83,6 @@ const FOLDERS: Array<{ key: Folder; label: string; Icon: typeof InboxIcon }> = [
     { key: "bin", label: "Bin", Icon: Trash2 },
 ];
 
-/** Cobrai's mark, shown on emails sent through Resend. */
-function CobraiMark({ size = 13 }: { size?: number }) {
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img src="/branding/cobrai-mark.png" alt="" width={size} height={size} style={{ objectFit: "contain" }} />;
-}
 
 function initials(name: string) {
     return name

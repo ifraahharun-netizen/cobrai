@@ -1,7 +1,7 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
+import { CobraiLogo } from "@/components/brand/CobraiLogo";
 import { Menu, X } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -38,14 +38,7 @@ export default function MarketingHeader() {
                     className="logoWrap"
                     onClick={closeMenu}
                 >
-                    <Image
-                        src="/branding/cobrai.logo.jpg.PNG"
-                        alt="Cobrai"
-                        width={126}
-                        height={42}
-                        priority
-                        unoptimized
-                    />
+                    <CobraiLogo height={26} className="marketingLogo" />
                 </Link>
 
                 <nav className="topNav" aria-label="Main navigation">
