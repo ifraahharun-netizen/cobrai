@@ -183,6 +183,7 @@ export async function getOrStartWorkspaceTrial(
             trialStartedAt: true,
             trialEndsAt: true,
             trialUsed: true,
+            demoMode: true,
             stripeSubscriptions: {
                 orderBy: { updatedAt: "desc" },
                 take: 5,
@@ -232,6 +233,7 @@ export async function getOrStartWorkspaceTrial(
                 trialStartedAt: true,
                 trialEndsAt: true,
                 trialUsed: true,
+                demoMode: true,
                 stripeSubscriptions: {
                     orderBy: { updatedAt: "desc" },
                     take: 5,
@@ -290,12 +292,14 @@ export async function getOrStartWorkspaceTrial(
         prisma.customer.count({
             where: {
                 workspaceId,
+                isDemo: false,
                 createdAt: { lte: now },
             },
         }),
         prisma.accountRisk.count({
             where: {
                 workspaceId,
+                isDemo: false,
                 riskScore: { gte: 60 },
                 createdAt: { gte: rangeStart, lte: now },
             },
@@ -303,6 +307,7 @@ export async function getOrStartWorkspaceTrial(
         prisma.actionExecution.count({
             where: {
                 workspaceId,
+                NOT: { isDemo: true },
                 createdAt: { gte: rangeStart, lte: now },
             },
         }),
@@ -361,8 +366,10 @@ export async function getOrStartWorkspaceTrial(
         atStake,
         mrrTrend,
         currency: (workspace.currency || "GBP").toUpperCase(),
+        // Claude's narrative is written from whatever the dashboard showed, so
+        // while the workspace is still on sample data it isn't about them.
         summary:
-            latestNarrative?.narrative?.trim() ||
+            (workspace.demoMode ? "" : latestNarrative?.narrative?.trim()) ||
             makeFallbackSummary(impact, workspace.currency || "GBP"),
     };
 }
