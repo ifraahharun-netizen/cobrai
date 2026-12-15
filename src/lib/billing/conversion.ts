@@ -14,7 +14,9 @@ export const CONVERSION_EVENTS = [
     "connect_stripe_clicked",
     "talk_to_us_clicked",
     // On the server
-    "trial_email_sent",
+    "trial_email_sent", // "trial ends soon" (3 days before)
+    "trial_ended_email_sent", // on the day the trial ended
+    "trial_followup_email_sent", // a week after it ended
     "checkout_started", // Stripe checkout session created ({ tier })
     "checkout_completed", // Stripe confirmed the payment ({ tier })
 ] as const;

@@ -665,3 +665,42 @@
         transition: none;
     }
 }
+
+/* Locked screen: ways out (support, sign out). */
+.topLink {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 30px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--card);
+    color: var(--muted);
+    font: inherit;
+    font-size: 13px;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.topLink:hover {
+    border-color: var(--ink);
+    color: var(--ink);
+}
+
+.statusPill {
+    white-space: nowrap;
+}
+
+/* Phones: icons only, so the pill and both links fit on one row. */
+@media (max-width: 560px) {
+    .topLink {
+        width: 30px;
+        padding: 0;
+        justify-content: center;
+    }
+
+    .topLinkText {
+        display: none;
+    }
+}

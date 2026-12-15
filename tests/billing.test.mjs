@@ -173,3 +173,62 @@ test("trial Claude allowance covers the whole trial, paid plans reset monthly", 
     assert.match(claudeLimitMessage("trial", 100), /included with your trial\. Choose a plan/);
     assert.match(claudeLimitMessage("starter", 100), /resets on the 1st/);
 });
+
+// ---- Trial end: emails after the trial and the sync pause ----
+
+import { buildTrialEmail } from "../src/lib/billing/trialEmail.ts";
+import { isSyncPaused, SYNC_PAUSE_AFTER_DAYS } from "../src/lib/billing/access-rules.ts";
+
+const STAKE_EMAIL = {
+    daysRemaining: 1,
+    currency: "GBP",
+    appUrl: "https://cobrai.uk/",
+    atRiskMinor: 2_190_000,
+    atRiskAccounts: 1,
+    failedPaymentsMinor: 0,
+    failedPayments: 0,
+    topAccounts: [{ name: "CedarWorks", reason: "Card failing", mrrMinor: 2_190_000 }],
+};
+const NO_STAKE_EMAIL = { ...STAKE_EMAIL, atRiskMinor: 0, atRiskAccounts: 0, topAccounts: [] };
+
+test("trial-ended email leads with what's still at stake", () => {
+    const { subject, text, html } = buildTrialEmail("ended", STAKE_EMAIL);
+    assert.equal(subject, "Your Cobrai trial has ended: £21,900 a month still needs attention");
+    assert.match(text, /Your free trial has ended\./);
+    assert.match(text, /CedarWorks: Card failing/);
+    assert.match(text, /Choose a plan: https:\/\/cobrai\.uk\/dashboard/);
+    assert.match(html, /Choose a plan<\/a>/);
+});
+
+test("trial-ended email without data is a short, honest note", () => {
+    const { subject, text } = buildTrialEmail("ended", NO_STAKE_EMAIL);
+    assert.equal(subject, "Your Cobrai trial has ended");
+    assert.doesNotMatch(text, /Accounts that need action/);
+});
+
+test("follow-up email says syncing is paused", () => {
+    assert.equal(buildTrialEmail("followup", STAKE_EMAIL).subject, "£21,900 a month is still at risk");
+    const { subject, text } = buildTrialEmail("followup", NO_STAKE_EMAIL);
+    assert.equal(subject, "Your Cobrai workspace is still here");
+    assert.match(text, /paused syncing/);
+});
+
+test("syncs pause a week after an unpaid trial ends", () => {
+    const now = new Date("2026-12-20T09:00:00Z");
+    const daysAgo = (d) => new Date(now.getTime() - d * DAY);
+    const base = { subscriptions: [], now };
+    assert.equal(SYNC_PAUSE_AFTER_DAYS, 7);
+    assert.equal(isSyncPaused({ ...base, trialEndsAt: daysAgo(3) }), false); // locked, but recently
+    assert.equal(isSyncPaused({ ...base, trialEndsAt: daysAgo(7) }), true);
+    assert.equal(isSyncPaused({ ...base, trialEndsAt: daysAgo(-2) }), false); // trial still running
+    assert.equal(isSyncPaused({ ...base, trialEndsAt: null }), false);
+    // Paying or exempt: never paused.
+    assert.equal(
+        isSyncPaused({ ...base, trialEndsAt: daysAgo(30), subscriptions: [{ status: "active", currentPeriodEnd: daysAgo(-20) }] }),
+        false
+    );
+    assert.equal(
+        isSyncPaused({ ...base, trialEndsAt: daysAgo(30), ownerEmail: "Me@Cobrai.uk", exemptEmails: new Set(["me@cobrai.uk"]) }),
+        false
+    );
+});

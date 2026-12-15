@@ -3,9 +3,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { PRO_PLAN_HIGHLIGHTS, STARTER_PLAN_HIGHLIGHTS } from "@/lib/billing/planFeatures";
 import type { User } from "firebase/auth";
-import { ArrowRight, Check, Clock, CreditCard, Lock, MessageCircle, PlugZap, RotateCcw, ShieldCheck, TriangleAlert, X } from "lucide-react";
+import { ArrowRight, Check, Clock, CreditCard, Lock, LogOut, Mail, MessageCircle, PlugZap, RotateCcw, ShieldCheck, TriangleAlert, X } from "lucide-react";
 
 import { firstTimeThisSession, trackConversionEvent } from "@/lib/billing/trackClient";
+import { signOutAndLeave } from "@/lib/signOut.client";
 
 import styles from "./TrialUpgradeGate.module.css";
 
@@ -279,6 +280,27 @@ export default function TrialUpgradeGate({ user, status, mode = "locked", onClos
                                 <X size={16} strokeWidth={2} aria-hidden="true" />
                             </button>
                         ) : null}
+                        {!isReminder ? (
+                            <>
+                                <a
+                                    className={styles.topLink}
+                                    href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("Help with my Cobrai account")}`}
+                                    aria-label="Contact support"
+                                >
+                                    <Mail size={14} strokeWidth={1.8} aria-hidden="true" />
+                                    <span className={styles.topLinkText}>Contact support</span>
+                                </a>
+                                <button
+                                    type="button"
+                                    className={styles.topLink}
+                                    onClick={() => void signOutAndLeave()}
+                                    aria-label="Sign out"
+                                >
+                                    <LogOut size={14} strokeWidth={1.8} aria-hidden="true" />
+                                    <span className={styles.topLinkText}>Sign out</span>
+                                </button>
+                            </>
+                        ) : null}
                     </span>
                 </header>
 
@@ -293,7 +315,7 @@ export default function TrialUpgradeGate({ user, status, mode = "locked", onClos
                     </h1>
                     <p id="trial-report-subtitle" className={styles.subtitle}>
                         {hasData && stake.atRiskMinor > 0
-                            ? `If these ${plural(stake.atRiskAccounts, "account")} cancel, you lose ${money(stake.atRiskMinor * 12, currency)} a year. Cobrai has a next step ready for each one. Choose a plan to act on it. Your data and history are kept.`
+                            ? `If ${stake.atRiskAccounts === 1 ? "this account cancels" : `these ${plural(stake.atRiskAccounts, "account")} cancel`}, you lose ${money(stake.atRiskMinor * 12, currency)} a year. Cobrai has a next step ready for each one. Choose a plan to act on it. Your data and history are kept.`
                             : hasData
                             ? "Here's what Cobrai found in your business. Choose a plan to act on it. Your data and history are kept."
                             : isReminder

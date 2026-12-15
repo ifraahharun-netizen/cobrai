@@ -50,3 +50,24 @@ export function isWorkspaceLocked(args: {
     if (hasActiveSubscription(args.subscriptions, now)) return false;
     return Boolean(args.trialEndsAt && args.trialEndsAt.getTime() <= now.getTime());
 }
+
+/** Nightly syncs stop for a workspace that has been locked this long. */
+export const SYNC_PAUSE_AFTER_DAYS = 7;
+
+/**
+ * True when the trial ended more than SYNC_PAUSE_AFTER_DAYS ago and nobody is
+ * paying: Cobrai stops pulling their Stripe, CRM and support data each night.
+ * Paying unlocks and re-syncs (see lib/billing/afterPayment).
+ */
+export function isSyncPaused(args: {
+    trialEndsAt: Date | null;
+    subscriptions: SubscriptionLike[];
+    ownerEmail?: string | null;
+    exemptEmails?: Set<string>;
+    now?: Date;
+}): boolean {
+    const now = args.now ?? new Date();
+    if (!isWorkspaceLocked({ ...args, now })) return false;
+    const pauseFrom = now.getTime() - SYNC_PAUSE_AFTER_DAYS * 24 * 60 * 60 * 1000;
+    return Boolean(args.trialEndsAt && args.trialEndsAt.getTime() <= pauseFrom);
+}
