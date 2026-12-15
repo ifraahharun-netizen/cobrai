@@ -26,9 +26,34 @@ export type WorkspaceTrialState = {
     impact: TrialImpact;
     /** What's at stake in the business right now (live data, demo rows excluded). */
     atStake: TrialAtStake;
+    /** Recurring revenue by month, last 6 months, oldest first (live data only). */
+    mrrTrend: TrialMrrPoint[];
     currency: string;
     summary: string;
 };
+
+export type TrialMrrPoint = { month: string; mrrMinor: number };
+
+/** Last `months` months of recurring revenue (sum of active MRR snapshots), oldest first. */
+export async function loadMrrTrend(workspaceId: string, now: Date, months = 6): Promise<TrialMrrPoint[]> {
+    const keys: string[] = [];
+    for (let i = months - 1; i >= 0; i -= 1) {
+        keys.push(monthKeyUtc(new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1))));
+    }
+    const rows = await prisma.mrrSnapshot.groupBy({
+        by: ["month"],
+        where: {
+            workspaceId,
+            month: { in: keys },
+            active: true,
+            // Demo MRR history uses demo_stripe_ customer ids.
+            NOT: { stripeCustomerId: { startsWith: "demo_stripe_" } },
+        },
+        _sum: { mrrMinor: true },
+    });
+    const byMonth = new Map(rows.map((r) => [r.month, clampCurrencyMinor(r._sum.mrrMinor)]));
+    return keys.map((month) => ({ month, mrrMinor: byMonth.get(month) ?? 0 }));
+}
 
 export type TrialAtStakeAccount = {
     name: string;
@@ -158,6 +183,7 @@ export async function getOrStartWorkspaceTrial(
             trialStartedAt: true,
             trialEndsAt: true,
             trialUsed: true,
+            demoMode: true,
             stripeSubscriptions: {
                 orderBy: { updatedAt: "desc" },
                 take: 5,
@@ -207,6 +233,7 @@ export async function getOrStartWorkspaceTrial(
                 trialStartedAt: true,
                 trialEndsAt: true,
                 trialUsed: true,
+                demoMode: true,
                 stripeSubscriptions: {
                     orderBy: { updatedAt: "desc" },
                     take: 5,
@@ -260,16 +287,19 @@ export async function getOrStartWorkspaceTrial(
         paymentsRecovered,
         latestNarrative,
         atStake,
+        mrrTrend,
     ] = await Promise.all([
         prisma.customer.count({
             where: {
                 workspaceId,
+                isDemo: false,
                 createdAt: { lte: now },
             },
         }),
         prisma.accountRisk.count({
             where: {
                 workspaceId,
+                isDemo: false,
                 riskScore: { gte: 60 },
                 createdAt: { gte: rangeStart, lte: now },
             },
@@ -277,6 +307,7 @@ export async function getOrStartWorkspaceTrial(
         prisma.actionExecution.count({
             where: {
                 workspaceId,
+                NOT: { isDemo: true },
                 createdAt: { gte: rangeStart, lte: now },
             },
         }),
@@ -307,6 +338,7 @@ export async function getOrStartWorkspaceTrial(
             },
         }),
         loadAtStake(workspaceId, now),
+        loadMrrTrend(workspaceId, now),
     ]);
 
     const impact: TrialImpact = {
@@ -332,9 +364,12 @@ export async function getOrStartWorkspaceTrial(
         accessExempt,
         impact,
         atStake,
+        mrrTrend,
         currency: (workspace.currency || "GBP").toUpperCase(),
+        // Claude's narrative is written from whatever the dashboard showed, so
+        // while the workspace is still on sample data it isn't about them.
         summary:
-            latestNarrative?.narrative?.trim() ||
+            (workspace.demoMode ? "" : latestNarrative?.narrative?.trim()) ||
             makeFallbackSummary(impact, workspace.currency || "GBP"),
     };
 }

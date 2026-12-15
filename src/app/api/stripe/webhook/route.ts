@@ -1,4 +1,6 @@
 export const runtime = "nodejs";
+// Room for the background re-sync after a payment (lib/billing/afterPayment).
+export const maxDuration = 300;
 
 import { NextRequest, NextResponse } from "next/server";
 import Stripe from "stripe";
@@ -14,6 +16,7 @@ import {
     type PlanTier,
 } from "@/lib/billing/tier";
 import { trackConversion } from "@/lib/billing/conversion";
+import { resyncAfterPayment } from "@/lib/billing/afterPayment";
 
 function toDate(value?: number | null): Date | null {
     return typeof value === "number"
@@ -869,6 +872,9 @@ export async function POST(
                 await runWorkspaceAnalyticsPipeline(
                     safeWorkspaceId
                 );
+
+                // Nightly syncs pause a week after a trial ends; catch up now.
+                resyncAfterPayment(safeWorkspaceId);
 
                 break;
             }

@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { Moon, PanelLeftClose, PanelLeftOpen, Sun } from "lucide-react";
 import { useTheme } from "@/lib/theme";
+import { signOutAndLeave } from "@/lib/signOut.client";
 import { CobraiLogo, CobraiMark } from "@/components/brand/CobraiLogo";
 import styles from "./sidebar.module.css";
 
@@ -29,7 +30,6 @@ type SidebarProps = {
 
 export default function Sidebar({ collapsed = false, onToggle }: SidebarProps) {
     const pathname = usePathname();
-    const router = useRouter();
     const { theme, setPreference } = useTheme();
     const themeLabel = theme === "dark" ? "Light mode" : "Dark mode";
 
@@ -121,7 +121,7 @@ export default function Sidebar({ collapsed = false, onToggle }: SidebarProps) {
                 <button
                     type="button"
                     className={styles.item}
-                    onClick={() => router.replace("/")}
+                    onClick={() => void signOutAndLeave()}
                     {...itemProps("Sign out")}
                 >
                     <i className="fi fi-rr-sign-out-alt" aria-hidden="true" />

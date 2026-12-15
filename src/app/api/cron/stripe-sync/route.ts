@@ -8,6 +8,7 @@ import { runDataSync, type DataTool } from "@/lib/support/sync";
 import { SUPPORT_TOOLS } from "@/lib/support/tools";
 import { USAGE_TOOLS } from "@/lib/usage/tools";
 import { syncConnectedStripeWorkspace } from "@/lib/stripe-connect/sync";
+import { syncPausedWorkspaceIds } from "@/lib/billing/syncPause";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -40,6 +41,9 @@ export async function GET(req: Request) {
 
     const started = Date.now();
 
+    // Trials that ended over a week ago with no plan: no more syncing until they pay.
+    const paused = await syncPausedWorkspaceIds();
+
     // Support tickets and product usage first, so the Stripe and HubSpot syncs below score with
     // today's data. Limited to a third of the run.
     const tools = { total: 0, synced: 0, failed: 0 };
@@ -51,6 +55,7 @@ export async function GET(req: Request) {
     tools.total = toolRows.length;
     for (const row of toolRows) {
         if (Date.now() - started > TIME_BUDGET_MS / 3) break;
+        if (paused.has(row.workspaceId)) continue;
         try {
             await runDataSync(row.workspaceId, row.provider as DataTool);
             tools.synced += 1;
@@ -71,6 +76,7 @@ export async function GET(req: Request) {
 
     for (const ws of workspaces) {
         if (Date.now() - started > TIME_BUDGET_MS) break;
+        if (paused.has(ws.id)) continue;
         try {
             const r = await syncConnectedStripeWorkspace(ws.id);
             results.push({ workspaceId: ws.id, ok: true, totalMrrMinor: r.totalMrrMinor });
@@ -98,6 +104,7 @@ export async function GET(req: Request) {
     hubspot.total = hubspotRows.length;
     for (const row of hubspotRows) {
         if (Date.now() - started > TIME_BUDGET_MS) break;
+        if (paused.has(row.workspaceId)) continue;
         try {
             await runHubSpotSync(row.workspaceId);
             hubspot.synced += 1;
@@ -117,6 +124,7 @@ export async function GET(req: Request) {
     salesforce.total = salesforceRows.length;
     for (const row of salesforceRows) {
         if (Date.now() - started > TIME_BUDGET_MS) break;
+        if (paused.has(row.workspaceId)) continue;
         try {
             await runSalesforceSync(row.workspaceId);
             salesforce.synced += 1;
@@ -128,6 +136,7 @@ export async function GET(req: Request) {
 
     return NextResponse.json({
         ok: true,
+        paused: paused.size,
         tools,
         hubspot,
         salesforce,

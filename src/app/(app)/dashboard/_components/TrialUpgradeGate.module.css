@@ -1,145 +1,277 @@
-/* Retention report shown when a free trial ends. Claude Console style:
-   warm off-white page, white cards with hairline borders, serif headline,
-   black primary buttons, Claude orange used sparingly. */
+/* The trial report: the dashboard's page once a trial has ended (and a
+   closable window before it ends). Claude Console style: quiet warm
+   neutrals, white cards with hairline borders, serif headings, black and
+   white only. Colours use the app's --tc-* variables, so dark mode works. */
 
-.overlay {
-    --page: var(--tc-ffffff, #ffffff);
+.report {
     --card: var(--tc-ffffff, #ffffff);
-    --line: var(--tc-e8e6dc, #e8e6dc);
-    --line-soft: var(--tc-f0eee6, #f0eee6);
+    --line: color-mix(in srgb, var(--ink) 11%, transparent);
+    --line-soft: color-mix(in srgb, var(--ink) 7%, transparent);
     --ink: var(--tc-1f1e1d, #1f1e1d);
     --ink-2: var(--tc-3d3d3a, #3d3d3a);
     --muted: var(--tc-73726c, #73726c);
     --faint: var(--tc-a3a29d, #a3a29d);
-    --accent: var(--tc-1f1e1d, #1f1e1d);
-    --accent-soft: var(--tc-f4f4f2, #f4f4f2);
-    --risk: var(--tc-b8423e, #b8423e);
+    --soft: color-mix(in srgb, var(--ink) 5%, transparent);
+    --accent: var(--ink);
+    --green: #16a34a;
+    --amber: #d4a106;
+    --red: #dc2626;
+    --blue: #3b6fe0;
+    --serif: var(--font-body, "Tinos"), Georgia, "Times New Roman", serif;
 
-    position: fixed;
-    inset: 0;
-    z-index: 200;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    background: var(--page);
-    color: var(--ink);
-    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-    -webkit-font-smoothing: antialiased;
-}
-
-.page {
-    max-width: 880px;
-    margin: 0 auto;
-    padding: 20px 24px 56px;
-}
-
-/* Top bar */
-.topBar {
     display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 100%;
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 8px 0 48px;
+    color: var(--ink);
+}
+
+/* ---------- Header card (the Dribbble-style hero) ---------- */
+
+.hero {
+    position: relative;
+    display: flex;
+    flex-direction: column;
     align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding-bottom: 18px;
-    border-bottom: 1px solid var(--line);
+    padding: 56px 24px 44px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--card);
+    text-align: center;
 }
 
-.brand {
-    font-size: 15px;
-    font-weight: 600;
-    letter-spacing: -0.01em;
+.close {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--card);
+    color: var(--muted);
+    cursor: pointer;
 }
 
-.statusPill {
+.close:hover {
+    color: var(--ink);
+}
+
+.badge {
     display: inline-flex;
     align-items: center;
     gap: 6px;
     padding: 4px 10px;
     border: 1px solid var(--line);
     border-radius: 999px;
-    background: var(--card);
-    color: var(--muted);
+    background: var(--soft);
+    color: var(--ink-2);
     font-size: 12px;
     font-weight: 500;
-}
-
-/* Hero */
-.hero {
-    padding: 40px 0 28px;
-}
-
-.eyebrow {
-    display: block;
-    margin-bottom: 10px;
-    color: var(--muted);
-    font-size: 12px;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
 }
 
 .title {
-    margin: 0;
-    max-width: 640px;
-    font-family: "Tiempos Headline", "Copernicus", Georgia, "Times New Roman", serif;
-    font-size: clamp(28px, 4.2vw, 38px);
+    margin: 16px 0 0;
+    font-family: var(--serif);
+    font-size: clamp(30px, 4vw, 40px);
     font-weight: 400;
-    line-height: 1.15;
     letter-spacing: -0.015em;
-    color: var(--ink);
+    line-height: 1.1;
 }
 
 .subtitle {
+    max-width: 470px;
     margin: 12px 0 0;
-    max-width: 600px;
     color: var(--muted);
-    font-size: 15px;
+    font-size: 14px;
     line-height: 1.55;
 }
 
-/* At-stake strip */
-.stakeStrip {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    background: var(--card);
-    overflow: hidden;
-}
-
-.stakeCell {
+.heroActions {
     display: flex;
-    flex-direction: column;
-    gap: 4px;
-    padding: 18px 20px;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 24px;
 }
 
-.stakeCell + .stakeCell {
-    border-left: 1px solid var(--line-soft);
-}
-
-.stakeLabel {
-    color: var(--muted);
-    font-size: 13px;
-}
-
-.stakeValue {
-    font-size: 26px;
+.primary,
+.secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 140px;
+    height: 40px;
+    padding: 0 18px;
+    border-radius: 999px;
+    font: inherit;
+    font-size: 14px;
     font-weight: 500;
-    letter-spacing: -0.02em;
-    font-variant-numeric: tabular-nums;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
 }
 
-.stakeCell:first-child .stakeValue {
-    color: var(--risk);
+.primary {
+    border: 1px solid var(--ink);
+    background: var(--ink);
+    color: var(--card);
 }
 
-.stakeSub {
-    color: var(--faint);
+.primary:hover {
+    opacity: 0.88;
+}
+
+.secondary {
+    border: 1px solid var(--line);
+    background: var(--soft);
+    color: var(--ink);
+}
+
+.secondary:hover {
+    border-color: var(--faint);
+}
+
+.primary:disabled,
+.secondary:disabled {
+    opacity: 0.55;
+    cursor: default;
+}
+
+.deadline {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 20px 0 0;
+    color: var(--accent);
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: pulse 1.8s ease-out infinite;
+}
+
+@keyframes pulse {
+    0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ink) 45%, transparent); }
+    70% { box-shadow: 0 0 0 7px transparent; }
+    100% { box-shadow: 0 0 0 0 transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dot {
+        animation: none;
+    }
+}
+
+/* ---------- Section headings ---------- */
+
+.sectionHead {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 16px;
+}
+
+.sectionHead h2 {
+    margin: 0;
+    font-family: var(--serif);
+    font-size: 22px;
+    font-weight: 400;
+    letter-spacing: -0.01em;
+}
+
+.sectionHead span {
+    color: var(--muted);
     font-size: 12.5px;
 }
 
-/* Cards */
+/* ---------- Value cards ---------- */
+
+.metrics {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.metrics article {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 16px 18px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--card);
+}
+
+.metrics span {
+    color: var(--muted);
+    font-size: 12.5px;
+}
+
+.metricTop {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.metricTop i {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    color: var(--tone);
+    background: color-mix(in srgb, var(--tone) 12%, transparent);
+}
+
+.metrics article[data-tone="risk"] { --tone: var(--amber); }
+.metrics article[data-tone="failed"] { --tone: var(--red); }
+.metrics article[data-tone="healthy"] { --tone: var(--green); }
+.metrics article[data-tone="blue"] { --tone: var(--blue); }
+
+.metrics strong {
+    font-size: 24px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
+}
+
+.metrics small {
+    color: var(--faint);
+    font-size: 12px;
+}
+
+.accentText {
+    color: var(--amber);
+}
+
+.accentText {
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* ---------- Cards ---------- */
+
+.split {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: 12px;
+}
+
 .card {
-    margin-top: 16px;
     padding: 18px 20px;
     border: 1px solid var(--line);
     border-radius: 12px;
@@ -148,173 +280,396 @@
 
 .cardHead {
     display: flex;
-    align-items: baseline;
+    align-items: flex-start;
     justify-content: space-between;
     gap: 12px;
-    margin-bottom: 12px;
+    margin-bottom: 14px;
 }
 
-.cardHead h2 {
+.cardHead h3 {
     margin: 0;
     font-size: 14px;
     font-weight: 600;
+}
+
+.cardHead p {
+    margin: 3px 0 0;
+    color: var(--muted);
+    font-size: 12.5px;
+}
+
+.empty {
+    margin: 0;
+    padding: 36px 0;
+    color: var(--muted);
+    font-size: 13px;
+    text-align: center;
+}
+
+/* MRR line chart (Metrics page style) */
+.cardHead p.chartValue {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.chartValue strong {
+    color: var(--ink);
+    font-size: 24px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+}
+
+.chartValue span {
+    font-size: 12px;
+}
+
+.chart {
+    height: 200px;
+}
+
+.chart > div:not([class]) {
+    height: 100% !important;
+}
+
+/* Revenue health */
+.health {
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line-soft);
+}
+
+.healthBar {
+    display: flex;
+    height: 8px;
+    border-radius: 8px;
+    background: var(--soft);
+    overflow: hidden;
+}
+
+.healthBar span {
+    height: 100%;
+}
+
+.healthy {
+    background: var(--green);
+}
+
+.atRisk {
+    background: var(--amber);
+}
+
+.failed {
+    background: var(--red);
+}
+
+.healthBar span + span {
+    margin-left: 2px;
+}
+
+.legend em {
+    color: var(--faint);
+    font-style: normal;
+}
+
+.legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    margin: 10px 0 0;
+    padding: 0;
+    list-style: none;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.legend li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.legend i {
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+}
+
+.legend b {
+    color: var(--ink);
+    font-weight: 600;
+}
+
+/* Claude summary */
+.claude {
+    display: flex;
+    flex-direction: column;
+}
+
+.claudeTitle {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.claudeBadge {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: rgba(217, 119, 87, 0.12);
+}
+
+.askClaude {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    align-self: flex-start;
+    margin-top: auto;
+    padding: 8px 12px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--soft);
+    color: var(--ink-2);
+    font: inherit;
+    font-size: 12.5px;
+    cursor: pointer;
+}
+
+.askClaude:hover {
+    border-color: var(--faint);
+}
+
+.askClaude svg:last-child {
+    color: var(--faint);
+}
+
+.summary + .askClaude,
+.wins + .askClaude {
+    margin-top: 18px;
+}
+
+.summary {
+    margin: 0;
+    font-family: var(--serif);
+    font-size: 17px;
+    line-height: 1.5;
     color: var(--ink);
 }
 
-.cardHint {
+.wins {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 14px 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 13px;
+    color: var(--ink-2);
+}
+
+.wins li {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.claudeFoot {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: auto 0 0;
+    padding-top: 16px;
     color: var(--faint);
     font-size: 12px;
 }
 
-.cardFoot {
-    margin: 12px 0 0;
+/* Customers table */
+.table {
+    display: flex;
+    flex-direction: column;
+}
+
+.row {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) 130px minmax(0, 1.4fr) 90px;
+    align-items: center;
+    gap: 16px;
+    padding: 12px 0;
+    border-top: 1px solid var(--line-soft);
+    font-size: 13px;
+}
+
+.row[data-head] {
+    padding: 0 0 8px;
+    border-top: 0;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.row[data-head] span:last-child,
+.mrrCell {
+    text-align: right;
+}
+
+.customer {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.customerText {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.avatar {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: var(--soft);
+    border: 1px solid var(--line-soft);
+    color: var(--ink-2);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.customer strong {
+    font-weight: 600;
+}
+
+.customer small {
+    overflow: hidden;
+    color: var(--muted);
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.risk {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.riskTrack {
+    flex: 1;
+    height: 5px;
+    border-radius: 5px;
+    background: var(--soft);
+    overflow: hidden;
+}
+
+.risk[data-level="high"] { --level: var(--red); }
+.risk[data-level="medium"] { --level: var(--amber); }
+.risk[data-level="low"] { --level: var(--green); }
+
+.riskTrack span {
+    display: block;
+    height: 100%;
+    border-radius: 5px;
+    background: var(--level);
+}
+
+.riskPill {
+    min-width: 30px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--level) 13%, transparent);
+    color: var(--level);
+    font-size: 12px;
+    font-weight: 600;
+    text-align: center;
+}
+
+.next {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    color: var(--faint);
+}
+
+.blurred {
+    overflow: hidden;
+    color: var(--ink-2);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    filter: blur(4px);
+    user-select: none;
+}
+
+.srOnly {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+.mrrCell {
+    font-variant-numeric: tabular-nums;
+}
+
+.more {
+    margin: 0;
+    padding-top: 10px;
+    border-top: 1px solid var(--line-soft);
+    color: var(--muted);
+    font-size: 12.5px;
+}
+
+.connect {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 14px;
+}
+
+.connect h3 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.connect p {
+    margin: 3px 0 0;
     color: var(--muted);
     font-size: 13px;
 }
 
-/* Accounts */
-.accountList {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
+/* ---------- Plans ---------- */
 
-.accountRow {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto auto;
-    align-items: center;
-    gap: 12px;
-    padding: 12px 0;
-    border-top: 1px solid var(--line-soft);
-}
-
-.accountRow:first-child {
-    border-top: 0;
-    padding-top: 2px;
-}
-
-.accountIcon {
-    display: grid;
-    place-items: center;
-    width: 28px;
-    height: 28px;
-    border-radius: 8px;
-    background: var(--tc-fbeeed, #fbeeed);
-    color: var(--risk);
-}
-
-.accountMain {
+.plansSection {
     display: flex;
     flex-direction: column;
-    gap: 2px;
-    min-width: 0;
-}
-
-.accountMain strong {
-    overflow: hidden;
-    font-size: 14px;
-    font-weight: 500;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.accountMain span {
-    overflow: hidden;
-    color: var(--muted);
-    font-size: 12.5px;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.accountValue {
-    font-size: 14px;
-    font-weight: 500;
-    font-variant-numeric: tabular-nums;
-}
-
-.accountValue small {
-    margin-left: 2px;
-    color: var(--faint);
-    font-size: 11.5px;
-    font-weight: 400;
-}
-
-.accountLocked {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 4px 9px;
-    border: 1px solid var(--line);
-    border-radius: 999px;
-    color: var(--faint);
-    font-size: 12px;
-}
-
-/* Trial activity + summary */
-.splitRow {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 16px;
-}
-
-.splitRow .card {
-    margin-top: 16px;
-}
-
-.activityGrid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 14px 16px;
-    margin: 0;
-}
-
-.activityGrid dt {
-    color: var(--muted);
-    font-size: 12.5px;
-}
-
-.activityGrid dd {
-    margin: 2px 0 0;
-    font-size: 18px;
-    font-weight: 500;
-    font-variant-numeric: tabular-nums;
-}
-
-.summaryText {
-    margin: 0;
-    color: var(--ink-2);
-    font-size: 13.5px;
-    line-height: 1.6;
-}
-
-/* Plans */
-.plansSection {
-    margin-top: 36px;
-}
-
-.plansHead h2 {
-    margin: 0;
-    font-family: "Tiempos Headline", "Copernicus", Georgia, "Times New Roman", serif;
-    font-size: 24px;
-    font-weight: 400;
-    letter-spacing: -0.01em;
+    gap: 12px;
+    scroll-margin-top: 20px;
 }
 
 .recommendation {
-    margin: 6px 0 0;
+    margin: -4px 0 0;
     color: var(--muted);
-    font-size: 14px;
-    line-height: 1.5;
+    font-size: 13px;
 }
 
-.planGrid {
+.plans {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
-    margin-top: 16px;
+    gap: 12px;
 }
 
-.planCard {
+.plan {
     display: flex;
     flex-direction: column;
     padding: 20px;
@@ -325,343 +680,341 @@
 
 .planRecommended {
     border-color: var(--ink);
-    box-shadow: 0 0 0 1px var(--ink);
 }
 
 .planTop {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
 }
 
-.planName {
+.planTop h3 {
+    margin: 0;
     font-size: 15px;
     font-weight: 600;
 }
 
-.planBadge {
-    padding: 3px 9px;
+.tag {
+    padding: 3px 8px;
     border-radius: 999px;
-    background: var(--accent-soft);
-    color: var(--tc-3d3d3a, #3d3d3a);
-    font-size: 11.5px;
+    background: var(--ink);
+    color: var(--card);
+    font-size: 11px;
     font-weight: 600;
 }
 
-.planPrice {
-    display: flex;
-    align-items: baseline;
-    gap: 6px;
-    margin-top: 12px;
-}
-
-.planPrice strong {
+.price {
+    margin: 12px 0 0;
     font-size: 30px;
-    font-weight: 500;
+    font-weight: 600;
     letter-spacing: -0.02em;
 }
 
-.planPrice span {
+.price span {
+    margin-left: 3px;
     color: var(--muted);
     font-size: 13px;
-}
-
-.planTagline {
-    margin: 6px 0 0;
-    color: var(--muted);
-    font-size: 13.5px;
-    line-height: 1.5;
-}
-
-.planFeatures {
-    display: grid;
-    gap: 9px;
-    margin: 16px 0 20px;
-    padding: 16px 0 0;
-    border-top: 1px solid var(--line-soft);
-    list-style: none;
-}
-
-.planFeatures li {
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
-    color: var(--ink-2);
-    font-size: 13.5px;
-    line-height: 1.4;
-}
-
-.planFeatures svg {
-    flex: none;
-    margin-top: 2px;
-    color: var(--ink);
-}
-
-.primaryButton,
-.secondaryButton {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    width: 100%;
-    margin-top: auto;
-    padding: 10px 14px;
-    border-radius: 8px;
-    font: inherit;
-    font-size: 14px;
-    font-weight: 500;
-    cursor: pointer;
-    transition: background 0.15s ease, border-color 0.15s ease;
-}
-
-.primaryButton {
-    border: 1px solid var(--ink);
-    background: var(--ink);
-    color: var(--tc-ffffff, #ffffff);
-}
-
-.primaryButton:hover:not(:disabled) {
-    background: var(--tc-000000, #000000);
-}
-
-.secondaryButton {
-    border: 1px solid var(--line);
-    background: var(--card);
-    color: var(--ink);
-}
-
-.secondaryButton:hover:not(:disabled) {
-    border-color: var(--ink);
-}
-
-.primaryButton:disabled,
-.secondaryButton:disabled {
-    cursor: progress;
-    opacity: 0.6;
-}
-
-.primaryButton:focus-visible,
-.secondaryButton:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-}
-
-.error {
-    margin-top: 12px;
-    padding: 10px 12px;
-    border: 1px solid var(--tc-f0c9c4, #f0c9c4);
-    border-radius: 8px;
-    background: var(--tc-fdf2f0, #fdf2f0);
-    color: var(--tc-8f2d28, #8f2d28);
-    font-size: 13px;
-}
-
-/* Footer */
-.trustRow {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px 24px;
-    margin-top: 24px;
-    padding-top: 18px;
-    border-top: 1px solid var(--line);
-    color: var(--muted);
-    font-size: 12.5px;
-}
-
-.trustRow span {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-}
-
-/* Value cues */
-.stakeNote {
-    margin-top: 6px;
-    padding-top: 8px;
-    border-top: 1px dashed var(--line);
-    color: var(--ink-2);
-    font-size: 12.5px;
-    font-weight: 500;
-}
-
-.nextStep {
-    display: inline-flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 5px;
-    margin-top: 4px;
-    color: var(--ink-2) !important;
-    font-size: 12.5px;
-    font-weight: 500;
-    white-space: normal !important;
-}
-
-.nextStep em {
-    color: var(--ink-2);
-    font-style: normal;
     font-weight: 400;
-    filter: blur(4px);
-    user-select: none;
+    letter-spacing: 0;
 }
 
-.savedLine {
-    display: flex;
-    align-items: flex-start;
-    gap: 6px;
-    margin: -4px 0 14px;
-    padding: 8px 10px;
-    border-radius: 8px;
-    background: var(--tc-eef6f0, #eef6f0);
-    color: var(--tc-1f6b45, #1f6b45);
+.tagline {
+    margin: 4px 0 0;
+    color: var(--muted);
     font-size: 13px;
-    font-weight: 500;
-    line-height: 1.4;
 }
 
-.savedLine svg {
-    flex: none;
-    margin-top: 1px;
-}
-
-.planPayback {
-    margin: 10px 0 0;
+.payback {
+    margin: 12px 0 0;
     padding: 8px 10px;
     border-radius: 8px;
-    background: var(--tc-f6f5f1, #f6f5f1);
+    background: var(--soft);
     color: var(--ink-2);
     font-size: 12.5px;
     line-height: 1.45;
 }
 
-/* Reminder mode + no-data connect card */
-.topRight {
-    display: inline-flex;
-    align-items: center;
+.plan ul {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    margin: 14px 0 18px;
+    padding: 0;
+    list-style: none;
+    font-size: 13px;
+    color: var(--ink-2);
+}
+
+.plan li {
+    display: flex;
+    align-items: flex-start;
     gap: 8px;
 }
 
-.closeButton {
-    display: grid;
-    place-items: center;
-    width: 30px;
-    height: 30px;
+.plan li svg {
+    flex: none;
+    margin-top: 2px;
+}
+
+.plan .primary,
+.plan .secondary {
+    width: 100%;
+    margin-top: auto;
+}
+
+.error {
+    padding: 10px 12px;
     border: 1px solid var(--line);
-    border-radius: 8px;
-    background: var(--card);
-    color: var(--muted);
-    cursor: pointer;
-}
-
-.closeButton:hover {
-    border-color: var(--ink);
+    border-radius: 10px;
     color: var(--ink);
+    font-size: 13px;
 }
 
-.connectCard {
+/* ---------- Small cards ---------- */
+
+.tiles {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 14px;
-    padding: 18px 20px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 4px;
+}
+
+.tile {
+    display: flex;
+    flex-direction: column;
+    padding: 16px 18px;
     border: 1px solid var(--line);
     border-radius: 12px;
     background: var(--card);
+    color: var(--ink);
+    text-decoration: none;
 }
 
-.connectIcon {
-    display: grid;
-    place-items: center;
-    width: 36px;
-    height: 36px;
-    border-radius: 10px;
-    background: var(--accent-soft);
-    color: var(--accent);
+a.tile:hover {
+    border-color: var(--faint);
 }
 
-.connectCopy h2 {
+.tile h3 {
     margin: 0;
     font-size: 14px;
     font-weight: 600;
 }
 
-.connectCopy p {
-    margin: 4px 0 0;
+.tile p {
+    margin: 4px 0 12px;
     color: var(--muted);
     font-size: 13px;
-    line-height: 1.5;
+    line-height: 1.45;
 }
 
-.connectCard .secondaryButton {
-    width: auto;
-    margin-top: 0;
-    white-space: nowrap;
-}
-
-.talkLink {
+.tile span {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    margin-left: auto;
-    color: var(--ink);
+    gap: 2px;
+    margin-top: auto;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.tile .tileMuted {
+    color: var(--muted);
     font-weight: 500;
-    text-decoration: none;
 }
 
-.talkLink:hover {
-    text-decoration: underline;
+/* ---------- Reminder window ---------- */
+
+.overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 24px;
+    background: var(--tc-faf9f5, #faf9f5);
 }
 
-/* Phone */
-@media (max-width: 720px) {
-    .page {
-        padding: 16px 16px 40px;
+html[data-theme="dark"] .overlay {
+    background: #12151a;
+}
+
+/* ---------- Narrow screens ---------- */
+
+@media (max-width: 960px) {
+    .metrics {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    .hero {
-        padding: 28px 0 20px;
+    .split {
+        grid-template-columns: 1fr;
     }
+}
 
-    .stakeStrip,
-    .splitRow,
-    .planGrid {
+@media (max-width: 680px) {
+    .plans,
+    .tiles {
         grid-template-columns: 1fr;
     }
 
-    .stakeCell + .stakeCell {
-        border-left: 0;
-        border-top: 1px solid var(--line-soft);
+    .row {
+        grid-template-columns: minmax(0, 1fr) 44px 80px;
     }
 
-    .accountRow {
-        grid-template-columns: auto minmax(0, 1fr) auto;
-    }
-
-    .accountLocked {
+    .row > :nth-child(3) {
         display: none;
     }
 
-    .accountMain span {
-        white-space: normal;
+    .riskTrack {
+        display: none;
     }
 
-    .connectCard {
-        grid-template-columns: auto minmax(0, 1fr);
+    .hero {
+        padding: 40px 18px 32px;
     }
 
-    .connectCard .secondaryButton {
-        grid-column: 1 / -1;
-        width: 100%;
+    .sectionHead,
+    .cardHead {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
     }
 
-    .talkLink {
-        margin-left: 0;
+    .deadline {
+        text-align: left;
+    }
+
+    .connect {
+        grid-template-columns: 1fr;
+    }
+
+    .overlay {
+        padding: 12px;
     }
 }
 
-@media (prefers-reduced-motion: reduce) {
-    .primaryButton,
-    .secondaryButton {
-        transition: none;
+/* ---------- Metrics-page parts ---------- */
+
+.kpis {
+    margin-top: 0;
+}
+
+.dot2 {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-right: 6px;
+    border-radius: 50%;
+    vertical-align: 1px;
+}
+
+@media (max-width: 960px) {
+    .kpis {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* Caption above the healthy / at risk / failed list under the chart. */
+.healthStats.healthStats.healthStats::before {
+    content: "Where this month's revenue stands";
+}
+
+.share {
+    min-width: 40px;
+    color: var(--muted);
+    font-weight: 500;
+    text-align: right;
+}
+
+/* ---------- Chart + Claude insights ---------- */
+
+.chartSplit {
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+    gap: 16px;
+    align-items: stretch;
+}
+
+.insights {
+    display: flex;
+    flex-direction: column;
+    padding: 18px 20px;
+    border: 1px solid var(--tc-ebebeb, #ebebeb);
+    border-radius: 12px;
+    background: var(--card);
+}
+
+.insightsHead {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.insightsHead h3 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.insightsHead p {
+    margin: 2px 0 0;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.insightSummary {
+    margin: 14px 0 0;
+    color: var(--ink-2);
+    font-size: 13.5px;
+    line-height: 1.55;
+}
+
+.insightList {
+    display: flex;
+    flex-direction: column;
+    margin: 14px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.insightList li {
+    display: flex;
+    gap: 10px;
+    padding: 12px 0;
+    border-top: 1px solid var(--line-soft);
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--muted);
+}
+
+.insightList b {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    margin-top: 1px;
+    border-radius: 50%;
+    color: #ffffff;
+    font-size: 10.5px;
+    font-weight: 600;
+}
+
+.insightList strong {
+    display: block;
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.tone_good { background: var(--green); }
+.tone_warn { background: var(--amber); }
+.tone_bad { background: var(--red); }
+
+.insights .askClaude {
+    margin-top: auto;
+}
+
+@media (max-width: 960px) {
+    .chartSplit {
+        grid-template-columns: 1fr;
     }
 }
