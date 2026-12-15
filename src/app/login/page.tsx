@@ -74,16 +74,16 @@ export default function LoginPage() {
         <AuthShell
             mode="login"
             title="Welcome back"
-            subtitle="Sign in to see which customers need you today."
+            subtitle="Log in to see which customers need you today."
         >
             <form onSubmit={onSubmit} className={styles.form} noValidate>
                 <AuthInput
                     id="email"
                     type="email"
-                    label="Email"
+                    label="Email address"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="you@company.com"
+                    placeholder="Enter your email address"
                     autoComplete="email"
                     disabled={loading}
                 />
@@ -91,26 +91,17 @@ export default function LoginPage() {
                 <AuthPasswordInput
                     id="password"
                     label="Password"
+                    labelAside={
+                        <Link href="/forgot-password" className={styles.smallLink}>
+                            Forgot password?
+                        </Link>
+                    }
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••••"
+                    placeholder="Enter your password"
                     autoComplete="current-password"
                     disabled={loading}
                 />
-
-                <div className={styles.row}>
-                    <span>
-                        Forgot{" "}
-                        <Link href="/forgot-password" className={styles.link}>
-                            password
-                        </Link>{" "}
-                        or{" "}
-                        <Link href="/recover-email" className={styles.link}>
-                            email
-                        </Link>
-                        ?
-                    </span>
-                </div>
 
                 {error ? (
                     <div className={styles.error} role="alert">
@@ -126,7 +117,13 @@ export default function LoginPage() {
             <p className={styles.footer}>
                 Don&apos;t have an account?{" "}
                 <Link href="/signup" className={styles.link}>
-                    Create account
+                    Sign up
+                </Link>
+            </p>
+            <p className={styles.footerNote}>
+                Forgot which email you used?{" "}
+                <Link href="/recover-email" className={styles.link}>
+                    Find it
                 </Link>
             </p>
         </AuthShell>

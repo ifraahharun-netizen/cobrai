@@ -142,8 +142,8 @@ export default function SignupPage() {
         <>
             <AuthShell
                 mode="signup"
-                title="Create your workspace"
-                subtitle="Find at-risk customers and act before they leave."
+                title="Create your account"
+                subtitle="Start your 14-day free Pro trial. No card needed."
             >
                 <form onSubmit={onSubmit} className={styles.form} noValidate>
                     <AuthInput

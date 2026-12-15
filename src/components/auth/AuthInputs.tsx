@@ -23,14 +23,21 @@ export function AuthInput({ label, icon, ...props }: InputProps) {
     );
 }
 
-export function AuthPasswordInput({ label, ...props }: Omit<InputProps, "type" | "icon">) {
+export function AuthPasswordInput({
+    label,
+    labelAside,
+    ...props
+}: Omit<InputProps, "type" | "icon"> & { labelAside?: React.ReactNode }) {
     const [visible, setVisible] = useState(false);
 
     return (
         <div className={styles.field}>
-            <label htmlFor={props.id} className={styles.label}>
-                {label}
-            </label>
+            <div className={styles.labelRow}>
+                <label htmlFor={props.id} className={styles.label}>
+                    {label}
+                </label>
+                {labelAside}
+            </div>
             <div className={styles.inputWrap}>
                 <input {...props} type={visible ? "text" : "password"} className={styles.input} />
                 <button
