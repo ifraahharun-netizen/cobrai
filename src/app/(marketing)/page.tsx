@@ -1,4 +1,3 @@
-import Link from "next/link";
 
 import AuthButton from "@/components/landing/AuthButton";
 import { BehaviourVisual, ForecastVisual } from "@/components/landing/ClaudeSections";
@@ -123,22 +122,6 @@ export default function HomePage() {
                 </div>
             </section>
 
-            <section className={styles.section}>
-                <div className={styles.shell}>
-                    <div className={styles.cta}>
-                        <h2>Start with your own data</h2>
-                        <p>Your first risk list and MRR forecast in minutes.</p>
-                        <div className={styles.ctaActions}>
-                            <AuthButton view="signup" className={styles.btnPrimary}>
-                                Start free trial
-                            </AuthButton>
-                            <Link href="/pricing" className={styles.btnSecondary}>
-                                View pricing
-                            </Link>
-                        </div>
-                    </div>
-                </div>
-            </section>
         </div>
     );
 }

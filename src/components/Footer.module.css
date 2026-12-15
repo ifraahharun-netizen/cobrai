@@ -1,87 +1,72 @@
-.footer {
-    background: #ffffff;
-    border-top: 1px solid #f0f0f0;
-    font-family: var(--font-inter, "Inter"), Arial, sans-serif;
-    color: #111827;
-}
+/* Footer after the user's Dribbble reference: a soft gradient band with one
+   call to action, then a quiet, small footer. */
 
-.inner {
-    max-width: 1120px;
-    margin: 0 auto;
-    padding: 0 24px;
+.footer {
+    background: linear-gradient(180deg, #ffffff 0%, #faf8f6 30%);
+    color: #111827;
+    font-family: var(--font-inter, "Inter"), Arial, sans-serif;
 }
 
 .cta {
-    padding: 72px 0 64px;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 120px 24px 140px;
     text-align: center;
-    border-bottom: 1px solid #f0f0f0;
+}
+
+.glow {
+    position: absolute;
+    inset: 0;
+    background:
+        radial-gradient(60% 55% at 50% 42%, rgba(251, 186, 130, 0.7), transparent 70%),
+        radial-gradient(45% 45% at 28% 60%, rgba(244, 168, 190, 0.55), transparent 70%),
+        radial-gradient(50% 45% at 75% 68%, rgba(196, 181, 253, 0.45), transparent 70%),
+        linear-gradient(180deg, #ffffff 0%, rgba(255, 255, 255, 0) 35%, rgba(255, 255, 255, 0) 70%, #faf8f6 100%);
+    filter: blur(8px);
+    pointer-events: none;
 }
 
 .cta h2 {
+    position: relative;
     margin: 0;
-    font-size: 28px;
-    font-weight: 600;
-    letter-spacing: -0.02em;
+    font-family: var(--font-body), Georgia, serif;
+    font-size: 36px;
+    font-weight: 400;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+    color: #111827;
 }
 
-.cta p {
-    margin: 10px 0 0;
-    font-size: 15px;
-    color: #4b5563;
-}
-
-.ctaActions {
-    display: flex;
-    justify-content: center;
-    gap: 10px;
+.ctaBtn {
+    position: relative;
     margin-top: 22px;
-    flex-wrap: wrap;
-}
-
-.primaryBtn,
-.secondaryBtn {
     display: inline-flex;
     align-items: center;
-    height: 40px;
+    height: 34px;
     padding: 0 16px;
-    border-radius: 8px;
-    font-size: 14px;
+    border-radius: 999px;
+    background: #111111;
+    color: #ffffff;
+    font-size: 13px;
     font-weight: 500;
     text-decoration: none;
+    transition: background 0.15s ease;
 }
 
-.primaryBtn {
-    background: #111827;
-    color: #ffffff;
+.ctaBtn:hover {
+    background: #2a2a2a;
 }
 
-.primaryBtn:hover {
-    background: #1f2937;
-}
-
-.secondaryBtn {
-    border: 1px solid #e5e7eb;
-    color: #111827;
-    background: #ffffff;
-}
-
-.secondaryBtn:hover {
-    background: #f9fafb;
-}
-
-.grid {
-    display: grid;
-    grid-template-columns: 2fr 1fr 1fr 1fr;
-    gap: 32px;
-    padding: 48px 0 40px;
-}
-
-.brandCol p {
-    margin: 12px 0 0;
-    max-width: 260px;
-    font-size: 13px;
-    line-height: 1.5;
-    color: #6b7280;
+.inner {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 56px 24px 72px;
+    display: flex;
+    justify-content: space-between;
+    gap: 40px;
 }
 
 .brand {
@@ -90,53 +75,63 @@
     text-decoration: none;
 }
 
+.brandCol p {
+    margin: 12px 0 0;
+    max-width: 220px;
+    font-size: 12px;
+    line-height: 1.5;
+    color: #6b7280;
+}
+
+.brandCol .copy {
+    margin-top: 14px;
+    color: #9ca3af;
+}
+
+.cols {
+    display: flex;
+    gap: 64px;
+}
+
 .col {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 9px;
 }
 
 .heading {
     margin-bottom: 2px;
-    font-size: 13px;
-    font-weight: 600;
-    color: #111827;
-}
-
-.col a {
-    width: fit-content;
-    font-size: 13px;
-    color: #6b7280;
-    text-decoration: none;
-}
-
-.col a:hover {
-    color: #111827;
-}
-
-.bottom {
-    padding: 20px 0 28px;
-    border-top: 1px solid #f0f0f0;
     font-size: 12px;
     color: #9ca3af;
 }
 
-@media (max-width: 760px) {
+.col a {
+    width: fit-content;
+    font-size: 12px;
+    font-weight: 500;
+    color: #111827;
+    text-decoration: none;
+}
+
+.col a:hover {
+    color: #6b7280;
+}
+
+@media (max-width: 640px) {
     .cta {
-        padding: 56px 0 48px;
+        padding: 88px 20px 100px;
     }
 
     .cta h2 {
-        font-size: 24px;
+        font-size: 27px;
     }
 
-    .grid {
-        grid-template-columns: 1fr 1fr;
-        gap: 28px 20px;
-        padding: 40px 0 32px;
+    .inner {
+        flex-direction: column;
+        padding: 40px 24px 56px;
     }
 
-    .brandCol {
-        grid-column: 1 / -1;
+    .cols {
+        gap: 56px;
     }
 }
