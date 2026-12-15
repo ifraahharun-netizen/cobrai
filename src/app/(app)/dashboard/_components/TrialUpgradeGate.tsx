@@ -5,6 +5,8 @@ import { PRO_PLAN_HIGHLIGHTS, STARTER_PLAN_HIGHLIGHTS } from "@/lib/billing/plan
 import type { User } from "firebase/auth";
 import { ArrowRight, Check, ChevronRight, Lock, PlugZap, X } from "lucide-react";
 import { SiClaude } from "react-icons/si";
+import dynamic from "next/dynamic";
+import type { EChartsOption } from "echarts";
 import { SYNC_PAUSE_AFTER_DAYS } from "@/lib/billing/access-rules";
 
 import { firstTimeThisSession, trackConversionEvent } from "@/lib/billing/trackClient";
@@ -363,11 +365,24 @@ export default function TrialUpgradeGate({ user, status, mode = "locked", onClos
                             <header className={styles.cardHead}>
                                 <div>
                                     <h3>Recurring revenue</h3>
-                                    <p>Last 6 months, with what&apos;s at risk now</p>
+                                    {trend.length > 0 ? (
+                                        <p className={styles.chartValue}>
+                                            <strong>{money(trend[trend.length - 1].mrrMinor, currency)}</strong>
+                                            <span>
+                                                {(() => {
+                                                    const diff = trend[trend.length - 1].mrrMinor - trend[0].mrrMinor;
+                                                    return `${diff >= 0 ? "+" : "−"}${money(Math.abs(diff), currency)}`;
+                                                })()}{" "}
+                                                · last 6 months
+                                            </span>
+                                        </p>
+                                    ) : (
+                                        <p>Last 6 months</p>
+                                    )}
                                 </div>
                             </header>
                             {trend.length > 0 ? (
-                                <MrrChart points={trend} atRiskMinor={recoverableMinor} currency={currency} />
+                                <MrrChart points={trend} currency={currency} />
                             ) : (
                                 <p className={styles.empty}>Connect Stripe to see your revenue over time.</p>
                             )}
@@ -536,28 +551,87 @@ export default function TrialUpgradeGate({ user, status, mode = "locked", onClos
     );
 }
 
-/** Bars for the last 6 months of MRR; the latest bar shows the part at risk. */
-function MrrChart({ points, atRiskMinor, currency }: { points: MrrPoint[]; atRiskMinor: number; currency: string }) {
-    const max = Math.max(1, ...points.map((p) => p.mrrMinor));
-    const last = points.length - 1;
+const EChart = dynamic(() => import("@/components/charts/EChart"), {
+    ssr: false,
+    loading: () => <div style={{ height: 200 }} />,
+});
+
+/* Same chart style as the Metrics page: a thin Cobrai-blue line, faint
+   horizontal grid lines, grey axis labels, a dark tooltip and a ring on
+   the hovered point. EChart handles dark mode. */
+const LINE_BLUE = "#3b6fe0";
+
+function compactMoney(minor: number, currency: string) {
+    const major = minor / 100;
+    const symbol = currency === "GBP" ? "£" : currency === "EUR" ? "€" : currency === "USD" ? "$" : "";
+    if (Math.abs(major) >= 1_000_000) return `${symbol}${(major / 1_000_000).toFixed(1).replace(/\.0$/, "")}m`;
+    if (Math.abs(major) >= 1_000) return `${symbol}${Math.round(major / 1_000)}k`;
+    return `${symbol}${Math.round(major)}`;
+}
+
+/** Recurring revenue over the last 6 months, in the Metrics page's line style. */
+function MrrChart({ points, currency }: { points: MrrPoint[]; currency: string }) {
+    const option = useMemo<EChartsOption>(() => {
+        const labels = points.map((p) =>
+            new Date(`${p.month}-01T00:00:00Z`).toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" })
+        );
+        return {
+            backgroundColor: "transparent",
+            animation: false,
+            grid: { top: 14, right: 8, bottom: 4, left: 0, containLabel: true },
+            tooltip: {
+                trigger: "axis",
+                backgroundColor: "#18181b",
+                borderWidth: 0,
+                padding: [7, 10],
+                textStyle: { color: "#ffffff", fontSize: 11.5, fontWeight: 400 },
+                extraCssText: "border-radius:8px;box-shadow:0 8px 24px rgba(24,24,27,.18);",
+                axisPointer: { type: "line", z: 0, lineStyle: { color: "rgba(59,111,224,0.55)", width: 1.2, type: "solid" } },
+                valueFormatter: (value) => (typeof value === "number" ? money(value, currency) : "—"),
+            },
+            xAxis: {
+                type: "category",
+                boundaryGap: false,
+                data: labels,
+                axisLine: { show: false },
+                axisTick: { show: false },
+                axisLabel: { color: "#9ca3af", fontSize: 10.5, margin: 12, hideOverlap: true },
+                splitLine: { show: false },
+            },
+            yAxis: {
+                type: "value",
+                scale: true,
+                axisLine: { show: false },
+                axisTick: { show: false },
+                axisLabel: { color: "#9ca3af", fontSize: 10, margin: 10, formatter: (v: number) => compactMoney(v, currency) },
+                splitLine: { show: true, lineStyle: { color: "#eef1f5", type: "solid", width: 1 } },
+            },
+            series: [
+                {
+                    name: "Recurring revenue",
+                    type: "line",
+                    smooth: false,
+                    showSymbol: false,
+                    symbol: "circle",
+                    symbolSize: 11,
+                    data: points.map((p) => p.mrrMinor),
+                    lineStyle: { width: 1.8, color: LINE_BLUE },
+                    itemStyle: { color: LINE_BLUE },
+                    emphasis: {
+                        disabled: false,
+                        scale: false,
+                        focus: "none",
+                        itemStyle: { color: "#ffffff", borderColor: LINE_BLUE, borderWidth: 2.5 },
+                        lineStyle: { width: 1.8 },
+                    },
+                },
+            ],
+        };
+    }, [points, currency]);
+
     return (
         <div className={styles.chart} role="img" aria-label={`Recurring revenue over the last ${points.length} months`}>
-            {points.map((p, i) => {
-                const height = Math.max(2, (p.mrrMinor / max) * 100);
-                const riskShare = i === last && p.mrrMinor > 0 ? Math.min(1, atRiskMinor / p.mrrMinor) : 0;
-                const label = new Date(`${p.month}-01T00:00:00Z`).toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" });
-                return (
-                    <div key={p.month} className={styles.bar}>
-                        <span className={styles.barValue}>{i === last ? money(p.mrrMinor, currency) : ""}</span>
-                        <span className={styles.barTrack}>
-                            <span className={`${styles.barFill} ${i === last ? styles.barNow : ""}`} style={{ height: `${height}%` }}>
-                                {riskShare > 0 ? <span className={styles.barRisk} style={{ height: `${riskShare * 100}%` }} /> : null}
-                            </span>
-                        </span>
-                        <span className={styles.barLabel}>{label}</span>
-                    </div>
-                );
-            })}
+            <EChart option={option} />
         </div>
     );
 }
