@@ -197,6 +197,7 @@ export async function POST(req: Request) {
                         mrr: true,
                         churnRisk: true,
                         lastActiveAt: true,
+                        isDemo: true,
                     },
                 },
             },
@@ -204,6 +205,15 @@ export async function POST(req: Request) {
 
         if (!risk) {
             return jsonError("Account not found", 404);
+        }
+
+        // Sample customers use real-looking addresses: never email them.
+        if (risk.isDemo || risk.customer?.isDemo) {
+            return jsonError(
+                "This is a sample customer. Connect Stripe or HubSpot to email your own customers.",
+                403,
+                "DEMO_CUSTOMER"
+            );
         }
 
         customerId = risk.customerId || risk.customer?.id || null;

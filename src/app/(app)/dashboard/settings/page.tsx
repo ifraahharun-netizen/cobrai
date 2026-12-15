@@ -143,7 +143,6 @@ function SettingsPageContent() {
     });
 
     const [billing, setBilling] = useState<BillingSummary>(emptyBillingSummary);
-    const [isDemoMode, setIsDemoMode] = useState(false);
 
     const [isEditingProfile, setIsEditingProfile] = useState(false);
     const [loadingUser, setLoadingUser] = useState(true);
@@ -251,7 +250,6 @@ function SettingsPageContent() {
 
             if (!user) {
                 setFirebaseUser(null);
-                setIsDemoMode(false);
                 setForm({
                     name: "",
                     email: "",
@@ -271,36 +269,6 @@ function SettingsPageContent() {
                 const userRef = doc(db, "users", user.uid);
                 const userSnap = await getDoc(userRef);
                 const profile = userSnap.exists() ? userSnap.data() : null;
-
-                const integrationSnap = await getDoc(
-                    doc(db, "users", user.uid, "integrations", "main")
-                );
-
-                const integrationData = integrationSnap.exists()
-                    ? integrationSnap.data()
-                    : {};
-
-                const stripeConnected =
-                    integrationData?.stripe?.connected === true ||
-                    integrationData?.stripeConnected === true ||
-                    Boolean(integrationData?.stripeAccountId);
-
-                const hubspotConnected =
-                    integrationData?.hubspot?.connected === true ||
-                    integrationData?.hubspotConnected === true ||
-                    Boolean(integrationData?.hubspotAccessToken);
-
-                const resendConnected =
-                    integrationData?.resend?.connected === true ||
-                    integrationData?.resend?.verified === true ||
-                    integrationData?.resendConnected === true ||
-                    integrationData?.resendVerified === true ||
-                    integrationData?.sendingDomainStatus === "verified" ||
-                    integrationData?.resend?.sendingDomainStatus === "verified" ||
-                    Boolean(integrationData?.resendDomainId) ||
-                    Boolean(integrationData?.resend?.resendDomainId);
-
-                setIsDemoMode(!(stripeConnected && hubspotConnected && resendConnected));
 
                 const mergedName = profile?.name || user.displayName || "";
                 const mergedEmail = user.email || "";
@@ -626,25 +594,23 @@ function SettingsPageContent() {
         }
     }
 
-    const currentPlanName = isDemoMode ? "Demo" : formatPlanName(billing.plan);
-    const isFree = !isDemoMode && billing.plan === "free";
-    const isStarter = !isDemoMode && billing.plan === "starter";
-    const isPro = !isDemoMode && billing.plan === "pro";
+    const currentPlanName = formatPlanName(billing.plan);
+    const isFree = billing.plan === "free";
+    const isStarter = billing.plan === "starter";
+    const isPro = billing.plan === "pro";
     const trialActive = isTrialActive(billing.trialEndsAt);
     const trialDaysLeft = getTrialDaysLeft(billing.trialEndsAt);
 
     const planStatus = loadingBilling
         ? "Checking…"
-        : isDemoMode
-            ? "Demo access"
-            : isFree && trialActive
-                ? `Trial: ${trialDaysLeft} day${trialDaysLeft === 1 ? "" : "s"} left`
-                : isFree
-                    ? "Trial ended"
-                    : billing.hasBilling && billing.billingStatus
-                        ? formatBillingStatus(billing.billingStatus)
-                        : "No active billing";
-    const planStatusGood = isDemoMode || (isFree && trialActive) || billing.billingStatus === "active" || billing.billingStatus === "trialing";
+        : isFree && trialActive
+            ? `Trial: ${trialDaysLeft} day${trialDaysLeft === 1 ? "" : "s"} left`
+            : isFree
+                ? "Trial ended"
+                : billing.hasBilling && billing.billingStatus
+                    ? formatBillingStatus(billing.billingStatus)
+                    : "No active billing";
+    const planStatusGood = (isFree && trialActive) || billing.billingStatus === "active" || billing.billingStatus === "trialing";
 
     const dateLabel = isFree ? "Trial ends" : "Renews";
     const dateValue = loadingBilling
@@ -792,12 +758,10 @@ function SettingsPageContent() {
                             <div>
                                 <h2 className={styles.sectionTitle}>Plan and billing</h2>
                                 <p className={styles.sectionText}>
-                                    {isDemoMode
-                                        ? "Demo workspace with full access. Billing starts when you choose a plan."
-                                        : "Your current plan and billing details."}
+                                    Your current plan and billing details.
                                 </p>
                             </div>
-                            {!isDemoMode && billing.stripeCustomerId && (
+                            {billing.stripeCustomerId && (
                                 <button
                                     type="button"
                                     className={styles.button}
@@ -821,12 +785,10 @@ function SettingsPageContent() {
                                     </span>
                                 </span>
                             </div>
-                            {!isDemoMode && (
-                                <div className={styles.row}>
-                                    <span className={styles.rowLabel}>{dateLabel}</span>
-                                    <span className={styles.rowValue}>{dateValue}</span>
-                                </div>
-                            )}
+                            <div className={styles.row}>
+                                <span className={styles.rowLabel}>{dateLabel}</span>
+                                <span className={styles.rowValue}>{dateValue}</span>
+                            </div>
                         </div>
 
                         <div className={styles.plans}>

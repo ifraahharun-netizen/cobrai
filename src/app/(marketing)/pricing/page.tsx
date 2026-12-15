@@ -6,7 +6,13 @@ import {
     STARTER_PLAN_FEATURES,
     STARTER_PLAN_INTRO,
 } from "@/lib/billing/planFeatures";
+import type { Metadata } from "next";
 import styles from "./pricing.module.css";
+
+export const metadata: Metadata = {
+    title: "Pricing",
+    description: "Starter £99/month, Pro £299/month. Start with a 14-day free Pro trial, no card needed.",
+};
 
 const PLANS = [
     {
