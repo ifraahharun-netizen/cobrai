@@ -294,7 +294,7 @@ export default function FirstRunModal() {
                         </div>
 
                         <p className={styles.moreTools}>
-                            Use Salesforce, PostHog, Intercom or Zendesk?{" "}
+                            Use PostHog or Zendesk?{" "}
                             <button
                                 type="button"
                                 className={styles.moreToolsLink}

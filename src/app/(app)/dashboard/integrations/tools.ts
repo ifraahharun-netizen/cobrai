@@ -63,7 +63,8 @@ export const CATEGORIES: Array<{ name: ToolCategory; text: string }> = [
 
 // The tools shown on the page for now. To bring one back, add its key here.
 // Intercom is built but hidden until its app keys are set and Intercom has reviewed the app.
-const SHOWN = ["stripe", "hubspot", "salesforce", "zendesk", "resend", "slack", "posthog"];
+// Salesforce is hidden until after launch (see SALESFORCE_ENABLED in lib/salesforce/oauth.ts).
+const SHOWN = ["stripe", "hubspot", "zendesk", "resend", "slack", "posthog"];
 
 const ALL_TOOLS: ToolInfo[] = [
     { key: "stripe", name: "Stripe", website: "stripe.com", category: "Customer data", method: "oauth", Icon: SiStripe, colour: "#635bff", desc: "Subscriptions, MRR, failed payments and renewals from your billing.", signals: ["Revenue", "Payment failures", "Plan changes"] },
