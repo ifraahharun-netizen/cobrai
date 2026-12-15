@@ -3,12 +3,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { PRO_PLAN_HIGHLIGHTS, STARTER_PLAN_HIGHLIGHTS } from "@/lib/billing/planFeatures";
 import type { User } from "firebase/auth";
-import { ArrowRight, Check, CreditCard, Lock, LogOut, Mail, MessageCircle, PlugZap, RotateCcw, ShieldCheck, X } from "lucide-react";
-import { CobraiLogo } from "@/components/brand/CobraiLogo";
+import { ArrowRight, Check, ChevronRight, Lock, PlugZap, X } from "lucide-react";
+import { SiClaude } from "react-icons/si";
 import { SYNC_PAUSE_AFTER_DAYS } from "@/lib/billing/access-rules";
 
 import { firstTimeThisSession, trackConversionEvent } from "@/lib/billing/trackClient";
-import { signOutAndLeave } from "@/lib/signOut.client";
 
 import styles from "./TrialUpgradeGate.module.css";
 
@@ -30,6 +29,8 @@ type TrialAtStake = {
     topAccounts: Array<{ name: string; reason: string; riskScore: number; mrrMinor: number; nextStep?: string }>;
 };
 
+type MrrPoint = { month: string; mrrMinor: number };
+
 export type TrialStatus = {
     workspaceId: string;
     tier: string;
@@ -42,6 +43,7 @@ export type TrialStatus = {
     accessExempt?: boolean;
     impact: TrialImpact;
     atStake?: TrialAtStake;
+    mrrTrend?: MrrPoint[];
     currency?: string;
     summary: string;
 };
@@ -49,7 +51,7 @@ export type TrialStatus = {
 type Props = {
     user: User;
     status: TrialStatus;
-    /** "locked": shown when the trial has ended (default). "reminder": opened from the banner before it ends; closable. */
+    /** "locked": the dashboard's page once the trial has ended (default). "reminder": a closable window opened from the banner before it ends. */
     mode?: "locked" | "reminder";
     onClose?: () => void;
 };
@@ -111,10 +113,6 @@ function useCountdown(target: number | null) {
         hours: Math.floor((left % DAY_MS) / 3_600_000),
         minutes: Math.floor((left % 3_600_000) / 60_000),
     };
-}
-
-function initials(name: string) {
-    return name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? "").join("") || "?";
 }
 
 function formatDate(iso: string | null) {
@@ -185,13 +183,13 @@ export default function TrialUpgradeGate({ user, status, mode = "locked", onClos
     }, [hasData, recoverableMinor, recommended, stake.failedPayments, currency]);
 
     useEffect(() => {
-        if (!visible) return;
+        if (!visible || !isReminder) return;
         const previousOverflow = document.body.style.overflow;
         document.body.style.overflow = "hidden";
         return () => {
             document.body.style.overflow = previousOverflow;
         };
-    }, [visible]);
+    }, [visible, isReminder]);
 
     // Funnel: one view per tab session for the lock screen; every open for the reminder.
     useEffect(() => {
@@ -262,8 +260,7 @@ export default function TrialUpgradeGate({ user, status, mode = "locked", onClos
     // The real deadline: nightly syncing stops a week after the trial ends.
     const trialEndMs = status.trialEndsAt ? new Date(status.trialEndsAt).getTime() : null;
     const syncStopsMs = trialEndMs === null || Number.isNaN(trialEndMs) ? null : trialEndMs + SYNC_PAUSE_AFTER_DAYS * DAY_MS;
-    const deadlineMs = isReminder ? trialEndMs : syncStopsMs;
-    const countdown = useCountdown(deadlineMs);
+    const countdown = useCountdown(isReminder ? trialEndMs : syncStopsMs);
 
     if (!visible) {
         return null;
@@ -273,15 +270,258 @@ export default function TrialUpgradeGate({ user, status, mode = "locked", onClos
     const syncStopsOn = syncStopsMs ? formatDate(new Date(syncStopsMs).toISOString()) : null;
     const busy = checkoutLoading !== null;
     const syncPaused = !isReminder && syncStopsMs !== null && countdown === null;
-    const plan = PLANS[recommended];
-    const yearly = stake.atRiskMinor * 12;
-    const maxRisk = Math.max(1, ...stake.topAccounts.map((a) => a.riskScore));
+    const trend = (status.mrrTrend ?? []).filter((p) => p.mrrMinor > 0).length > 0 ? status.mrrTrend ?? [] : [];
+    const supportHref = (subject: string) => `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(subject)}`;
+    const scrollToPlans = () => document.getElementById("trial-plans")?.scrollIntoView({ behavior: "smooth", block: "start" });
 
-    const deadlineLabel = isReminder
-        ? "Your trial ends in"
+    const deadlineText = isReminder
+        ? countdown
+            ? `Your trial ends in ${countdown.days > 0 ? plural(countdown.days, "day") : plural(countdown.hours, "hour")}${endedOn ? `, on ${endedOn}` : ""}`
+            : null
         : syncPaused
-            ? null
-            : "Live syncing stops in";
+            ? `Live syncing stopped${syncStopsOn ? ` on ${syncStopsOn}` : ""}. Your numbers are out of date until you choose a plan.`
+            : countdown
+                ? `Live syncing stops in ${countdown.days > 0 ? plural(countdown.days, "day") : plural(countdown.hours, "hour")}${syncStopsOn ? `, on ${syncStopsOn}` : ""}`
+                : null;
+
+    const report = (
+        <div className={styles.report}>
+            {/* 1. Header card */}
+            <section className={styles.hero}>
+                {isReminder && onClose ? (
+                    <button type="button" className={styles.close} onClick={onClose} aria-label="Close">
+                        <X size={16} strokeWidth={2} aria-hidden="true" />
+                    </button>
+                ) : null}
+                <span className={styles.badge}>
+                    <Lock size={12} strokeWidth={2} aria-hidden="true" />
+                    {isReminder
+                        ? status.daysRemaining > 0 ? `Trial ends in ${plural(status.daysRemaining, "day")}` : "Trial ends today"
+                        : endedOn ? `Trial ended ${endedOn}` : "Trial ended"}
+                </span>
+                <h1 id="trial-report-title" className={styles.title}>
+                    {isReminder ? "Your trial ends soon" : "Your trial has ended"}
+                </h1>
+                <p id="trial-report-subtitle" className={styles.subtitle}>
+                    {hasData
+                        ? "Here's what Cobrai found in your business. Choose a plan to keep acting on it. Your data and history are kept."
+                        : "Choose a plan to keep using Cobrai. Your workspace and settings are kept."}
+                </p>
+                <div className={styles.heroActions}>
+                    <button type="button" className={styles.primary} onClick={scrollToPlans}>
+                        Choose a plan
+                    </button>
+                    <a
+                        className={styles.secondary}
+                        href={supportHref("Question about Cobrai plans")}
+                        onClick={() => trackConversionEvent(user, "talk_to_us_clicked", { from: mode })}
+                    >
+                        Talk to us
+                    </a>
+                </div>
+                {deadlineText ? (
+                    <p className={styles.deadline}>
+                        <span className={styles.dot} aria-hidden="true" />
+                        {deadlineText}
+                    </p>
+                ) : null}
+            </section>
+
+            {hasData ? (
+                <>
+                    {/* 2. Value cards */}
+                    <div className={styles.sectionHead}>
+                        <h2>Your trial report</h2>
+                        <span>{status.trialStartedAt && endedOn ? `${formatDate(status.trialStartedAt)} – ${endedOn}` : "Last 14 days"}</span>
+                    </div>
+                    <section className={styles.metrics} aria-label="Your numbers">
+                        <article>
+                            <span>Revenue at risk</span>
+                            <strong className={styles.accent}>{money(stake.atRiskMinor, currency)}</strong>
+                            <small>a month · {plural(stake.atRiskAccounts, "account")}</small>
+                        </article>
+                        <article>
+                            <span>Failed payments</span>
+                            <strong>{money(stake.failedPaymentsMinor, currency)}</strong>
+                            <small>{plural(stake.failedPayments, "unpaid invoice")}</small>
+                        </article>
+                        <article>
+                            <span>Recurring revenue</span>
+                            <strong>{money(stake.mrrTrackedMinor, currency)}</strong>
+                            <small>a month, from your billing</small>
+                        </article>
+                        <article>
+                            <span>Risks flagged</span>
+                            <strong>{impact.highRiskAccounts.toLocaleString("en-GB")}</strong>
+                            <small>across {plural(impact.accountsMonitored, "account")}</small>
+                        </article>
+                    </section>
+
+                    {/* 3. Chart + Claude */}
+                    <section className={styles.split}>
+                        <article className={styles.card}>
+                            <header className={styles.cardHead}>
+                                <div>
+                                    <h3>Recurring revenue</h3>
+                                    <p>Last 6 months, with what&apos;s at risk now</p>
+                                </div>
+                            </header>
+                            {trend.length > 0 ? (
+                                <MrrChart points={trend} atRiskMinor={recoverableMinor} currency={currency} />
+                            ) : (
+                                <p className={styles.empty}>Connect Stripe to see your revenue over time.</p>
+                            )}
+                            <RevenueHealth
+                                trackedMinor={stake.mrrTrackedMinor}
+                                atRiskMinor={stake.atRiskMinor}
+                                failedMinor={stake.failedPaymentsMinor}
+                                currency={currency}
+                            />
+                        </article>
+
+                        <article className={`${styles.card} ${styles.claude}`}>
+                            <header className={styles.cardHead}>
+                                <div className={styles.claudeTitle}>
+                                    <SiClaude size={16} color="#d97757" aria-hidden="true" />
+                                    <h3>Summary by Claude</h3>
+                                </div>
+                            </header>
+                            <p className={styles.summary}>{status.summary}</p>
+                            {savedSoFar.length > 0 ? (
+                                <ul className={styles.wins}>
+                                    {savedSoFar.map((line) => (
+                                        <li key={line}><Check size={14} strokeWidth={2.2} aria-hidden="true" />{line}</li>
+                                    ))}
+                                </ul>
+                            ) : null}
+                            <p className={styles.claudeFoot}>
+                                <Lock size={12} strokeWidth={2} aria-hidden="true" />
+                                Ask Claude about your customers again when you choose a plan.
+                            </p>
+                        </article>
+                    </section>
+
+                    {/* 4. Customers about to leave */}
+                    {stake.topAccounts.length > 0 ? (
+                        <section className={styles.card} aria-labelledby="trial-accounts-title">
+                            <header className={styles.cardHead}>
+                                <div>
+                                    <h3 id="trial-accounts-title">Customers about to leave</h3>
+                                    <p>Biggest first. Cobrai has a next step ready for each one.</p>
+                                </div>
+                                <span className={styles.accentText}>{money(stake.atRiskMinor, currency)}/mo at risk</span>
+                            </header>
+                            <div className={styles.table} role="table" aria-label="Customers about to leave">
+                                <div className={styles.row} role="row" data-head>
+                                    <span role="columnheader">Customer</span>
+                                    <span role="columnheader">Risk</span>
+                                    <span role="columnheader">Next step</span>
+                                    <span role="columnheader">MRR</span>
+                                </div>
+                                {stake.topAccounts.map((account) => (
+                                    <div key={account.name} className={styles.row} role="row">
+                                        <span role="cell" className={styles.customer}>
+                                            <strong>{account.name}</strong>
+                                            <small>{account.reason}</small>
+                                        </span>
+                                        <span role="cell" className={styles.risk}>
+                                            <span className={styles.riskTrack} aria-hidden="true">
+                                                <span style={{ width: `${Math.min(100, account.riskScore)}%` }} />
+                                            </span>
+                                            {account.riskScore}
+                                        </span>
+                                        <span role="cell" className={styles.next}>
+                                            <Lock size={12} strokeWidth={2} aria-hidden="true" />
+                                            <span className={styles.blurred} aria-hidden="true">{account.nextStep ?? "Book a personal check-in"}</span>
+                                            <span className={styles.srOnly}>Hidden until you choose a plan</span>
+                                        </span>
+                                        <span role="cell" className={styles.mrrCell}>{money(account.mrrMinor, currency)}</span>
+                                    </div>
+                                ))}
+                            </div>
+                            {stake.atRiskAccounts > stake.topAccounts.length ? (
+                                <p className={styles.more}>+ {plural(stake.atRiskAccounts - stake.topAccounts.length, "more account")} at risk</p>
+                            ) : null}
+                        </section>
+                    ) : null}
+                </>
+            ) : (
+                <section className={`${styles.card} ${styles.connect}`}>
+                    <PlugZap size={18} strokeWidth={1.8} aria-hidden="true" />
+                    <div>
+                        <h3>See what&apos;s at stake in your business</h3>
+                        <p>Connect Stripe and Cobrai builds your report before you choose a plan.</p>
+                    </div>
+                    <button type="button" className={styles.secondary} onClick={connectStripe} disabled={connecting}>
+                        {connecting ? "Connecting…" : "Connect Stripe"}
+                    </button>
+                </section>
+            )}
+
+            {/* 5. Plans */}
+            <section id="trial-plans" className={styles.plansSection} aria-labelledby="trial-plans-title">
+                <div className={styles.sectionHead}>
+                    <h2 id="trial-plans-title">Choose a plan</h2>
+                    <span>Monthly · Cancel anytime</span>
+                </div>
+                <p className={styles.recommendation}>{recommendation}</p>
+                <div className={styles.plans}>
+                    {(["starter", "pro"] as PaidTier[]).map((tier) => {
+                        const option = PLANS[tier];
+                        const isRecommended = tier === recommended;
+                        const payback = paybackLine(tier);
+                        return (
+                            <article key={tier} className={`${styles.plan} ${isRecommended ? styles.planRecommended : ""}`}>
+                                <div className={styles.planTop}>
+                                    <h3>{option.name}</h3>
+                                    {isRecommended ? <span className={styles.tag}>Recommended</span> : null}
+                                </div>
+                                <p className={styles.price}>{money(option.priceMinor, currency)}<span>/month</span></p>
+                                <p className={styles.tagline}>{option.tagline}</p>
+                                {payback ? <p className={styles.payback}>{payback}</p> : null}
+                                <ul>
+                                    {option.features.map((feature) => (
+                                        <li key={feature}><Check size={14} strokeWidth={2.2} aria-hidden="true" />{feature}</li>
+                                    ))}
+                                </ul>
+                                <button
+                                    type="button"
+                                    className={isRecommended ? styles.primary : styles.secondary}
+                                    onClick={() => continueWithPlan(tier)}
+                                    disabled={busy}
+                                >
+                                    {checkoutLoading === tier ? "Opening secure checkout…" : `Continue with ${option.name}`}
+                                    {checkoutLoading === tier ? null : <ArrowRight size={14} strokeWidth={2} aria-hidden="true" />}
+                                </button>
+                            </article>
+                        );
+                    })}
+                </div>
+                {checkoutError ? <div className={styles.error} role="alert">{checkoutError}</div> : null}
+            </section>
+
+            {/* 6. Small cards */}
+            <section className={styles.tiles}>
+                <a className={styles.tile} href={supportHref("Help choosing a Cobrai plan")}>
+                    <h3>Not sure which plan?</h3>
+                    <p>Tell us about your business and we&apos;ll help you pick.</p>
+                    <span>Talk to us <ChevronRight size={14} strokeWidth={2} aria-hidden="true" /></span>
+                </a>
+                <div className={styles.tile}>
+                    <h3>Your data is kept</h3>
+                    <p>Accounts, history and settings from your trial are all still here.</p>
+                    <span className={styles.tileMuted}>Unlocks the moment you pay</span>
+                </div>
+                <a className={styles.tile} href="/dashboard/settings#plan">
+                    <h3>Billing and account</h3>
+                    <p>See your plan, update your details or get in touch.</p>
+                    <span>Open settings <ChevronRight size={14} strokeWidth={2} aria-hidden="true" /></span>
+                </a>
+            </section>
+        </div>
+    );
+
+    if (!isReminder) return report;
 
     return (
         <div
@@ -291,241 +531,56 @@ export default function TrialUpgradeGate({ user, status, mode = "locked", onClos
             aria-labelledby="trial-report-title"
             aria-describedby="trial-report-subtitle"
         >
-            <div className={styles.glowWrap} aria-hidden="true"><div className={styles.glow} /></div>
-            <div className={styles.page}>
-                <header className={styles.topBar}>
-                    <CobraiLogo height={22} className={styles.brand} />
-                    <span className={styles.topRight}>
-                        {isReminder && onClose ? (
-                            <button type="button" className={styles.iconButton} onClick={onClose} aria-label="Close">
-                                <X size={16} strokeWidth={2} aria-hidden="true" />
-                            </button>
-                        ) : (
-                            <>
-                                <a
-                                    className={styles.topLink}
-                                    href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("Help with my Cobrai account")}`}
-                                    aria-label="Contact support"
-                                >
-                                    <Mail size={14} strokeWidth={1.8} aria-hidden="true" />
-                                    <span className={styles.topLinkText}>Contact support</span>
-                                </a>
-                                <button
-                                    type="button"
-                                    className={styles.topLink}
-                                    onClick={() => void signOutAndLeave()}
-                                    aria-label="Sign out"
-                                >
-                                    <LogOut size={14} strokeWidth={1.8} aria-hidden="true" />
-                                    <span className={styles.topLinkText}>Sign out</span>
-                                </button>
-                            </>
-                        )}
-                    </span>
-                </header>
+            {report}
+        </div>
+    );
+}
 
-                <section className={styles.hero}>
-                    <span className={styles.statusPill}>
-                        <Lock size={12} strokeWidth={2} aria-hidden="true" />
-                        {isReminder
-                            ? status.daysRemaining > 0 ? `Trial ends in ${plural(status.daysRemaining, "day")}` : "Trial ends today"
-                            : endedOn ? `Your trial ended on ${endedOn}` : "Your trial has ended"}
-                    </span>
-
-                    <h1 id="trial-report-title" className={styles.title}>
-                        {recoverableMinor > 0 ? (
-                            <>
-                                <em>{money(recoverableMinor, currency)}</em> a month is about to walk out the door
-                            </>
-                        ) : isReminder ? (
-                            <>Keep Cobrai <em>watching</em> your revenue</>
-                        ) : (
-                            <>Your free trial has <em>ended</em></>
-                        )}
-                    </h1>
-
-                    <p id="trial-report-subtitle" className={styles.subtitle}>
-                        {stake.atRiskAccounts > 0
-                            ? `${plural(stake.atRiskAccounts, "customer is", "customers are")} showing signs of leaving, worth ${money(yearly, currency)} a year. Cobrai has a next step ready for each one. Choose a plan to unlock them.`
-                            : hasData
-                                ? "Here's what Cobrai found in your business. Choose a plan to keep acting on it. Your data and history are kept."
-                                : "Choose a plan to keep using Cobrai. Your workspace and settings are kept."}
-                    </p>
-
-                    {deadlineLabel && countdown ? (
-                        <div className={styles.deadline} role="timer" aria-live="off">
-                            <span className={styles.deadlineDot} aria-hidden="true" />
-                            <span className={styles.deadlineLabel}>{deadlineLabel}</span>
-                            <span className={styles.clock}>
-                                <span><b>{countdown.days}</b>d</span>
-                                <span><b>{countdown.hours}</b>h</span>
-                                <span><b>{countdown.minutes}</b>m</span>
+/** Bars for the last 6 months of MRR; the latest bar shows the part at risk. */
+function MrrChart({ points, atRiskMinor, currency }: { points: MrrPoint[]; atRiskMinor: number; currency: string }) {
+    const max = Math.max(1, ...points.map((p) => p.mrrMinor));
+    const last = points.length - 1;
+    return (
+        <div className={styles.chart} role="img" aria-label={`Recurring revenue over the last ${points.length} months`}>
+            {points.map((p, i) => {
+                const height = Math.max(2, (p.mrrMinor / max) * 100);
+                const riskShare = i === last && p.mrrMinor > 0 ? Math.min(1, atRiskMinor / p.mrrMinor) : 0;
+                const label = new Date(`${p.month}-01T00:00:00Z`).toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" });
+                return (
+                    <div key={p.month} className={styles.bar}>
+                        <span className={styles.barValue}>{i === last ? money(p.mrrMinor, currency) : ""}</span>
+                        <span className={styles.barTrack}>
+                            <span className={`${styles.barFill} ${i === last ? styles.barNow : ""}`} style={{ height: `${height}%` }}>
+                                {riskShare > 0 ? <span className={styles.barRisk} style={{ height: `${riskShare * 100}%` }} /> : null}
                             </span>
-                            {!isReminder && syncStopsOn ? <span className={styles.deadlineNote}>on {syncStopsOn}, then your numbers go stale</span> : null}
-                        </div>
-                    ) : syncPaused ? (
-                        <div className={`${styles.deadline} ${styles.deadlinePaused}`}>
-                            <span className={styles.deadlineDot} aria-hidden="true" />
-                            <span className={styles.deadlineLabel}>
-                                Live syncing stopped{syncStopsOn ? ` on ${syncStopsOn}` : ""}. Your numbers are out of date until you choose a plan.
-                            </span>
-                        </div>
-                    ) : null}
-
-                    <div className={styles.heroActions}>
-                        <button
-                            type="button"
-                            className={styles.primaryButton}
-                            onClick={() => continueWithPlan(recommended)}
-                            disabled={busy}
-                        >
-                            {checkoutLoading === recommended ? "Opening secure checkout…" : `Unlock Cobrai with ${plan.name}`}
-                            {checkoutLoading === recommended ? null : <ArrowRight size={15} strokeWidth={2} aria-hidden="true" />}
-                        </button>
-                        <a href="#trial-plans" className={styles.ghostButton}>Compare plans</a>
+                        </span>
+                        <span className={styles.barLabel}>{label}</span>
                     </div>
-                    <p className={styles.heroNote}>
-                        From {money(plan.priceMinor, currency)}/month · Cancel anytime · Unlocks the moment you pay
-                    </p>
-                    {checkoutError ? (
-                        <div className={styles.error} role="alert">{checkoutError}</div>
-                    ) : null}
-                </section>
+                );
+            })}
+        </div>
+    );
+}
 
-                {stake.topAccounts.length > 0 ? (
-                    <section className={styles.board} aria-labelledby="trial-accounts-title">
-                        <div className={styles.boardHead}>
-                            <h2 id="trial-accounts-title">Customers about to leave</h2>
-                            <span className={styles.boardTotal}>{money(stake.atRiskMinor, currency)} MRR at risk</span>
-                        </div>
-                        <ul className={styles.accounts}>
-                            {stake.topAccounts.map((account) => (
-                                <li key={account.name} className={styles.account}>
-                                    <span className={styles.avatar} aria-hidden="true">{initials(account.name)}</span>
-                                    <span className={styles.accountMain}>
-                                        <strong>{account.name}</strong>
-                                        <span>{account.reason}</span>
-                                    </span>
-                                    <span className={styles.riskBar} aria-hidden="true">
-                                        <span style={{ width: `${Math.round((account.riskScore / maxRisk) * 100)}%` }} />
-                                    </span>
-                                    <span className={styles.score} aria-label={`Risk ${account.riskScore} out of 100`}>{account.riskScore}</span>
-                                    <span className={styles.mrr}>{money(account.mrrMinor, currency)}<small>/mo</small></span>
-                                    {account.nextStep ? (
-                                        <span className={styles.nextStep}>
-                                            <Lock size={12} strokeWidth={2} aria-hidden="true" />
-                                            <span className={styles.blurred} aria-hidden="true">{account.nextStep}</span>
-                                            <span className={styles.srOnly}>Next step hidden until you choose a plan</span>
-                                        </span>
-                                    ) : null}
-                                </li>
-                            ))}
-                        </ul>
-                        {stake.atRiskAccounts > stake.topAccounts.length ? (
-                            <p className={styles.boardFoot}>
-                                + {plural(stake.atRiskAccounts - stake.topAccounts.length, "more account")} at risk
-                            </p>
-                        ) : null}
-                    </section>
-                ) : !hasData ? (
-                    <section className={styles.connectCard}>
-                        <PlugZap size={20} strokeWidth={1.8} aria-hidden="true" />
-                        <div>
-                            <h2>See what&apos;s at stake in your business</h2>
-                            <p>Connect Stripe and Cobrai shows the revenue at risk before you choose a plan.</p>
-                        </div>
-                        <button type="button" className={styles.ghostButton} onClick={connectStripe} disabled={connecting}>
-                            {connecting ? "Connecting…" : "Connect Stripe"}
-                        </button>
-                    </section>
-                ) : null}
-
-                {hasData ? (
-                    <section className={styles.stats} aria-label="Your numbers">
-                        <div>
-                            <span>Revenue at risk</span>
-                            <strong className={styles.risk}>{money(stake.atRiskMinor, currency)}</strong>
-                            <small>a month · {plural(stake.atRiskAccounts, "account")}</small>
-                        </div>
-                        <div>
-                            <span>Failed payments</span>
-                            <strong>{money(stake.failedPaymentsMinor, currency)}</strong>
-                            <small>{plural(stake.failedPayments, "unpaid invoice")}</small>
-                        </div>
-                        <div>
-                            <span>Revenue tracked</span>
-                            <strong>{money(stake.mrrTrackedMinor, currency)}</strong>
-                            <small>a month, from your billing</small>
-                        </div>
-                        <div>
-                            <span>During your trial</span>
-                            <strong>{impact.highRiskAccounts.toLocaleString("en-GB")}</strong>
-                            <small>
-                                {savedSoFar.length > 0
-                                    ? savedSoFar[0]
-                                    : `${impact.highRiskAccounts === 1 ? "risk" : "risks"} flagged across ${plural(impact.accountsMonitored, "account")}`}
-                            </small>
-                        </div>
-                    </section>
-                ) : null}
-
-                <section id="trial-plans" className={styles.plansSection} aria-labelledby="trial-plans-title">
-                    <div className={styles.plansHead}>
-                        <h2 id="trial-plans-title">Choose your <em>plan</em></h2>
-                        <p>{recommendation}</p>
-                    </div>
-                    <div className={styles.plans}>
-                        {(["starter", "pro"] as PaidTier[]).map((tier) => {
-                            const option = PLANS[tier];
-                            const isRecommended = tier === recommended;
-                            const payback = paybackLine(tier);
-                            return (
-                                <article key={tier} className={`${styles.plan} ${isRecommended ? styles.planRecommended : ""}`}>
-                                    <div className={styles.planTop}>
-                                        <h3>{option.name}</h3>
-                                        {isRecommended ? <span className={styles.badge}>Recommended for you</span> : null}
-                                    </div>
-                                    <p className={styles.price}>
-                                        {money(option.priceMinor, currency)}<span>/month</span>
-                                    </p>
-                                    <p className={styles.planTagline}>{option.tagline}</p>
-                                    {payback ? <p className={styles.payback}>{payback}</p> : null}
-                                    <ul>
-                                        {option.features.map((feature) => (
-                                            <li key={feature}>
-                                                <Check size={14} strokeWidth={2.2} aria-hidden="true" />
-                                                {feature}
-                                            </li>
-                                        ))}
-                                    </ul>
-                                    <button
-                                        type="button"
-                                        className={isRecommended ? styles.planButtonPrimary : styles.planButton}
-                                        onClick={() => continueWithPlan(tier)}
-                                        disabled={busy}
-                                    >
-                                        {checkoutLoading === tier ? "Opening secure checkout…" : `Continue with ${option.name}`}
-                                        {checkoutLoading === tier ? null : <ArrowRight size={14} strokeWidth={2} aria-hidden="true" />}
-                                    </button>
-                                </article>
-                            );
-                        })}
-                    </div>
-                </section>
-
-                <footer className={styles.trustRow}>
-                    <span><CreditCard size={14} strokeWidth={1.8} aria-hidden="true" /> Secure checkout by Stripe</span>
-                    <span><RotateCcw size={14} strokeWidth={1.8} aria-hidden="true" /> Cancel anytime</span>
-                    <span><ShieldCheck size={14} strokeWidth={1.8} aria-hidden="true" /> Your data and history are kept</span>
-                    <a
-                        className={styles.talkLink}
-                        href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("Question about Cobrai plans")}`}
-                        onClick={() => trackConversionEvent(user, "talk_to_us_clicked", { from: mode })}
-                    >
-                        <MessageCircle size={14} strokeWidth={1.8} aria-hidden="true" /> Not sure yet? Talk to us
-                    </a>
-                </footer>
+/** One bar split into healthy, at risk and failed payments. */
+function RevenueHealth({ trackedMinor, atRiskMinor, failedMinor, currency }: { trackedMinor: number; atRiskMinor: number; failedMinor: number; currency: string }) {
+    const total = Math.max(trackedMinor, atRiskMinor + failedMinor, 1);
+    const risk = Math.min(atRiskMinor, total);
+    const failed = Math.min(failedMinor, total - risk);
+    const healthy = Math.max(0, total - risk - failed);
+    const pct = (n: number) => `${(n / total) * 100}%`;
+    return (
+        <div className={styles.health}>
+            <div className={styles.healthBar} aria-hidden="true">
+                <span className={styles.healthy} style={{ width: pct(healthy) }} />
+                <span className={styles.atRisk} style={{ width: pct(risk) }} />
+                <span className={styles.failed} style={{ width: pct(failed) }} />
             </div>
+            <ul className={styles.legend}>
+                <li><i className={styles.healthy} />Healthy <b>{money(healthy, currency)}</b></li>
+                <li><i className={styles.atRisk} />At risk <b>{money(risk, currency)}</b></li>
+                <li><i className={styles.failed} />Failed payments <b>{money(failed, currency)}</b></li>
+            </ul>
         </div>
     );
 }

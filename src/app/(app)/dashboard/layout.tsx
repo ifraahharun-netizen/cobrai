@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { onAuthStateChanged, type User } from "firebase/auth";
@@ -59,6 +59,7 @@ export default function DashboardLayout({
     const [user, setUser] = useState<User | null>(null);
     const [trialStatus, setTrialStatus] = useState<TrialStatus | null>(null);
     const [reportOpen, setReportOpen] = useState(false);
+    const pathname = usePathname();
     const [trialChecked, setTrialChecked] = useState(false);
     const [trialError, setTrialError] = useState("");
     // Folded sidebar is remembered in this browser.
@@ -292,43 +293,27 @@ export default function DashboardLayout({
         trialStatus.trialExpired &&
         !trialStatus.hasActiveSubscription;
 
+    // Once the trial has ended, every dashboard page shows the trial report
+    // instead of its usual content. Settings stays open so people can see
+    // their plan, manage billing and get help.
+    const showReport = dashboardLocked && !pathname?.startsWith("/dashboard/settings");
+
     return (
         <div className={`${styles.shell} ${jakarta.className}`}>
-            <div
-                aria-hidden={dashboardLocked}
-                inert={dashboardLocked ? true : undefined}
-                style={{
-                    display: "contents",
-                    pointerEvents: dashboardLocked
-                        ? "none"
-                        : undefined,
-                    userSelect: dashboardLocked
-                        ? "none"
-                        : undefined,
-                }}
+            <aside
+                className={`${styles.sidebarWrap} ${railOnly ? styles.sidebarWrapCollapsed : ""}`}
             >
-                <aside
-                    className={`${styles.sidebarWrap} ${railOnly ? styles.sidebarWrapCollapsed : ""}`}
-                >
-                    <Sidebar collapsed={railOnly} onToggle={isNarrow ? undefined : toggleSidebar} />
-                </aside>
+                <Sidebar collapsed={railOnly} onToggle={isNarrow ? undefined : toggleSidebar} />
+            </aside>
 
-                <main className={styles.main}>
-                    {TRIAL_GATE_ENABLED && shouldShowTrialBanner(trialStatus) ? (
-                        <TrialEndingBanner user={user} status={trialStatus} onOpenReport={() => setReportOpen(true)} />
-                    ) : null}
-                    {children}
-                </main>
+            <main className={styles.main}>
+                {TRIAL_GATE_ENABLED && shouldShowTrialBanner(trialStatus) ? (
+                    <TrialEndingBanner user={user} status={trialStatus} onOpenReport={() => setReportOpen(true)} />
+                ) : null}
+                {showReport ? <TrialUpgradeGate user={user} status={trialStatus} /> : children}
+            </main>
 
-                {!dashboardLocked ? <FirstRunModal /> : null}
-            </div>
-
-            {TRIAL_GATE_ENABLED ? (
-                <TrialUpgradeGate
-                    user={user}
-                    status={trialStatus}
-                />
-            ) : null}
+            {!dashboardLocked ? <FirstRunModal /> : null}
 
             {/* Same report, opened early from the "trial ends soon" banner. */}
             {TRIAL_GATE_ENABLED && reportOpen && !dashboardLocked ? (
