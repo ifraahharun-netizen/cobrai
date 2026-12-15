@@ -5,6 +5,7 @@ import { decrypt } from "@/lib/crypto";
 import { ToolError } from "@/lib/integrations/toolRequest";
 import { runHubSpotSync } from "@/lib/hubspot/runSync";
 import { runSalesforceSync } from "@/lib/salesforce/runSync";
+import { SALESFORCE_ENABLED } from "@/lib/salesforce/oauth";
 import { syncConnectedStripeWorkspace } from "@/lib/stripe-connect/sync";
 import { matchTickets } from "@/lib/support/match";
 import {
@@ -85,7 +86,7 @@ async function rescore(workspaceId: string) {
     if (workspace.stripeAccountId) await syncConnectedStripeWorkspace(workspaceId);
     const crms = workspace.integrations.map((i) => i.provider);
     if (crms.includes("hubspot")) await runHubSpotSync(workspaceId);
-    if (crms.includes("salesforce")) await runSalesforceSync(workspaceId);
+    if (SALESFORCE_ENABLED && crms.includes("salesforce")) await runSalesforceSync(workspaceId);
 }
 
 /** After the response: re-score, or first sync then re-score. Needs maxDuration 300. */

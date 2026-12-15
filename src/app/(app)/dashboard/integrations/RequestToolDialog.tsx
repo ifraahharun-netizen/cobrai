@@ -37,7 +37,7 @@ export function RequestToolDialog(props: {
                             required
                             maxLength={80}
                             autoComplete="off"
-                            placeholder="e.g. Salesforce"
+                            placeholder="e.g. Pipedrive"
                             value={tool}
                             onChange={(e) => setTool(e.target.value)}
                         />
