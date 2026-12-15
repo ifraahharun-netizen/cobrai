@@ -923,3 +923,98 @@ html[data-theme="dark"] .overlay {
     font-weight: 500;
     text-align: right;
 }
+
+/* ---------- Chart + Claude insights ---------- */
+
+.chartSplit {
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+    gap: 16px;
+    align-items: stretch;
+}
+
+.insights {
+    display: flex;
+    flex-direction: column;
+    padding: 18px 20px;
+    border: 1px solid var(--tc-ebebeb, #ebebeb);
+    border-radius: 12px;
+    background: var(--card);
+}
+
+.insightsHead {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.insightsHead h3 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.insightsHead p {
+    margin: 2px 0 0;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.insightSummary {
+    margin: 14px 0 0;
+    color: var(--ink-2);
+    font-size: 13.5px;
+    line-height: 1.55;
+}
+
+.insightList {
+    display: flex;
+    flex-direction: column;
+    margin: 14px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.insightList li {
+    display: flex;
+    gap: 10px;
+    padding: 12px 0;
+    border-top: 1px solid var(--line-soft);
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--muted);
+}
+
+.insightList b {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    margin-top: 1px;
+    border-radius: 50%;
+    color: #ffffff;
+    font-size: 10.5px;
+    font-weight: 600;
+}
+
+.insightList strong {
+    display: block;
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.tone_good { background: var(--green); }
+.tone_warn { background: var(--amber); }
+.tone_bad { background: var(--red); }
+
+.insights .askClaude {
+    margin-top: auto;
+}
+
+@media (max-width: 960px) {
+    .chartSplit {
+        grid-template-columns: 1fr;
+    }
+}

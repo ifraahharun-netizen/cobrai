@@ -281,6 +281,8 @@ export default function TrialUpgradeGate({ user, status, mode = "locked", onClos
             ? `Your trial ends in ${countdown.days > 0 ? plural(countdown.days, "day") : plural(countdown.hours, "hour")}${endedOn ? `, on ${endedOn}` : ""}`
             : null;
 
+    const insights = buildInsights({ trend, stake, currency, wins: savedSoFar });
+
     const report = (
         <div className={styles.report}>
             {/* 1. Header card */}
@@ -371,33 +373,8 @@ export default function TrialUpgradeGate({ user, status, mode = "locked", onClos
                         />
                     </div>
 
-                    {/* 3. Claude summary */}
-                    <article className={`${styles.card} ${styles.claude}`}>
-                            <header className={styles.cardHead}>
-                                <div className={styles.claudeTitle}>
-                                    <span className={styles.claudeBadge} aria-hidden="true"><ClaudeMark size={15} /></span>
-                                    <div>
-                                        <h3>Summary by Claude</h3>
-                                        <p>What Claude found during your trial</p>
-                                    </div>
-                                </div>
-                            </header>
-                            <p className={styles.summary}>{status.summary}</p>
-                            {savedSoFar.length > 0 ? (
-                                <ul className={styles.wins}>
-                                    {savedSoFar.map((line) => (
-                                        <li key={line}><Check size={14} strokeWidth={2.2} aria-hidden="true" />{line}</li>
-                                    ))}
-                                </ul>
-                            ) : null}
-                            <button type="button" className={styles.askClaude} onClick={scrollToPlans}>
-                                <ClaudeMark size={13} />
-                                <span>Ask Claude about your customers</span>
-                                <Lock size={12} strokeWidth={2} aria-hidden="true" />
-                            </button>
-                        </article>
-
-                    {/* Same chart card as the Metrics page */}
+                    {/* Chart (Metrics page card) with Claude's insights beside it */}
+                    <section className={styles.chartSplit}>
                     <div className={`${analyticsStyles.revenueOverviewCard} ${metricStyles.gridCard}`}>
                         <div className={analyticsStyles.revenueOverviewHeader}>
                             <div>
@@ -427,7 +404,7 @@ export default function TrialUpgradeGate({ user, status, mode = "locked", onClos
                                     })()}
                                 </div>
                                 <div className={analyticsStyles.revenueOverviewChart}>
-                                    <MrrChart points={trend} currency={currency} />
+                                    <MrrChart points={trend} currency={currency} markers={insights.filter((n) => n.at !== undefined)} />
                                 </div>
                             </>
                         ) : (
@@ -440,6 +417,35 @@ export default function TrialUpgradeGate({ user, status, mode = "locked", onClos
                             currency={currency}
                         />
                     </div>
+
+
+                    <aside className={styles.insights} aria-labelledby="trial-insights-title">
+                        <header className={styles.insightsHead}>
+                            <span className={styles.claudeBadge} aria-hidden="true"><ClaudeMark size={15} /></span>
+                            <div>
+                                <h3 id="trial-insights-title">Claude insights</h3>
+                                <p>What Claude found during your trial</p>
+                            </div>
+                        </header>
+                        {status.summary ? <p className={styles.insightSummary}>{status.summary}</p> : null}
+                        <ol className={styles.insightList}>
+                            {insights.map((note) => (
+                                <li key={note.n}>
+                                    <b className={styles[`tone_${note.tone}`]}>{note.n}</b>
+                                    <span>
+                                        <strong>{note.title}</strong>
+                                        {note.detail}
+                                    </span>
+                                </li>
+                            ))}
+                        </ol>
+                        <button type="button" className={styles.askClaude} onClick={scrollToPlans}>
+                            <ClaudeMark size={13} />
+                            <span>Ask Claude about your customers</span>
+                            <Lock size={12} strokeWidth={2} aria-hidden="true" />
+                        </button>
+                    </aside>
+                    </section>
 
                     {/* 4. Customers about to leave */}
                     {stake.topAccounts.length > 0 ? (
@@ -579,6 +585,58 @@ export default function TrialUpgradeGate({ user, status, mode = "locked", onClos
     );
 }
 
+type Insight = { n: number; tone: "good" | "warn" | "bad"; title: string; detail: string; at?: number };
+
+/** Numbered findings for the Claude insights panel; `at` is the chart point (month index) a note marks. */
+function buildInsights({ trend, stake, currency, wins }: { trend: MrrPoint[]; stake: TrialAtStake; currency: string; wins: string[] }): Insight[] {
+    const notes: Omit<Insight, "n">[] = [];
+    if (trend.length >= 2) {
+        const first = trend[0].mrrMinor;
+        const last = trend[trend.length - 1].mrrMinor;
+        const diff = last - first;
+        const steps = trend.slice(1).map((p, i) => ({ i: i + 1, change: p.mrrMinor - trend[i].mrrMinor }));
+        const slowest = steps.reduce((a, b) => (b.change < a.change ? b : a));
+        const month = new Date(`${trend[slowest.i].month}-01T00:00:00Z`).toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" });
+        notes.push({
+            tone: diff >= 0 ? "good" : "bad",
+            title: diff >= 0 ? `Up ${money(diff, currency)} in 6 months` : `Down ${money(-diff, currency)} in 6 months`,
+            detail: slowest.change < 0
+                ? `Revenue fell by ${money(-slowest.change, currency)} in ${month}, the weakest month.`
+                : `${month} was the slowest month, adding ${money(slowest.change, currency)}.`,
+            at: slowest.i,
+        });
+    }
+    if (stake.atRiskMinor > 0) {
+        const share = stake.mrrTrackedMinor > 0 ? Math.round((stake.atRiskMinor / stake.mrrTrackedMinor) * 100) : null;
+        const top = stake.topAccounts[0];
+        notes.push({
+            tone: "warn",
+            title: `${share !== null ? `${share}% of revenue` : money(stake.atRiskMinor, currency)} at risk`,
+            detail: top
+                ? `${plural(stake.atRiskAccounts, "account")} may leave. ${top.name} is the biggest (${money(top.mrrMinor, currency)}/mo): ${top.reason.toLowerCase()}.`
+                : `${plural(stake.atRiskAccounts, "account")} are showing signs of leaving.`,
+            // Marks the latest month, unless note 1 already marks it.
+            at: trend.length && notes[0]?.at !== trend.length - 1 ? trend.length - 1 : undefined,
+        });
+    }
+    if (stake.failedPaymentsMinor > 0) {
+        notes.push({
+            tone: "bad",
+            title: `${money(stake.failedPaymentsMinor, currency)} in failed payments`,
+            detail: `${plural(stake.failedPayments, "invoice")} failed and can still be recovered.`,
+        });
+    }
+    if (wins.length > 0) {
+        notes.push({ tone: "good", title: "During your trial", detail: `${wins.join(", ")}.` });
+    }
+    if (notes.length === 0) {
+        notes.push({ tone: "good", title: "No risks found yet", detail: "Cobrai keeps watching your customers once you choose a plan." });
+    }
+    return notes.map((note, i) => ({ ...note, n: i + 1 }));
+}
+
+const TONE_COLOUR: Record<Insight["tone"], string> = { good: "#16a34a", warn: "#d4a106", bad: "#dc2626" };
+
 /** "high" (80+), "medium" (60-79) or "low": colours the risk score. */
 function riskLevel(score: number) {
     return score >= 80 ? "high" : score >= 60 ? "medium" : "low";
@@ -608,8 +666,8 @@ function compactMoney(minor: number, currency: string) {
 }
 
 /** Recurring revenue over the last 6 months, in the Metrics page's line style. */
-function MrrChart({ points, currency }: { points: MrrPoint[]; currency: string }) {
-    const option = useMemo<EChartsOption>(() => {
+function MrrChart({ points, currency, markers = [] }: { points: MrrPoint[]; currency: string; markers?: Insight[] }) {
+    const option = useMemo(() => {
         const labels = points.map((p) =>
             new Date(`${p.month}-01T00:00:00Z`).toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" })
         );
@@ -662,10 +720,22 @@ function MrrChart({ points, currency }: { points: MrrPoint[]; currency: string }
                         itemStyle: { color: "#ffffff", borderColor: LINE_BLUE, borderWidth: 2.5 },
                         lineStyle: { width: 1.8 },
                     },
+                    // Numbered points that match Claude's insights.
+                    markPoint: {
+                        symbol: "circle",
+                        symbolSize: 20,
+                        silent: true,
+                        data: markers.map((m) => ({
+                            coord: [m.at as number, points[m.at as number]?.mrrMinor ?? 0],
+                            value: m.n,
+                            itemStyle: { color: TONE_COLOUR[m.tone], borderColor: "#ffffff", borderWidth: 2 },
+                            label: { show: true, color: "#ffffff", fontSize: 10.5, fontWeight: 600, formatter: String(m.n) },
+                        })),
+                    },
                 },
             ],
         };
-    }, [points, currency]);
+    }, [points, currency, markers]) as EChartsOption;
 
     return (
         <EChart option={option} />
