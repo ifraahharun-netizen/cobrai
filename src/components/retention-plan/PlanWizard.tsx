@@ -267,7 +267,7 @@ export default function PlanWizard({ tier, accounts }: { tier: Tier; accounts: R
                     <div className={styles.optionRow + " " + (isStarter ? styles.locked : "")} style={{ marginTop: 10 }}>
                         <div>
                             <div className={styles.optionText}>Sync to CRM {isStarter ? "(Pro)" : ""}</div>
-                            <div className={styles.optionDesc}>Push tasks/flags to HubSpot/Salesforce.</div>
+                            <div className={styles.optionDesc}>Push tasks/flags to HubSpot.</div>
                         </div>
                         <input
                             className={styles.chk}

@@ -63,8 +63,16 @@ export function createPkce() {
     return { codeVerifier, codeChallenge };
 }
 
-/** Cobrai's Salesforce app keys, or null when they aren't set. */
+/**
+ * Salesforce is switched off until after launch: customers can't connect it
+ * until Cobrai has a packaged Salesforce app. Set to true (and add "salesforce"
+ * back to SHOWN in dashboard/integrations/tools.ts) to bring it back.
+ */
+export const SALESFORCE_ENABLED = false;
+
+/** Cobrai's Salesforce app keys, or null when they aren't set or Salesforce is off. */
 export function salesforceConfig() {
+    if (!SALESFORCE_ENABLED) return null;
     const clientId = process.env.SALESFORCE_CLIENT_ID?.trim();
     const clientSecret = process.env.SALESFORCE_CLIENT_SECRET?.trim();
     if (!clientId || !clientSecret) return null;
