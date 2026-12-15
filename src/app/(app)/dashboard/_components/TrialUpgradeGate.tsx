@@ -3,8 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { PRO_PLAN_HIGHLIGHTS, STARTER_PLAN_HIGHLIGHTS } from "@/lib/billing/planFeatures";
 import type { User } from "firebase/auth";
-import { ArrowRight, Check, ChevronRight, Lock, PlugZap, X } from "lucide-react";
-import { SiClaude } from "react-icons/si";
+import { AlertTriangle, ArrowRight, Check, ChevronRight, CreditCard, Lock, PlugZap, ShieldAlert, TrendingUp, X } from "lucide-react";
+import ClaudeMark from "../analytics/ClaudeMark";
 import dynamic from "next/dynamic";
 import type { EChartsOption } from "echarts";
 
@@ -328,23 +328,35 @@ export default function TrialUpgradeGate({ user, status, mode = "locked", onClos
                         <span>{status.trialStartedAt && endedOn ? `${formatDate(status.trialStartedAt)} – ${endedOn}` : "Last 14 days"}</span>
                     </div>
                     <section className={styles.metrics} aria-label="Your numbers">
-                        <article>
-                            <span>Revenue at risk</span>
-                            <strong className={styles.accent}>{money(stake.atRiskMinor, currency)}</strong>
+                        <article data-tone="risk">
+                            <div className={styles.metricTop}>
+                                <span>Revenue at risk</span>
+                                <i aria-hidden="true"><AlertTriangle size={14} strokeWidth={2} /></i>
+                            </div>
+                            <strong>{money(stake.atRiskMinor, currency)}</strong>
                             <small>a month · {plural(stake.atRiskAccounts, "account")}</small>
                         </article>
-                        <article>
-                            <span>Failed payments</span>
+                        <article data-tone="failed">
+                            <div className={styles.metricTop}>
+                                <span>Failed payments</span>
+                                <i aria-hidden="true"><CreditCard size={14} strokeWidth={2} /></i>
+                            </div>
                             <strong>{money(stake.failedPaymentsMinor, currency)}</strong>
                             <small>{plural(stake.failedPayments, "unpaid invoice")}</small>
                         </article>
-                        <article>
-                            <span>Recurring revenue</span>
+                        <article data-tone="healthy">
+                            <div className={styles.metricTop}>
+                                <span>Recurring revenue</span>
+                                <i aria-hidden="true"><TrendingUp size={14} strokeWidth={2} /></i>
+                            </div>
                             <strong>{money(stake.mrrTrackedMinor, currency)}</strong>
                             <small>a month, from your billing</small>
                         </article>
-                        <article>
-                            <span>Risks flagged</span>
+                        <article data-tone="blue">
+                            <div className={styles.metricTop}>
+                                <span>Risks flagged</span>
+                                <i aria-hidden="true"><ShieldAlert size={14} strokeWidth={2} /></i>
+                            </div>
                             <strong>{impact.highRiskAccounts.toLocaleString("en-GB")}</strong>
                             <small>across {plural(impact.accountsMonitored, "account")}</small>
                         </article>
@@ -388,8 +400,11 @@ export default function TrialUpgradeGate({ user, status, mode = "locked", onClos
                         <article className={`${styles.card} ${styles.claude}`}>
                             <header className={styles.cardHead}>
                                 <div className={styles.claudeTitle}>
-                                    <SiClaude size={16} aria-hidden="true" />
-                                    <h3>Summary by Claude</h3>
+                                    <span className={styles.claudeBadge} aria-hidden="true"><ClaudeMark size={15} /></span>
+                                    <div>
+                                        <h3>Summary by Claude</h3>
+                                        <p>What Claude found during your trial</p>
+                                    </div>
                                 </div>
                             </header>
                             <p className={styles.summary}>{status.summary}</p>
@@ -400,10 +415,11 @@ export default function TrialUpgradeGate({ user, status, mode = "locked", onClos
                                     ))}
                                 </ul>
                             ) : null}
-                            <p className={styles.claudeFoot}>
+                            <button type="button" className={styles.askClaude} onClick={scrollToPlans}>
+                                <ClaudeMark size={13} />
+                                <span>Ask Claude about your customers</span>
                                 <Lock size={12} strokeWidth={2} aria-hidden="true" />
-                                Ask Claude about your customers again when you choose a plan.
-                            </p>
+                            </button>
                         </article>
                     </section>
 
@@ -427,14 +443,17 @@ export default function TrialUpgradeGate({ user, status, mode = "locked", onClos
                                 {stake.topAccounts.map((account) => (
                                     <div key={account.name} className={styles.row} role="row">
                                         <span role="cell" className={styles.customer}>
-                                            <strong>{account.name}</strong>
-                                            <small>{account.reason}</small>
+                                            <span className={styles.avatar} aria-hidden="true">{initials(account.name)}</span>
+                                            <span className={styles.customerText}>
+                                                <strong>{account.name}</strong>
+                                                <small>{account.reason}</small>
+                                            </span>
                                         </span>
-                                        <span role="cell" className={styles.risk}>
+                                        <span role="cell" className={styles.risk} data-level={riskLevel(account.riskScore)}>
                                             <span className={styles.riskTrack} aria-hidden="true">
                                                 <span style={{ width: `${Math.min(100, account.riskScore)}%` }} />
                                             </span>
-                                            {account.riskScore}
+                                            <b className={styles.riskPill}>{account.riskScore}</b>
                                         </span>
                                         <span role="cell" className={styles.next}>
                                             <Lock size={12} strokeWidth={2} aria-hidden="true" />
@@ -542,6 +561,16 @@ export default function TrialUpgradeGate({ user, status, mode = "locked", onClos
     );
 }
 
+/** "high" (80+), "medium" (60-79) or "low": colours the risk score. */
+function riskLevel(score: number) {
+    return score >= 80 ? "high" : score >= 60 ? "medium" : "low";
+}
+
+function initials(name: string) {
+    const parts = name.trim().split(/\s+/).filter(Boolean);
+    return ((parts[0]?.[0] ?? "") + (parts[1]?.[0] ?? "")).toUpperCase() || "?";
+}
+
 const EChart = dynamic(() => import("@/components/charts/EChart"), {
     ssr: false,
     loading: () => <div style={{ height: 200 }} />,
@@ -634,6 +663,7 @@ function RevenueHealth({ trackedMinor, atRiskMinor, failedMinor, currency }: { t
     const failed = Math.min(failedMinor, total - risk);
     const healthy = Math.max(0, total - risk - failed);
     const pct = (n: number) => `${(n / total) * 100}%`;
+    const share = (n: number) => `${Math.round((n / total) * 100)}%`;
     return (
         <div className={styles.health}>
             <div className={styles.healthBar} aria-hidden="true">
@@ -642,9 +672,9 @@ function RevenueHealth({ trackedMinor, atRiskMinor, failedMinor, currency }: { t
                 <span className={styles.failed} style={{ width: pct(failed) }} />
             </div>
             <ul className={styles.legend}>
-                <li><i className={styles.healthy} />Healthy <b>{money(healthy, currency)}</b></li>
-                <li><i className={styles.atRisk} />At risk <b>{money(risk, currency)}</b></li>
-                <li><i className={styles.failed} />Failed payments <b>{money(failed, currency)}</b></li>
+                <li><i className={styles.healthy} />Healthy <b>{money(healthy, currency)}</b> <em>{share(healthy)}</em></li>
+                <li><i className={styles.atRisk} />At risk <b>{money(risk, currency)}</b> <em>{share(risk)}</em></li>
+                <li><i className={styles.failed} />Failed payments <b>{money(failed, currency)}</b> <em>{share(failed)}</em></li>
             </ul>
         </div>
     );

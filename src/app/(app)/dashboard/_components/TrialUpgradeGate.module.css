@@ -13,6 +13,10 @@
     --faint: var(--tc-a3a29d, #a3a29d);
     --soft: color-mix(in srgb, var(--ink) 5%, transparent);
     --accent: var(--ink);
+    --green: #16a34a;
+    --amber: #d4a106;
+    --red: #dc2626;
+    --blue: #3b6fe0;
     --serif: var(--font-body, "Tinos"), Georgia, "Times New Roman", serif;
 
     display: flex;
@@ -216,6 +220,27 @@
     font-size: 12.5px;
 }
 
+.metricTop {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.metricTop i {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    color: var(--tone);
+    background: color-mix(in srgb, var(--tone) 12%, transparent);
+}
+
+.metrics article[data-tone="risk"] { --tone: var(--amber); }
+.metrics article[data-tone="failed"] { --tone: var(--red); }
+.metrics article[data-tone="healthy"] { --tone: var(--green); }
+.metrics article[data-tone="blue"] { --tone: var(--blue); }
+
 .metrics strong {
     font-size: 24px;
     font-weight: 600;
@@ -228,9 +253,8 @@
     font-size: 12px;
 }
 
-.accent,
 .accentText {
-    color: var(--accent);
+    color: var(--amber);
 }
 
 .accentText {
@@ -329,15 +353,24 @@
 }
 
 .healthy {
-    background: color-mix(in srgb, var(--ink) 18%, transparent);
+    background: var(--green);
 }
 
 .atRisk {
-    background: var(--accent);
+    background: var(--amber);
 }
 
 .failed {
-    background: color-mix(in srgb, var(--ink) 55%, transparent);
+    background: var(--red);
+}
+
+.healthBar span + span {
+    margin-left: 2px;
+}
+
+.legend em {
+    color: var(--faint);
+    font-style: normal;
 }
 
 .legend {
@@ -377,7 +410,45 @@
 .claudeTitle {
     display: inline-flex;
     align-items: center;
+    gap: 10px;
+}
+
+.claudeBadge {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: rgba(217, 119, 87, 0.12);
+}
+
+.askClaude {
+    display: inline-flex;
+    align-items: center;
     gap: 8px;
+    align-self: flex-start;
+    margin-top: auto;
+    padding: 8px 12px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--soft);
+    color: var(--ink-2);
+    font: inherit;
+    font-size: 12.5px;
+    cursor: pointer;
+}
+
+.askClaude:hover {
+    border-color: var(--faint);
+}
+
+.askClaude svg:last-child {
+    color: var(--faint);
+}
+
+.summary + .askClaude,
+.wins + .askClaude {
+    margin-top: 18px;
 }
 
 .summary {
@@ -445,8 +516,29 @@
 
 .customer {
     display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.customerText {
+    display: flex;
     flex-direction: column;
     min-width: 0;
+}
+
+.avatar {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: var(--soft);
+    border: 1px solid var(--line-soft);
+    color: var(--ink-2);
+    font-size: 11px;
+    font-weight: 600;
 }
 
 .customer strong {
@@ -477,11 +569,26 @@
     overflow: hidden;
 }
 
+.risk[data-level="high"] { --level: var(--red); }
+.risk[data-level="medium"] { --level: var(--amber); }
+.risk[data-level="low"] { --level: var(--green); }
+
 .riskTrack span {
     display: block;
     height: 100%;
     border-radius: 5px;
-    background: var(--accent);
+    background: var(--level);
+}
+
+.riskPill {
+    min-width: 30px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--level) 13%, transparent);
+    color: var(--level);
+    font-size: 12px;
+    font-weight: 600;
+    text-align: center;
 }
 
 .next {
