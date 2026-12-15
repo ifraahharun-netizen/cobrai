@@ -4,7 +4,7 @@ import { Resend } from "resend";
 
 import { prisma } from "@/lib/prisma";
 import { loadAtStake } from "@/lib/trial";
-import { hasActiveSubscription, isOwnerExempt, parseExemptEmails } from "@/lib/billing/access-rules";
+import { hasActiveSubscription, isOwnerExempt, parseExemptEmails, SYNC_PAUSE_AFTER_DAYS } from "@/lib/billing/access-rules";
 import { buildTrialEmail, type TrialEmailStage } from "@/lib/billing/trialEmail";
 import { trackConversion, type ConversionEventName } from "@/lib/billing/conversion";
 
@@ -122,7 +122,11 @@ export async function GET(req: Request) {
 
             const stake = await loadAtStake(ws.id, now);
             const daysRemaining = Math.max(1, Math.ceil(((ws.trialEndsAt?.getTime() ?? now.getTime()) - now.getTime()) / DAY_MS));
+            // The real deadline: the trial end (reminder) or when live syncing stops.
+            const endsAt = ws.trialEndsAt?.getTime() ?? now.getTime();
+            const deadlineAt = new Date(stage === "ending" ? endsAt : endsAt + SYNC_PAUSE_AFTER_DAYS * DAY_MS);
             const message = buildTrialEmail(stage, {
+                deadline: deadlineAt.toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "Europe/London" }),
                 daysRemaining,
                 currency: (ws.currency || "GBP").toUpperCase(),
                 appUrl,

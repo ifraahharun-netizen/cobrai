@@ -128,8 +128,9 @@ test("trial email: leads with the customer's own numbers when there are any", ()
         failedPayments: 3,
         topAccounts: [{ name: "Kite <Labs>", reason: "Payment failed twice", mrrMinor: 14900 }],
     });
-    assert.equal(subject, "Your Cobrai trial ends in 3 days: £707 a month needs attention");
-    assert.match(text, /£431 a month at risk across 8 accounts \(£5,172 a year if they leave\)/);
+    assert.equal(subject, "£707 a month at risk, and your trial ends in 3 days");
+    assert.match(text, /8 customers are showing signs of leaving, worth £5,172 a year/);
+    assert.match(text, /£431 a month at risk across 8 accounts/);
     assert.match(text, /£276 in 3 failed payments/);
     assert.match(text, /https:\/\/cobrai\.uk\/dashboard/);
     assert.match(html, /Kite &lt;Labs&gt;/, "account names are escaped");
@@ -193,24 +194,31 @@ const NO_STAKE_EMAIL = { ...STAKE_EMAIL, atRiskMinor: 0, atRiskAccounts: 0, topA
 
 test("trial-ended email leads with what's still at stake", () => {
     const { subject, text, html } = buildTrialEmail("ended", STAKE_EMAIL);
-    assert.equal(subject, "Your Cobrai trial has ended: £21,900 a month still needs attention");
+    assert.equal(subject, "Your trial has ended. £21,900 a month is still at risk");
     assert.match(text, /Your free trial has ended\./);
     assert.match(text, /CedarWorks: Card failing/);
-    assert.match(text, /Choose a plan: https:\/\/cobrai\.uk\/dashboard/);
-    assert.match(html, /Choose a plan<\/a>/);
+    assert.match(text, /Unlock Cobrai: https:\/\/cobrai\.uk\/dashboard/);
+    assert.match(html, /Unlock Cobrai &rarr;<\/a>/);
 });
 
 test("trial-ended email without data is a short, honest note", () => {
     const { subject, text } = buildTrialEmail("ended", NO_STAKE_EMAIL);
     assert.equal(subject, "Your Cobrai trial has ended");
-    assert.doesNotMatch(text, /Accounts that need action/);
+    assert.doesNotMatch(text, /Customers about to leave/);
 });
 
-test("follow-up email says syncing is paused", () => {
-    assert.equal(buildTrialEmail("followup", STAKE_EMAIL).subject, "£21,900 a month is still at risk");
-    const { subject, text } = buildTrialEmail("followup", NO_STAKE_EMAIL);
-    assert.equal(subject, "Your Cobrai workspace is still here");
-    assert.match(text, /paused syncing/);
+test("follow-up email says syncing has stopped", () => {
+    assert.equal(buildTrialEmail("followup", STAKE_EMAIL).subject, "Your Cobrai numbers are going stale (£21,900 a month at risk)");
+    const { subject, text } = buildTrialEmail("followup", { ...NO_STAKE_EMAIL, deadline: "20 December" });
+    assert.equal(subject, "Your Cobrai numbers are going stale");
+    assert.match(text, /Live syncing stopped on 20 December/);
+});
+
+test("trial emails show the real deadline when given", () => {
+    const { text, html } = buildTrialEmail("ended", { ...STAKE_EMAIL, deadline: "20 December" });
+    assert.match(text, /Live syncing stops on 20 December/);
+    assert.match(html, /Live syncing stops on 20 December/);
+    assert.match(buildTrialEmail("ending", { ...STAKE_EMAIL, daysRemaining: 3, deadline: "13 December" }).text, /Your free trial ends in 3 days \(13 December\)/);
 });
 
 test("syncs pause a week after an unpaid trial ends", () => {

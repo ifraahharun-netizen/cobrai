@@ -1,706 +1,765 @@
-/* Retention report shown when a free trial ends. Claude Console style:
-   warm off-white page, white cards with hairline borders, serif headline,
-   black primary buttons, Claude orange used sparingly. */
+/* The screen shown when a free trial ends (and, closable, as a reminder
+   before it ends). Same look as the landing page: warm off-white, soft
+   peach and lavender glow, serif headlines, black pill buttons. Always
+   light, whatever the dashboard theme. */
 
 .overlay {
-    --page: var(--tc-ffffff, #ffffff);
-    --card: var(--tc-ffffff, #ffffff);
-    --line: var(--tc-e8e6dc, #e8e6dc);
-    --line-soft: var(--tc-f0eee6, #f0eee6);
-    --ink: var(--tc-1f1e1d, #1f1e1d);
-    --ink-2: var(--tc-3d3d3a, #3d3d3a);
-    --muted: var(--tc-73726c, #73726c);
-    --faint: var(--tc-a3a29d, #a3a29d);
-    --accent: var(--tc-1f1e1d, #1f1e1d);
-    --accent-soft: var(--tc-f4f4f2, #f4f4f2);
-    --risk: var(--tc-b8423e, #b8423e);
+    --page: #faf8f6;
+    --card: #ffffff;
+    --line: rgba(15, 23, 42, 0.08);
+    --line-soft: rgba(15, 23, 42, 0.05);
+    --ink: #111111;
+    --ink-2: #3f3f46;
+    --muted: #71717a;
+    --faint: #a1a1aa;
+    --risk: #c2410c;
+    --risk-soft: #fff4ec;
+    --serif: var(--font-body, "Tinos"), Georgia, "Times New Roman", serif;
 
     position: fixed;
     inset: 0;
     z-index: 200;
     overflow-y: auto;
+    overflow-x: clip;
     overscroll-behavior: contain;
     background: var(--page);
     color: var(--ink);
-    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color-scheme: light;
+    font-family: var(--font-inter, "Inter"), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
     -webkit-font-smoothing: antialiased;
 }
 
-.page {
-    max-width: 880px;
-    margin: 0 auto;
-    padding: 20px 24px 56px;
+.glowWrap {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 760px;
+    overflow: hidden;
+    pointer-events: none;
 }
 
-/* Top bar */
+.glow {
+    position: absolute;
+    top: -160px;
+    left: 50%;
+    width: 980px;
+    height: 620px;
+    transform: translateX(-50%);
+    background:
+        radial-gradient(closest-side at 30% 45%, rgba(251, 186, 130, 0.38), transparent),
+        radial-gradient(closest-side at 70% 40%, rgba(196, 181, 253, 0.34), transparent),
+        radial-gradient(closest-side at 50% 75%, rgba(244, 168, 190, 0.22), transparent);
+    filter: blur(20px);
+    pointer-events: none;
+}
+
+.page {
+    position: relative;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 18px 24px 64px;
+}
+
+/* ---------- Top bar ---------- */
+
 .topBar {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding-bottom: 18px;
-    border-bottom: 1px solid var(--line);
+    min-height: 44px;
 }
 
 .brand {
-    font-size: 15px;
-    font-weight: 600;
-    letter-spacing: -0.01em;
-}
-
-.statusPill {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 4px 10px;
-    border: 1px solid var(--line);
-    border-radius: 999px;
-    background: var(--card);
-    color: var(--muted);
-    font-size: 12px;
-    font-weight: 500;
-}
-
-/* Hero */
-.hero {
-    padding: 40px 0 28px;
-}
-
-.eyebrow {
-    display: block;
-    margin-bottom: 10px;
-    color: var(--muted);
-    font-size: 12px;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-}
-
-.title {
-    margin: 0;
-    max-width: 640px;
-    font-family: "Tiempos Headline", "Copernicus", Georgia, "Times New Roman", serif;
-    font-size: clamp(28px, 4.2vw, 38px);
-    font-weight: 400;
-    line-height: 1.15;
-    letter-spacing: -0.015em;
     color: var(--ink);
 }
 
-.subtitle {
-    margin: 12px 0 0;
-    max-width: 600px;
-    color: var(--muted);
-    font-size: 15px;
-    line-height: 1.55;
-}
-
-/* At-stake strip */
-.stakeStrip {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    background: var(--card);
-    overflow: hidden;
-}
-
-.stakeCell {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    padding: 18px 20px;
-}
-
-.stakeCell + .stakeCell {
-    border-left: 1px solid var(--line-soft);
-}
-
-.stakeLabel {
-    color: var(--muted);
-    font-size: 13px;
-}
-
-.stakeValue {
-    font-size: 26px;
-    font-weight: 500;
-    letter-spacing: -0.02em;
-    font-variant-numeric: tabular-nums;
-}
-
-.stakeCell:first-child .stakeValue {
-    color: var(--risk);
-}
-
-.stakeSub {
-    color: var(--faint);
-    font-size: 12.5px;
-}
-
-/* Cards */
-.card {
-    margin-top: 16px;
-    padding: 18px 20px;
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    background: var(--card);
-}
-
-.cardHead {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 12px;
-}
-
-.cardHead h2 {
-    margin: 0;
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--ink);
-}
-
-.cardHint {
-    color: var(--faint);
-    font-size: 12px;
-}
-
-.cardFoot {
-    margin: 12px 0 0;
-    color: var(--muted);
-    font-size: 13px;
-}
-
-/* Accounts */
-.accountList {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.accountRow {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto auto;
-    align-items: center;
-    gap: 12px;
-    padding: 12px 0;
-    border-top: 1px solid var(--line-soft);
-}
-
-.accountRow:first-child {
-    border-top: 0;
-    padding-top: 2px;
-}
-
-.accountIcon {
-    display: grid;
-    place-items: center;
-    width: 28px;
-    height: 28px;
-    border-radius: 8px;
-    background: var(--tc-fbeeed, #fbeeed);
-    color: var(--risk);
-}
-
-.accountMain {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    min-width: 0;
-}
-
-.accountMain strong {
-    overflow: hidden;
-    font-size: 14px;
-    font-weight: 500;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.accountMain span {
-    overflow: hidden;
-    color: var(--muted);
-    font-size: 12.5px;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.accountValue {
-    font-size: 14px;
-    font-weight: 500;
-    font-variant-numeric: tabular-nums;
-}
-
-.accountValue small {
-    margin-left: 2px;
-    color: var(--faint);
-    font-size: 11.5px;
-    font-weight: 400;
-}
-
-.accountLocked {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 4px 9px;
-    border: 1px solid var(--line);
-    border-radius: 999px;
-    color: var(--faint);
-    font-size: 12px;
-}
-
-/* Trial activity + summary */
-.splitRow {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 16px;
-}
-
-.splitRow .card {
-    margin-top: 16px;
-}
-
-.activityGrid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 14px 16px;
-    margin: 0;
-}
-
-.activityGrid dt {
-    color: var(--muted);
-    font-size: 12.5px;
-}
-
-.activityGrid dd {
-    margin: 2px 0 0;
-    font-size: 18px;
-    font-weight: 500;
-    font-variant-numeric: tabular-nums;
-}
-
-.summaryText {
-    margin: 0;
-    color: var(--ink-2);
-    font-size: 13.5px;
-    line-height: 1.6;
-}
-
-/* Plans */
-.plansSection {
-    margin-top: 36px;
-}
-
-.plansHead h2 {
-    margin: 0;
-    font-family: "Tiempos Headline", "Copernicus", Georgia, "Times New Roman", serif;
-    font-size: 24px;
-    font-weight: 400;
-    letter-spacing: -0.01em;
-}
-
-.recommendation {
-    margin: 6px 0 0;
-    color: var(--muted);
-    font-size: 14px;
-    line-height: 1.5;
-}
-
-.planGrid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
-    margin-top: 16px;
-}
-
-.planCard {
-    display: flex;
-    flex-direction: column;
-    padding: 20px;
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    background: var(--card);
-}
-
-.planRecommended {
-    border-color: var(--ink);
-    box-shadow: 0 0 0 1px var(--ink);
-}
-
-.planTop {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-}
-
-.planName {
-    font-size: 15px;
-    font-weight: 600;
-}
-
-.planBadge {
-    padding: 3px 9px;
-    border-radius: 999px;
-    background: var(--accent-soft);
-    color: var(--tc-3d3d3a, #3d3d3a);
-    font-size: 11.5px;
-    font-weight: 600;
-}
-
-.planPrice {
-    display: flex;
-    align-items: baseline;
-    gap: 6px;
-    margin-top: 12px;
-}
-
-.planPrice strong {
-    font-size: 30px;
-    font-weight: 500;
-    letter-spacing: -0.02em;
-}
-
-.planPrice span {
-    color: var(--muted);
-    font-size: 13px;
-}
-
-.planTagline {
-    margin: 6px 0 0;
-    color: var(--muted);
-    font-size: 13.5px;
-    line-height: 1.5;
-}
-
-.planFeatures {
-    display: grid;
-    gap: 9px;
-    margin: 16px 0 20px;
-    padding: 16px 0 0;
-    border-top: 1px solid var(--line-soft);
-    list-style: none;
-}
-
-.planFeatures li {
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
-    color: var(--ink-2);
-    font-size: 13.5px;
-    line-height: 1.4;
-}
-
-.planFeatures svg {
-    flex: none;
-    margin-top: 2px;
-    color: var(--ink);
-}
-
-.primaryButton,
-.secondaryButton {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    width: 100%;
-    margin-top: auto;
-    padding: 10px 14px;
-    border-radius: 8px;
-    font: inherit;
-    font-size: 14px;
-    font-weight: 500;
-    cursor: pointer;
-    transition: background 0.15s ease, border-color 0.15s ease;
-}
-
-.primaryButton {
-    border: 1px solid var(--ink);
-    background: var(--ink);
-    color: var(--tc-ffffff, #ffffff);
-}
-
-.primaryButton:hover:not(:disabled) {
-    background: var(--tc-000000, #000000);
-}
-
-.secondaryButton {
-    border: 1px solid var(--line);
-    background: var(--card);
-    color: var(--ink);
-}
-
-.secondaryButton:hover:not(:disabled) {
-    border-color: var(--ink);
-}
-
-.primaryButton:disabled,
-.secondaryButton:disabled {
-    cursor: progress;
-    opacity: 0.6;
-}
-
-.primaryButton:focus-visible,
-.secondaryButton:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-}
-
-.error {
-    margin-top: 12px;
-    padding: 10px 12px;
-    border: 1px solid var(--tc-f0c9c4, #f0c9c4);
-    border-radius: 8px;
-    background: var(--tc-fdf2f0, #fdf2f0);
-    color: var(--tc-8f2d28, #8f2d28);
-    font-size: 13px;
-}
-
-/* Footer */
-.trustRow {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px 24px;
-    margin-top: 24px;
-    padding-top: 18px;
-    border-top: 1px solid var(--line);
-    color: var(--muted);
-    font-size: 12.5px;
-}
-
-.trustRow span {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-}
-
-/* Value cues */
-.stakeNote {
-    margin-top: 6px;
-    padding-top: 8px;
-    border-top: 1px dashed var(--line);
-    color: var(--ink-2);
-    font-size: 12.5px;
-    font-weight: 500;
-}
-
-.nextStep {
-    display: inline-flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 5px;
-    margin-top: 4px;
-    color: var(--ink-2) !important;
-    font-size: 12.5px;
-    font-weight: 500;
-    white-space: normal !important;
-}
-
-.nextStep em {
-    color: var(--ink-2);
-    font-style: normal;
-    font-weight: 400;
-    filter: blur(4px);
-    user-select: none;
-}
-
-.savedLine {
-    display: flex;
-    align-items: flex-start;
-    gap: 6px;
-    margin: -4px 0 14px;
-    padding: 8px 10px;
-    border-radius: 8px;
-    background: var(--tc-eef6f0, #eef6f0);
-    color: var(--tc-1f6b45, #1f6b45);
-    font-size: 13px;
-    font-weight: 500;
-    line-height: 1.4;
-}
-
-.savedLine svg {
-    flex: none;
-    margin-top: 1px;
-}
-
-.planPayback {
-    margin: 10px 0 0;
-    padding: 8px 10px;
-    border-radius: 8px;
-    background: var(--tc-f6f5f1, #f6f5f1);
-    color: var(--ink-2);
-    font-size: 12.5px;
-    line-height: 1.45;
-}
-
-/* Reminder mode + no-data connect card */
 .topRight {
     display: inline-flex;
     align-items: center;
     gap: 8px;
 }
 
-.closeButton {
-    display: grid;
-    place-items: center;
-    width: 30px;
-    height: 30px;
+.topLink,
+.iconButton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 12px;
     border: 1px solid var(--line);
-    border-radius: 8px;
-    background: var(--card);
-    color: var(--muted);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.7);
+    color: var(--ink-2);
+    font: inherit;
+    font-size: 13px;
+    text-decoration: none;
     cursor: pointer;
+    backdrop-filter: blur(6px);
 }
 
-.closeButton:hover {
-    border-color: var(--ink);
+.iconButton {
+    width: 34px;
+    padding: 0;
+}
+
+.topLink:hover,
+.iconButton:hover {
+    border-color: rgba(15, 23, 42, 0.2);
     color: var(--ink);
+}
+
+/* ---------- Hero ---------- */
+
+.hero {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 56px 0 40px;
+    text-align: center;
+}
+
+.statusPill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.75);
+    color: var(--ink-2);
+    font-size: 12.5px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.title {
+    max-width: 760px;
+    margin: 22px 0 0;
+    font-family: var(--serif);
+    font-size: clamp(36px, 6vw, 60px);
+    font-weight: 400;
+    line-height: 1.04;
+    letter-spacing: -0.02em;
+}
+
+.title em {
+    font-style: italic;
+    color: var(--risk);
+}
+
+.subtitle {
+    max-width: 580px;
+    margin: 18px 0 0;
+    color: var(--ink-2);
+    font-size: 17px;
+    line-height: 1.55;
+}
+
+/* The countdown to the real deadline. */
+.deadline {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px 12px;
+    margin-top: 28px;
+    padding: 10px 16px 10px 14px;
+    border: 1px solid rgba(194, 65, 12, 0.22);
+    border-radius: 16px;
+    background: var(--risk-soft);
+    color: var(--risk);
+    font-size: 14px;
+}
+
+.deadlineDot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--risk);
+    box-shadow: 0 0 0 0 rgba(194, 65, 12, 0.5);
+    animation: pulse 1.8s ease-out infinite;
+}
+
+@keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(194, 65, 12, 0.45); }
+    70% { box-shadow: 0 0 0 8px rgba(194, 65, 12, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(194, 65, 12, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .deadlineDot {
+        animation: none;
+    }
+}
+
+.deadlineLabel {
+    font-weight: 600;
+}
+
+.clock {
+    display: inline-flex;
+    gap: 6px;
+    font-variant-numeric: tabular-nums;
+}
+
+.clock span {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 1px;
+    padding: 3px 8px;
+    border-radius: 8px;
+    background: #ffffff;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.clock b {
+    color: var(--ink);
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.deadlineNote {
+    color: #9a3412;
+    font-size: 13px;
+}
+
+.deadlinePaused .deadlineDot {
+    animation: none;
+}
+
+.heroActions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 28px;
+}
+
+.primaryButton,
+.ghostButton,
+.planButton,
+.planButtonPrimary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 48px;
+    padding: 0 24px;
+    border-radius: 999px;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background 0.15s ease, transform 0.15s ease, border-color 0.15s ease;
+}
+
+.primaryButton,
+.planButtonPrimary {
+    border: 0;
+    background: #111111;
+    color: #ffffff;
+    box-shadow: 0 10px 24px rgba(17, 17, 17, 0.18);
+}
+
+.primaryButton:hover,
+.planButtonPrimary:hover {
+    background: #2a2a2a;
+    transform: translateY(-1px);
+}
+
+.ghostButton,
+.planButton {
+    border: 1px solid var(--line);
+    background: #ffffff;
+    color: var(--ink);
+}
+
+.ghostButton:hover,
+.planButton:hover {
+    border-color: rgba(15, 23, 42, 0.25);
+}
+
+.primaryButton:disabled,
+.ghostButton:disabled,
+.planButton:disabled,
+.planButtonPrimary:disabled {
+    opacity: 0.6;
+    cursor: default;
+    transform: none;
+}
+
+.heroNote {
+    margin: 14px 0 0;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.error {
+    margin-top: 14px;
+    padding: 10px 14px;
+    border: 1px solid rgba(194, 65, 12, 0.25);
+    border-radius: 12px;
+    background: var(--risk-soft);
+    color: var(--risk);
+    font-size: 14px;
+}
+
+/* ---------- Customers about to leave ---------- */
+
+.board {
+    padding: 22px 24px 10px;
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    background: var(--card);
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.07);
+}
+
+.boardHead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 6px;
+}
+
+.boardHead h2 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.boardTotal {
+    color: var(--risk);
+    font-size: 15px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.accounts {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.account {
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr) 120px 34px 90px;
+    grid-template-areas:
+        "avatar main bar score mrr"
+        ".      next next next  next";
+    align-items: center;
+    column-gap: 14px;
+    row-gap: 6px;
+    padding: 14px 0;
+    border-top: 1px solid var(--line-soft);
+}
+
+.avatar {
+    grid-area: avatar;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: #f4f2ef;
+    color: var(--ink-2);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.accountMain {
+    grid-area: main;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.accountMain strong {
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.accountMain span {
+    overflow: hidden;
+    color: var(--muted);
+    font-size: 13px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.riskBar {
+    grid-area: bar;
+    height: 6px;
+    border-radius: 6px;
+    background: #f1efec;
+    overflow: hidden;
+}
+
+.riskBar span {
+    display: block;
+    height: 100%;
+    border-radius: 6px;
+    background: linear-gradient(90deg, #fbba82, #f4a8be);
+}
+
+.score {
+    grid-area: score;
+    font-size: 15px;
+    font-weight: 700;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.mrr {
+    grid-area: mrr;
+    color: var(--ink-2);
+    font-size: 14px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.mrr small {
+    color: var(--faint);
+    font-size: 12px;
+}
+
+.nextStep {
+    grid-area: next;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--faint);
+    font-size: 13px;
+}
+
+.blurred {
+    filter: blur(4.5px);
+    user-select: none;
+    color: var(--ink-2);
+}
+
+.srOnly {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+.boardFoot {
+    margin: 0;
+    padding: 12px 0 8px;
+    border-top: 1px solid var(--line-soft);
+    color: var(--muted);
+    font-size: 13px;
 }
 
 .connectCard {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
-    gap: 14px;
-    padding: 18px 20px;
+    gap: 16px;
+    padding: 20px 22px;
     border: 1px solid var(--line);
-    border-radius: 12px;
+    border-radius: 20px;
     background: var(--card);
 }
 
-.connectIcon {
-    display: grid;
-    place-items: center;
-    width: 36px;
-    height: 36px;
-    border-radius: 10px;
-    background: var(--accent-soft);
-    color: var(--accent);
-}
-
-.connectCopy h2 {
+.connectCard h2 {
     margin: 0;
-    font-size: 14px;
+    font-size: 15px;
     font-weight: 600;
 }
 
-.connectCopy p {
+.connectCard p {
     margin: 4px 0 0;
     color: var(--muted);
-    font-size: 13px;
+    font-size: 14px;
+}
+
+.connectCard .ghostButton {
+    height: 40px;
+    font-size: 14px;
+}
+
+/* ---------- Numbers ---------- */
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin-top: 16px;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    background: var(--card);
+    overflow: hidden;
+}
+
+.stats div {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 18px 20px;
+}
+
+.stats div + div {
+    border-left: 1px solid var(--line-soft);
+}
+
+.stats span {
+    color: var(--muted);
+    font-size: 12.5px;
+}
+
+.stats strong {
+    font-size: 24px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
+}
+
+.stats small {
+    color: var(--faint);
+    font-size: 12.5px;
+}
+
+.risk {
+    color: var(--risk);
+}
+
+/* ---------- Plans ---------- */
+
+.plansSection {
+    padding-top: 64px;
+    scroll-margin-top: 16px;
+}
+
+.plansHead {
+    text-align: center;
+}
+
+.plansHead h2 {
+    margin: 0;
+    font-family: var(--serif);
+    font-size: clamp(30px, 4.5vw, 42px);
+    font-weight: 400;
+    letter-spacing: -0.02em;
+}
+
+.plansHead h2 em {
+    font-style: italic;
+}
+
+.plansHead p {
+    max-width: 560px;
+    margin: 10px auto 0;
+    color: var(--ink-2);
+    font-size: 15px;
     line-height: 1.5;
 }
 
-.connectCard .secondaryButton {
-    width: auto;
-    margin-top: 0;
+.plans {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    max-width: 800px;
+    margin: 28px auto 0;
+}
+
+.plan {
+    display: flex;
+    flex-direction: column;
+    padding: 26px;
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    background: var(--card);
+}
+
+.planRecommended {
+    border-color: #111111;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.12);
+}
+
+.planTop {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.planTop h3 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 600;
+}
+
+.badge {
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #111111;
+    color: #ffffff;
+    font-size: 11.5px;
+    font-weight: 600;
     white-space: nowrap;
 }
 
+.price {
+    margin: 16px 0 0;
+    font-size: 40px;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+}
+
+.price span {
+    margin-left: 4px;
+    color: var(--muted);
+    font-size: 15px;
+    font-weight: 400;
+    letter-spacing: 0;
+}
+
+.planTagline {
+    margin: 6px 0 0;
+    color: var(--ink-2);
+    font-size: 14px;
+}
+
+.payback {
+    margin: 14px 0 0;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: #f4faf5;
+    color: #166534;
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+.plan ul {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    margin: 18px 0 22px;
+    padding: 0;
+    list-style: none;
+}
+
+.plan li {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    color: var(--ink-2);
+    font-size: 14px;
+}
+
+.plan li svg {
+    flex: none;
+    margin-top: 3px;
+}
+
+.planButton,
+.planButtonPrimary {
+    margin-top: auto;
+    width: 100%;
+}
+
+/* ---------- Footer ---------- */
+
+.trustRow {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px 22px;
+    margin-top: 40px;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.trustRow span,
 .talkLink {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    margin-left: auto;
+}
+
+.talkLink {
     color: var(--ink);
     font-weight: 500;
-    text-decoration: none;
-}
-
-.talkLink:hover {
     text-decoration: underline;
+    text-underline-offset: 3px;
 }
 
-/* Phone */
-@media (max-width: 720px) {
-    .page {
-        padding: 16px 16px 40px;
+/* ---------- Narrow screens ---------- */
+
+@media (max-width: 760px) {
+    .stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    .hero {
-        padding: 28px 0 20px;
-    }
-
-    .stakeStrip,
-    .splitRow,
-    .planGrid {
-        grid-template-columns: 1fr;
-    }
-
-    .stakeCell + .stakeCell {
+    .stats div:nth-child(3) {
         border-left: 0;
+    }
+
+    .stats div:nth-child(n + 3) {
         border-top: 1px solid var(--line-soft);
     }
 
-    .accountRow {
-        grid-template-columns: auto minmax(0, 1fr) auto;
+    .plans {
+        grid-template-columns: 1fr;
     }
 
-    .accountLocked {
+    .account {
+        grid-template-columns: 36px minmax(0, 1fr) 34px 80px;
+        grid-template-areas:
+            "avatar main score mrr"
+            ".      next next  next";
+    }
+
+    .riskBar {
         display: none;
     }
-
-    .accountMain span {
-        white-space: normal;
-    }
-
-    .connectCard {
-        grid-template-columns: auto minmax(0, 1fr);
-    }
-
-    .connectCard .secondaryButton {
-        grid-column: 1 / -1;
-        width: 100%;
-    }
-
-    .talkLink {
-        margin-left: 0;
-    }
 }
 
-@media (prefers-reduced-motion: reduce) {
-    .primaryButton,
-    .secondaryButton {
-        transition: none;
-    }
-}
-
-/* Locked screen: ways out (support, sign out). */
-.topLink {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    height: 30px;
-    padding: 0 10px;
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    background: var(--card);
-    color: var(--muted);
-    font: inherit;
-    font-size: 13px;
-    text-decoration: none;
-    cursor: pointer;
-}
-
-.topLink:hover {
-    border-color: var(--ink);
-    color: var(--ink);
-}
-
-.statusPill {
-    white-space: nowrap;
-}
-
-/* Phones: icons only, so the pill and both links fit on one row. */
 @media (max-width: 560px) {
+    .page {
+        padding: 14px 16px 48px;
+    }
+
+    .hero {
+        padding: 36px 0 32px;
+    }
+
+    .subtitle {
+        font-size: 16px;
+    }
+
     .topLink {
-        width: 30px;
+        width: 34px;
         padding: 0;
-        justify-content: center;
     }
 
     .topLinkText {
         display: none;
+    }
+
+    .board {
+        padding: 18px 16px 6px;
+    }
+
+    .connectCard {
+        grid-template-columns: 1fr;
+    }
+
+    .heroActions {
+        width: 100%;
+        flex-direction: column;
+    }
+
+    .primaryButton,
+    .ghostButton {
+        width: 100%;
     }
 }
