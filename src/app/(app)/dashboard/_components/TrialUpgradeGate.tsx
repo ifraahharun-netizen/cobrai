@@ -3,8 +3,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { PRO_PLAN_HIGHLIGHTS, STARTER_PLAN_HIGHLIGHTS } from "@/lib/billing/planFeatures";
 import type { User } from "firebase/auth";
-import { AlertTriangle, ArrowRight, Check, ChevronRight, CreditCard, Lock, PlugZap, ShieldAlert, TrendingUp, X } from "lucide-react";
+import { AlertTriangle, ArrowRight, Check, ChevronRight, CreditCard, Lock, PlugZap, PoundSterling, ShieldAlert, X } from "lucide-react";
 import ClaudeMark from "../analytics/ClaudeMark";
+import KpiTile from "../analytics/KpiTile";
+import InfoTip from "../analytics/InfoTip";
+import metricStyles from "../analytics/metrics.module.css";
+import analyticsStyles from "../analytics/analytics.module.css";
 import dynamic from "next/dynamic";
 import type { EChartsOption } from "echarts";
 
@@ -327,77 +331,48 @@ export default function TrialUpgradeGate({ user, status, mode = "locked", onClos
                         <h2>Your trial report</h2>
                         <span>{status.trialStartedAt && endedOn ? `${formatDate(status.trialStartedAt)} – ${endedOn}` : "Last 14 days"}</span>
                     </div>
-                    <section className={styles.metrics} aria-label="Your numbers">
-                        <article data-tone="risk">
-                            <div className={styles.metricTop}>
-                                <span>Revenue at risk</span>
-                                <i aria-hidden="true"><AlertTriangle size={14} strokeWidth={2} /></i>
-                            </div>
-                            <strong>{money(stake.atRiskMinor, currency)}</strong>
-                            <small>a month · {plural(stake.atRiskAccounts, "account")}</small>
-                        </article>
-                        <article data-tone="failed">
-                            <div className={styles.metricTop}>
-                                <span>Failed payments</span>
-                                <i aria-hidden="true"><CreditCard size={14} strokeWidth={2} /></i>
-                            </div>
-                            <strong>{money(stake.failedPaymentsMinor, currency)}</strong>
-                            <small>{plural(stake.failedPayments, "unpaid invoice")}</small>
-                        </article>
-                        <article data-tone="healthy">
-                            <div className={styles.metricTop}>
-                                <span>Recurring revenue</span>
-                                <i aria-hidden="true"><TrendingUp size={14} strokeWidth={2} /></i>
-                            </div>
-                            <strong>{money(stake.mrrTrackedMinor, currency)}</strong>
-                            <small>a month, from your billing</small>
-                        </article>
-                        <article data-tone="blue">
-                            <div className={styles.metricTop}>
-                                <span>Risks flagged</span>
-                                <i aria-hidden="true"><ShieldAlert size={14} strokeWidth={2} /></i>
-                            </div>
-                            <strong>{impact.highRiskAccounts.toLocaleString("en-GB")}</strong>
-                            <small>across {plural(impact.accountsMonitored, "account")}</small>
-                        </article>
-                    </section>
+                    {/* Same KPI strip as the Metrics page */}
+                    <div className={`${metricStyles.kpiTiles} ${styles.kpis}`}>
+                        <KpiTile
+                            label="Recurring revenue"
+                            icon={<PoundSterling size={14} strokeWidth={1.8} aria-hidden="true" />}
+                            info="Total revenue from all active subscriptions this month."
+                            value={money(stake.mrrTrackedMinor, currency)}
+                            change={null}
+                            changeLabel="a month, from your billing"
+                            better="up"
+                        />
+                        <KpiTile
+                            label="Revenue at risk"
+                            icon={<AlertTriangle size={14} strokeWidth={1.8} aria-hidden="true" />}
+                            info="Monthly revenue from customers showing signs of leaving."
+                            value={money(stake.atRiskMinor, currency)}
+                            change={null}
+                            changeLabel={`a month · ${plural(stake.atRiskAccounts, "account")}`}
+                            better="down"
+                        />
+                        <KpiTile
+                            label="Failed payments"
+                            icon={<CreditCard size={14} strokeWidth={1.8} aria-hidden="true" />}
+                            info="Invoices that failed and haven't been paid yet."
+                            value={money(stake.failedPaymentsMinor, currency)}
+                            change={null}
+                            changeLabel={plural(stake.failedPayments, "unpaid invoice")}
+                            better="down"
+                        />
+                        <KpiTile
+                            label="Risks flagged"
+                            icon={<ShieldAlert size={14} strokeWidth={1.8} aria-hidden="true" />}
+                            info="High-risk accounts Cobrai flagged during your trial."
+                            value={impact.highRiskAccounts.toLocaleString("en-GB")}
+                            change={null}
+                            changeLabel={`across ${plural(impact.accountsMonitored, "account")}`}
+                            better="down"
+                        />
+                    </div>
 
-                    {/* 3. Chart + Claude */}
-                    <section className={styles.split}>
-                        <article className={styles.card}>
-                            <header className={styles.cardHead}>
-                                <div>
-                                    <h3>Recurring revenue</h3>
-                                    {trend.length > 0 ? (
-                                        <p className={styles.chartValue}>
-                                            <strong>{money(trend[trend.length - 1].mrrMinor, currency)}</strong>
-                                            <span>
-                                                {(() => {
-                                                    const diff = trend[trend.length - 1].mrrMinor - trend[0].mrrMinor;
-                                                    return `${diff >= 0 ? "+" : "−"}${money(Math.abs(diff), currency)}`;
-                                                })()}{" "}
-                                                · last 6 months
-                                            </span>
-                                        </p>
-                                    ) : (
-                                        <p>Last 6 months</p>
-                                    )}
-                                </div>
-                            </header>
-                            {trend.length > 0 ? (
-                                <MrrChart points={trend} currency={currency} />
-                            ) : (
-                                <p className={styles.empty}>Connect Stripe to see your revenue over time.</p>
-                            )}
-                            <RevenueHealth
-                                trackedMinor={stake.mrrTrackedMinor}
-                                atRiskMinor={stake.atRiskMinor}
-                                failedMinor={stake.failedPaymentsMinor}
-                                currency={currency}
-                            />
-                        </article>
-
-                        <article className={`${styles.card} ${styles.claude}`}>
+                    {/* 3. Claude summary */}
+                    <article className={`${styles.card} ${styles.claude}`}>
                             <header className={styles.cardHead}>
                                 <div className={styles.claudeTitle}>
                                     <span className={styles.claudeBadge} aria-hidden="true"><ClaudeMark size={15} /></span>
@@ -421,7 +396,50 @@ export default function TrialUpgradeGate({ user, status, mode = "locked", onClos
                                 <Lock size={12} strokeWidth={2} aria-hidden="true" />
                             </button>
                         </article>
-                    </section>
+
+                    {/* Same chart card as the Metrics page */}
+                    <div className={`${analyticsStyles.revenueOverviewCard} ${metricStyles.gridCard}`}>
+                        <div className={analyticsStyles.revenueOverviewHeader}>
+                            <div>
+                                <h3>
+                                    Monthly recurring revenue
+                                    <InfoTip
+                                        label="Monthly recurring revenue"
+                                        text="Your recurring revenue month by month, and how much of it is healthy, at risk or stuck in failed payments."
+                                    />
+                                </h3>
+                            </div>
+                        </div>
+                        {trend.length > 0 ? (
+                            <>
+                                <div className={analyticsStyles.revenueOverviewValueRow}>
+                                    <strong>{money(trend[trend.length - 1].mrrMinor, currency)}</strong>
+                                    {(() => {
+                                        const diff = trend[trend.length - 1].mrrMinor - trend[0].mrrMinor;
+                                        return (
+                                            <span className={metricStyles.headDelta}>
+                                                <b className={diff >= 0 ? metricStyles.deltaGood : metricStyles.deltaBad}>
+                                                    {diff >= 0 ? "+" : "−"}{money(Math.abs(diff), currency)}
+                                                </b>
+                                                <span>· last 6 months</span>
+                                            </span>
+                                        );
+                                    })()}
+                                </div>
+                                <div className={analyticsStyles.revenueOverviewChart}>
+                                    <MrrChart points={trend} currency={currency} />
+                                </div>
+                            </>
+                        ) : (
+                            <p className={styles.empty}>Connect Stripe to see your revenue over time.</p>
+                        )}
+                        <RevenueHealth
+                            trackedMinor={stake.mrrTrackedMinor}
+                            atRiskMinor={stake.atRiskMinor}
+                            failedMinor={stake.failedPaymentsMinor}
+                            currency={currency}
+                        />
+                    </div>
 
                     {/* 4. Customers about to leave */}
                     {stake.topAccounts.length > 0 ? (
@@ -650,32 +668,31 @@ function MrrChart({ points, currency }: { points: MrrPoint[]; currency: string }
     }, [points, currency]);
 
     return (
-        <div className={styles.chart} role="img" aria-label={`Recurring revenue over the last ${points.length} months`}>
-            <EChart option={option} />
-        </div>
+        <EChart option={option} />
     );
 }
 
-/** One bar split into healthy, at risk and failed payments. */
+/** Healthy / at risk / failed payments, as the stats list under a Metrics chart. */
 function RevenueHealth({ trackedMinor, atRiskMinor, failedMinor, currency }: { trackedMinor: number; atRiskMinor: number; failedMinor: number; currency: string }) {
     const total = Math.max(trackedMinor, atRiskMinor + failedMinor, 1);
     const risk = Math.min(atRiskMinor, total);
     const failed = Math.min(failedMinor, total - risk);
     const healthy = Math.max(0, total - risk - failed);
-    const pct = (n: number) => `${(n / total) * 100}%`;
     const share = (n: number) => `${Math.round((n / total) * 100)}%`;
+    const rows: Array<[label: string, tone: string, value: number]> = [
+        ["Healthy", styles.healthy, healthy],
+        ["At risk", styles.atRisk, risk],
+        ["Failed payments", styles.failed, failed],
+    ];
     return (
-        <div className={styles.health}>
-            <div className={styles.healthBar} aria-hidden="true">
-                <span className={styles.healthy} style={{ width: pct(healthy) }} />
-                <span className={styles.atRisk} style={{ width: pct(risk) }} />
-                <span className={styles.failed} style={{ width: pct(failed) }} />
-            </div>
-            <ul className={styles.legend}>
-                <li><i className={styles.healthy} />Healthy <b>{money(healthy, currency)}</b> <em>{share(healthy)}</em></li>
-                <li><i className={styles.atRisk} />At risk <b>{money(risk, currency)}</b> <em>{share(risk)}</em></li>
-                <li><i className={styles.failed} />Failed payments <b>{money(failed, currency)}</b> <em>{share(failed)}</em></li>
-            </ul>
+        <div className={`${metricStyles.statsGrid} ${styles.healthStats}`}>
+            {rows.map(([label, tone, value]) => (
+                <div key={label}>
+                    <span><i className={`${styles.dot2} ${tone}`} aria-hidden="true" />{label}</span>
+                    <strong>{money(value, currency)}</strong>
+                    <small className={analyticsStyles.statComparison}><b className={styles.share}>{share(value)}</b><span>of revenue</span></small>
+                </div>
+            ))}
         </div>
     );
 }

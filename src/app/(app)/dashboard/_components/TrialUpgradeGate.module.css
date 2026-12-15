@@ -890,3 +890,36 @@ html[data-theme="dark"] .overlay {
         padding: 12px;
     }
 }
+
+/* ---------- Metrics-page parts ---------- */
+
+.kpis {
+    margin-top: 0;
+}
+
+.dot2 {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-right: 6px;
+    border-radius: 50%;
+    vertical-align: 1px;
+}
+
+@media (max-width: 960px) {
+    .kpis {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* Caption above the healthy / at risk / failed list under the chart. */
+.healthStats.healthStats.healthStats::before {
+    content: "Where this month's revenue stands";
+}
+
+.share {
+    min-width: 40px;
+    color: var(--muted);
+    font-weight: 500;
+    text-align: right;
+}
