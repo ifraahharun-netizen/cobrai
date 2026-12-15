@@ -230,25 +230,6 @@
     line-height: 1.6;
 }
 
-/* Match the shared marketing header to this page. */
-:global(.landing) :global(.headerPrimaryBtn),
-:global(.landing) :global(.headerMobilePrimary) {
-    background: #111111;
-    border-radius: 999px;
-    box-shadow: none;
-    font-weight: 500;
-}
-
-:global(.landing) :global(.headerPrimaryBtn:hover) {
-    background: #2a2a2a;
-    transform: none;
-}
-
-:global(.landing) :global(.navLink.active),
-:global(.landing) :global(.navLink:hover) {
-    color: #111827;
-}
-
 @media (max-width: 640px) {
     .hero {
         padding-top: 48px;
