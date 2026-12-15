@@ -207,17 +207,17 @@ test("trial-ended email without data is a short, honest note", () => {
     assert.doesNotMatch(text, /Customers about to leave/);
 });
 
-test("follow-up email says syncing has stopped", () => {
-    assert.equal(buildTrialEmail("followup", STAKE_EMAIL).subject, "Your Cobrai numbers are going stale (£21,900 a month at risk)");
-    const { subject, text } = buildTrialEmail("followup", { ...NO_STAKE_EMAIL, deadline: "20 December" });
-    assert.equal(subject, "Your Cobrai numbers are going stale");
-    assert.match(text, /Live syncing stopped on 20 December/);
+test("follow-up email a week after the trial", () => {
+    assert.equal(buildTrialEmail("followup", STAKE_EMAIL).subject, "£21,900 a month is still at risk");
+    const { subject, text } = buildTrialEmail("followup", NO_STAKE_EMAIL);
+    assert.equal(subject, "Your Cobrai workspace is still here");
+    assert.doesNotMatch(text, /syncing/i);
 });
 
-test("trial emails show the real deadline when given", () => {
+test("only the reminder shows a date; emails after the trial don't mention syncing", () => {
     const { text, html } = buildTrialEmail("ended", { ...STAKE_EMAIL, deadline: "20 December" });
-    assert.match(text, /Live syncing stops on 20 December/);
-    assert.match(html, /Live syncing stops on 20 December/);
+    assert.doesNotMatch(text, /syncing|20 December/i);
+    assert.doesNotMatch(html, /syncing/i);
     assert.match(buildTrialEmail("ending", { ...STAKE_EMAIL, daysRemaining: 3, deadline: "13 December" }).text, /Your free trial ends in 3 days \(13 December\)/);
 });
 

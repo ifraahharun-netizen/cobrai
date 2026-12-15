@@ -14,7 +14,7 @@ export type TrialEmailInput = {
     failedPaymentsMinor: number;
     failedPayments: number;
     topAccounts: TrialEmailAccount[];
-    /** The real deadline, already formatted ("20 December"): when the trial ends
+    /** The trial end date, already formatted ("18 December"), for the reminder.
      *  (reminder) or when live syncing stops (after the trial). */
     deadline?: string | null;
 };
@@ -55,7 +55,6 @@ function copyFor(stage: TrialEmailStage, input: TrialEmailInput, atStakeMinor: n
         input.atRiskAccounts > 0
             ? `${plural(input.atRiskAccounts, "customer is", "customers are")} showing signs of leaving, worth ${yearly} a year.`
             : "";
-    const on = input.deadline ? ` on ${input.deadline}` : "";
 
     if (stage === "ending") {
         const when = input.daysRemaining <= 1 ? "tomorrow" : `in ${input.daysRemaining} days`;
@@ -82,21 +81,21 @@ function copyFor(stage: TrialEmailStage, input: TrialEmailInput, atStakeMinor: n
             intro: hasStake
                 ? `Your free trial has ended. ${leaving} Their next steps are locked until you choose a plan.`
                 : "Your free trial has ended. Your workspace, data and settings are kept, so you can pick up where you left off.",
-            deadline: `Live syncing stops${on}. After that your numbers go out of date.`,
+            deadline: null,
             outro: "Choose a plan and Cobrai unlocks straight away. Your data and history are kept.",
             button: "Unlock Cobrai",
         };
     }
 
     return {
-        subject: hasStake ? `Your Cobrai numbers are going stale (${stake} a month at risk)` : "Your Cobrai numbers are going stale",
+        subject: hasStake ? `${stake} a month is still at risk` : "Your Cobrai workspace is still here",
         figure: hasStake ? stake : null,
-        headline: hasStake ? "a month was at risk when we stopped watching" : "Your workspace is still here",
+        headline: hasStake ? "a month is still at risk" : "Your workspace is still here",
         intro: hasStake
             ? `It's been a week since your trial ended. ${leaving}`
             : "It's been a week since your Cobrai trial ended. Your workspace and history are saved.",
-        deadline: `Live syncing stopped${on}. Cobrai can't see new risks until you choose a plan.`,
-        outro: "Choose a plan and Cobrai refreshes everything straight away and picks up where you left off.",
+        deadline: null,
+        outro: "Choose a plan and Cobrai unlocks straight away, with everything up to date.",
         button: "Pick up where you left off",
     };
 }

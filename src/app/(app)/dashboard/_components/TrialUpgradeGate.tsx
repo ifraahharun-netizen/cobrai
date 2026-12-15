@@ -7,7 +7,6 @@ import { ArrowRight, Check, ChevronRight, Lock, PlugZap, X } from "lucide-react"
 import { SiClaude } from "react-icons/si";
 import dynamic from "next/dynamic";
 import type { EChartsOption } from "echarts";
-import { SYNC_PAUSE_AFTER_DAYS } from "@/lib/billing/access-rules";
 
 import { firstTimeThisSession, trackConversionEvent } from "@/lib/billing/trackClient";
 
@@ -259,32 +258,24 @@ export default function TrialUpgradeGate({ user, status, mode = "locked", onClos
         }
     }
 
-    // The real deadline: nightly syncing stops a week after the trial ends.
+    // Before the trial ends (reminder window), count down to the end.
     const trialEndMs = status.trialEndsAt ? new Date(status.trialEndsAt).getTime() : null;
-    const syncStopsMs = trialEndMs === null || Number.isNaN(trialEndMs) ? null : trialEndMs + SYNC_PAUSE_AFTER_DAYS * DAY_MS;
-    const countdown = useCountdown(isReminder ? trialEndMs : syncStopsMs);
+    const countdown = useCountdown(isReminder && trialEndMs !== null && !Number.isNaN(trialEndMs) ? trialEndMs : null);
 
     if (!visible) {
         return null;
     }
 
     const endedOn = formatDate(status.trialEndsAt);
-    const syncStopsOn = syncStopsMs ? formatDate(new Date(syncStopsMs).toISOString()) : null;
     const busy = checkoutLoading !== null;
-    const syncPaused = !isReminder && syncStopsMs !== null && countdown === null;
     const trend = (status.mrrTrend ?? []).filter((p) => p.mrrMinor > 0).length > 0 ? status.mrrTrend ?? [] : [];
     const supportHref = (subject: string) => `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(subject)}`;
     const scrollToPlans = () => document.getElementById("trial-plans")?.scrollIntoView({ behavior: "smooth", block: "start" });
 
-    const deadlineText = isReminder
-        ? countdown
+    const deadlineText =
+        isReminder && countdown
             ? `Your trial ends in ${countdown.days > 0 ? plural(countdown.days, "day") : plural(countdown.hours, "hour")}${endedOn ? `, on ${endedOn}` : ""}`
-            : null
-        : syncPaused
-            ? `Live syncing stopped${syncStopsOn ? ` on ${syncStopsOn}` : ""}. Your numbers are out of date until you choose a plan.`
-            : countdown
-                ? `Live syncing stops in ${countdown.days > 0 ? plural(countdown.days, "day") : plural(countdown.hours, "hour")}${syncStopsOn ? `, on ${syncStopsOn}` : ""}`
-                : null;
+            : null;
 
     const report = (
         <div className={styles.report}>
