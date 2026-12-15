@@ -2,7 +2,7 @@ import type { IconType } from "react-icons";
 import {
     SiAirtable, SiAsana, SiCalendly, SiClickup, SiDiscord, SiGithub, SiGitlab, SiGmail, SiGoogle,
     SiGoogleanalytics, SiGooglesheets, SiHubspot, SiIntercom, SiJira, SiLinear, SiMailchimp, SiMixpanel,
-    SiNotion, SiPaddle, SiPaypal, SiQuickbooks, SiResend, SiSalesforce, SiShopify, SiSlack, SiStripe,
+    SiNotion, SiPaddle, SiPaypal, SiQuickbooks, SiResend, SiShopify, SiSlack, SiStripe,
     SiTrello, SiTypeform, SiXero, SiZapier, SiZendesk, SiZoom,
 } from "react-icons/si";
 
@@ -21,7 +21,6 @@ export const HEADER_LOGOS: [Logo[], Logo[]] = [
         { Icon: SiMailchimp, colour: "#241c15" },
         { Icon: SiNotion, colour: "#000000" },
         { Icon: SiGithub, colour: "#181717" },
-        { Icon: SiSalesforce, colour: "#00a1e0" },
         { Icon: SiStripe, colour: "#635bff" },
         { Icon: SiHubspot, colour: "#ff7a59" },
         { Icon: SiPaypal, colour: "#003087" },
