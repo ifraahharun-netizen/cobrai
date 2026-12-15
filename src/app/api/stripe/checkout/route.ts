@@ -19,7 +19,7 @@ function isAllowedAppUrl(url: string) {
 
 export async function POST(req: Request) {
     try {
-        const body = await req.json();
+        const body = await req.json().catch(() => null);
 
         const requestedWorkspaceId =
             typeof body?.workspaceId === "string" ? body.workspaceId : null;

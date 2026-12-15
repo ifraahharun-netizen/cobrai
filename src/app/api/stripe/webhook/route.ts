@@ -109,9 +109,11 @@ async function updateWorkspacePlan(
             id: workspaceId,
         },
 
+        // Sample data stays until a Stripe or HubSpot sync brings in real
+        // customers (lib/demo/endDemoMode), so paying first doesn't leave
+        // the dashboard half sample and half empty.
         data: {
             tier,
-            demoMode: false,
         },
     });
 }

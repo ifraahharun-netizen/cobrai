@@ -3,7 +3,7 @@ import Link from "next/link";
 import TermlyPolicy from "@/components/TermlyPolicy";
 
 export const metadata: Metadata = {
-    title: "Terms & Conditions | Cobrai",
+    title: "Terms & Conditions",
     description:
         "Read Cobrai's terms and conditions.",
 };

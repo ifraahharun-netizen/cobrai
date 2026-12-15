@@ -17,9 +17,16 @@ const bodyFont = Tinos({
     variable: "--font-body",
 });
 
+const SITE_DESCRIPTION =
+    "Cobrai finds the customers about to churn, explains why with Claude, and helps you act before revenue drops.";
+
 export const metadata: Metadata = {
-    title: "Cobrai",
-    description: "AI-powered retention intelligence for subscription businesses.",
+    metadataBase: new URL("https://cobrai.uk"),
+    title: {
+        default: "Cobrai | Stop churn before revenue drops",
+        template: "%s | Cobrai",
+    },
+    description: SITE_DESCRIPTION,
 
     // Safari reads favicon.ico and the PNGs; other browsers use the SVG.
     // ?v=2 makes browsers drop the old logo they cached.
@@ -34,12 +41,19 @@ export const metadata: Metadata = {
         apple: [{ url: "/apple-touch-icon.png?v=2", sizes: "180x180", type: "image/png" }],
     },
 
+    // The preview image comes from app/opengraph-image.tsx.
     openGraph: {
-        title: "Cobrai",
-        description: "AI-powered retention intelligence for subscription businesses.",
+        title: "Cobrai | Stop churn before revenue drops",
+        description: SITE_DESCRIPTION,
         url: "https://cobrai.uk",
         siteName: "Cobrai",
+        locale: "en_GB",
         type: "website",
+    },
+    twitter: {
+        card: "summary_large_image",
+        title: "Cobrai | Stop churn before revenue drops",
+        description: SITE_DESCRIPTION,
     },
 };
 

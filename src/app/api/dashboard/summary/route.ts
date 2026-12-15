@@ -688,9 +688,12 @@ export async function GET(req: Request) {
     // Demo data in local dev unless COBRAI_FORCE_DEMO=false (see isDemoForced).
     const forceDemo = isDemoForced();
 
+    // With no real data yet, show the sample data like Accounts and Metrics
+    // do, rather than a page of zeros.
     const effectiveDemoMode =
       ws?.demoMode === true ||
-      forceDemo;
+      forceDemo ||
+      !hasEnoughLiveData;
 
 
     const isDemo = effectiveDemoMode === true;
