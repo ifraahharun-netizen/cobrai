@@ -1,6 +1,5 @@
 @import url("https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap");
 
-
 :root {
     --cob-blue: #1d9bf0;
     --cob-blue-dark: #1689d6;
@@ -206,464 +205,21 @@ button {
 FOOTER
    ========================================================= */
 
-.footer {
-    width: 100%;
-    padding: 0 0 30px;
-    background: #ffffff;
-    font-family: "Inter", Arial, sans-serif;
-}
-
-.footerCenter {
-    width: min(1180px, calc(100% - 48px));
-    margin: 0 auto;
-}
-
 /* Footer CTA */
-
-.featureFinalCta.footerTopCta {
-    position: relative;
-    min-height: 190px;
-    margin-bottom: 56px;
-    padding: 42px 48px;
-    overflow: hidden;
-    border-radius: 20px;
-    background:
-        radial-gradient(circle at 90% 20%,
-            rgba(255, 255, 255, 0.18),
-            transparent 34%),
-        linear-gradient(135deg, #1596e8 0%, #1d9bf0 55%, #1689d6 100%);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 40px;
-    box-shadow: 0 18px 46px rgba(29, 155, 240, 0.18);
-}
-
-.featureFinalCta.footerTopCta::before,
-.featureFinalCta.footerTopCta::after {
-    content: "";
-    position: absolute;
-    border-radius: 50%;
-    pointer-events: none;
-}
-
-.featureFinalCta.footerTopCta::before {
-    top: -140px;
-    right: -70px;
-    width: 310px;
-    height: 310px;
-    border: 1px solid rgba(255, 255, 255, 0.13);
-}
-
-.featureFinalCta.footerTopCta::after {
-    right: 115px;
-    bottom: -185px;
-    width: 290px;
-    height: 290px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.footerTopCta>div {
-    position: relative;
-    z-index: 1;
-    max-width: 610px;
-}
-
-.footerTopCta h2 {
-    margin: 0;
-    color: #ffffff;
-    font-family: "Cormorant Garamond", Georgia, serif;
-    font-size: clamp(36px, 3.8vw, 48px);
-    font-weight: 500;
-    letter-spacing: -0.03em;
-    line-height: 1.05;
-}
-
-
-.footerTopCta p {
-    max-width: 550px;
-    margin: 13px 0 0;
-    color: rgba(255, 255, 255, 0.82);
-    font-size: 13px;
-    line-height: 1.65;
-}
-
-.footerWhiteBtn {
-    position: relative;
-    z-index: 1;
-    min-height: 46px;
-    padding: 0 22px;
-    flex: 0 0 auto;
-    border: 1px solid rgba(255, 255, 255, 0.35);
-    border-radius: 9px;
-    background: #ffffff;
-    color: #1689d6;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 13px;
-    font-weight: 700;
-    text-decoration: none;
-    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.12);
-    transition:
-        transform 160ms ease,
-        box-shadow 160ms ease,
-        background 160ms ease;
-}
-
-.footerWhiteBtn:hover {
-    background: #f8fcff;
-    transform: translateY(-1px);
-    box-shadow: 0 14px 28px rgba(15, 23, 42, 0.16);
-}
 
 /* Footer columns */
 
-.footerGrid {
-    padding: 0 8px 48px;
-    display: grid;
-    grid-template-columns:
-        minmax(280px, 1.8fr) minmax(130px, 0.65fr) minmax(180px, 0.8fr);
-    gap: 80px;
-}
-
-.footerBrandCol {
-    max-width: 390px;
-}
-
-.footerBrand,
-.footerTextButton,
-.footerLinkButton {
-    padding: 0;
-    border: 0;
-    background: transparent;
-    font-family: inherit;
-    text-align: left;
-}
-
-.footerBrand {
-    color: #101828;
-    font-size: 19px;
-    font-weight: 750;
-    letter-spacing: -0.035em;
-}
-
-.footerBrand:hover {
-    color: var(--cob-blue);
-}
-
-.footerCopy {
-    max-width: 310px;
-    margin: 15px 0 0;
-    color: #667085;
-    font-size: 12px;
-    line-height: 1.7;
-}
-
-.footerHeading {
-    margin-bottom: 18px;
-    color: #101828;
-    font-size: 12px;
-    font-weight: 700;
-}
-
-.footerGrid>div:not(.footerBrandCol) {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-}
-
-.footerGrid a,
-.footerLinkButton {
-    margin-top: 11px;
-    color: #667085;
-    font-size: 12px;
-    font-weight: 450;
-    line-height: 1.4;
-    text-decoration: none;
-    transition: color 150ms ease;
-}
-
-.footerGrid .footerHeading+a,
-.footerGrid .footerHeading+.footerLinkButton {
-    margin-top: 0;
-}
-
-.footerGrid a:hover,
-.footerLinkButton:hover {
-    color: var(--cob-blue);
-}
-
 /* Footer bottom */
-
-.footerBottom {
-    padding: 23px 8px 0;
-    border-top: 1px solid var(--cob-line);
-    color: #98a2b3;
-    font-size: 10px;
-    line-height: 1.5;
-}
 
 /* =========================================================
    FOOTER MODALS
    ========================================================= */
 
-.footerModalOverlay {
-    position: fixed;
-    z-index: 1000;
-    inset: 0;
-    padding: 28px;
-    overflow-y: auto;
-    background: rgba(15, 23, 42, 0.55);
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.footerLegalModal {
-    position: relative;
-    width: min(860px, 100%);
-    max-height: calc(100vh - 56px);
-    padding: 38px;
-    overflow-y: auto;
-    border: 1px solid rgba(255, 255, 255, 0.7);
-    border-radius: 18px;
-    background: #ffffff;
-    color: #101828;
-    box-shadow: 0 30px 90px rgba(15, 23, 42, 0.24);
-}
-
-.footerLegalModal::-webkit-scrollbar {
-    width: 8px;
-}
-
-.footerLegalModal::-webkit-scrollbar-track {
-    background: transparent;
-}
-
-.footerLegalModal::-webkit-scrollbar-thumb {
-    border: 2px solid #ffffff;
-    border-radius: 999px;
-    background: #d0d5dd;
-}
-
-.footerModalClose {
-    position: sticky;
-    z-index: 2;
-    top: 0;
-    float: right;
-    width: 38px;
-    height: 38px;
-    margin: -8px -8px 0 18px;
-    padding: 0;
-    border: 1px solid var(--cob-line);
-    border-radius: 9px;
-    background: #ffffff;
-    color: #475467;
-    display: grid;
-    place-items: center;
-    font-size: 23px;
-    font-weight: 300;
-    line-height: 1;
-    box-shadow: 0 5px 16px rgba(15, 23, 42, 0.06);
-}
-
-.footerModalClose:hover {
-    border-color: #b9dff8;
-    background: var(--cob-blue-pale);
-    color: var(--cob-blue);
-}
-
-.footerLegalModal>h2 {
-    margin: 0;
-    padding-right: 55px;
-    color: #101828;
-    font-family: "DM Serif Display", Georgia, serif;
-    font-size: 32px;
-    font-weight: 400;
-    letter-spacing: -0.03em;
-    line-height: 1.12;
-}
-
-.footerLegalModal>p {
-    max-width: 730px;
-    margin: 18px 0 0;
-    color: #475467;
-    font-size: 13px;
-    line-height: 1.75;
-}
-
-.footerModalGrid {
-    margin-top: 30px;
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 16px;
-}
-
-.footerModalGrid>div {
-    padding: 22px;
-    border: 1px solid var(--cob-line);
-    border-radius: 13px;
-    background: #fbfdff;
-}
-
-.footerModalGrid h3 {
-    margin: 0;
-    color: #101828;
-    font-size: 13px;
-    font-weight: 700;
-}
-
-.footerModalGrid p {
-    margin: 10px 0 0;
-    color: #667085;
-    font-size: 11px;
-    line-height: 1.7;
-}
-
 /* Termly legal content */
-
-.footerLegalContent {
-    min-height: 300px;
-    margin-top: 24px;
-    color: #344054;
-    font-size: 13px;
-    line-height: 1.7;
-}
-
-.footerLegalContent h1,
-.footerLegalContent h2,
-.footerLegalContent h3,
-.footerLegalContent h4 {
-    color: #101828;
-}
-
-.footerLegalContent a {
-    color: var(--cob-blue);
-}
-
-.footerLegalContent button {
-    border-radius: 8px;
-}
-
-/* Remove old footer styles */
-
-.siteFooter,
-.footerInner {
-    display: none;
-}
 
 /* =========================================================
    FOOTER RESPONSIVE
    ========================================================= */
-
-@media (max-width: 900px) {
-    .featureFinalCta.footerTopCta {
-        padding: 38px;
-    }
-
-    .footerGrid {
-        grid-template-columns: 1.5fr 0.7fr 1fr;
-        gap: 40px;
-    }
-
-    .footerModalGrid {
-        grid-template-columns: 1fr;
-    }
-}
-
-@media (max-width: 700px) {
-    .footer {
-        padding-bottom: 22px;
-    }
-
-    .footerCenter {
-        width: calc(100% - 28px);
-    }
-
-    .featureFinalCta.footerTopCta {
-        min-height: auto;
-        margin-bottom: 42px;
-        padding: 32px 24px;
-        border-radius: 16px;
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 24px;
-    }
-
-    .footerTopCta h2 {
-        font-size: 29px;
-    }
-
-    .footerTopCta p {
-        font-size: 12px;
-    }
-
-    .footerWhiteBtn {
-        width: 100%;
-    }
-
-    .footerGrid {
-        padding: 0 4px 36px;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 36px 28px;
-    }
-
-    .footerBrandCol {
-        max-width: none;
-        grid-column: 1 / -1;
-    }
-
-    .footerBottom {
-        padding-right: 4px;
-        padding-left: 4px;
-    }
-
-    .footerModalOverlay {
-        padding: 14px;
-        align-items: flex-start;
-    }
-
-    .footerLegalModal {
-        max-height: calc(100vh - 28px);
-        padding: 28px 22px;
-        border-radius: 15px;
-    }
-
-    .footerLegalModal>h2 {
-        font-size: 23px;
-    }
-}
-
-@media (max-width: 470px) {
-    .featureFinalCta.footerTopCta {
-        padding: 28px 20px;
-    }
-
-    .footerTopCta h2 {
-        font-size: 26px;
-    }
-
-    .footerGrid {
-        grid-template-columns: 1fr;
-        gap: 30px;
-    }
-
-    .footerBrandCol {
-        grid-column: auto;
-    }
-
-    .footerLegalModal {
-        padding: 24px 18px;
-    }
-
-    .footerModalClose {
-        width: 35px;
-        height: 35px;
-    }
-}
 
 /* =========================================================
 TERMLY POLICY
@@ -757,7 +313,6 @@ TERMLY POLICY
     }
 }
 
-
 .headlineBlack {
     color: #101828;
 }
@@ -766,7 +321,6 @@ TERMLY POLICY
     color: var(--cob-blue);
 }
 
-
 .heroCopy h1 .headlineBlack {
     color: #101828;
 }
@@ -774,10 +328,6 @@ TERMLY POLICY
 .heroCopy h1 .headlineBlue {
     color: var(--cob-blue);
 }
-
-
-
-
 
 .heroCopy h1 {
     margin: 0;
@@ -799,12 +349,6 @@ TERMLY POLICY
     font-style: italic;
     font-weight: 400;
 }
-
-
-
-
-
-
 
 /* Append this block to the global CSS file that already contains your header styles. */
 
@@ -2277,13 +1821,6 @@ button {
     }
 }
 
-
-
-
-
-
-
-
 .headerGhostBtn,
 .headerPrimaryBtn {
     min-height: 40px;
@@ -2307,7 +1844,6 @@ button {
     align-items: center;
 }
 
-
 .siteHeaderInner {
     width: min(1180px, calc(100% - 48px));
     min-height: 74px;
@@ -2316,7 +1852,6 @@ button {
     display: flex;
     align-items: center;
 }
-
 
 .sectionHeading h2 {
     max-width: 760px;
@@ -2333,9 +1868,6 @@ button {
     color: var(--cob-blue);
     font-style: italic;
 }
-
-
-
 
 .heroInner>h1 {
     max-width: 920px;
@@ -2354,10 +1886,6 @@ button {
     color: var(--cob-blue);
     font-style: italic;
 }
-
-
-
-
 
 .proofStrip {
     padding: 24px 14px 72px;
@@ -2416,10 +1944,6 @@ button {
     }
 }
 
-
-
-
-
 .proofStrip {
     margin-top: 36px;
     /* pushes it down */
@@ -2430,7 +1954,6 @@ button {
     gap: 20px;
 }
 
-
 .benefitsSection {
     position: relative;
     margin-top: 0;
@@ -2438,16 +1961,10 @@ button {
     background: linear-gradient(180deg, #ffffff 0%, #fbfdff 100%);
 }
 
-
 .sectionHeading {
     text-align: center;
     padding-top: 0;
 }
-
-
-
-
-
 
 .headerAuditBtn {
     min-height: 42px;
