@@ -1,7 +1,7 @@
-import { BarChart3, Inbox, Link2, MessageSquareText, Send, Sparkles } from "lucide-react";
 import { SiClaude, SiHubspot, SiPosthog, SiResend, SiSlack, SiStripe, SiZendesk } from "react-icons/si";
 import AuthButton from "@/components/landing/AuthButton";
 import { BehaviourVisual, ForecastVisual } from "@/components/landing/ClaudeSections";
+import HowItWorks from "@/components/landing/HowItWorks";
 import OverviewPreview from "@/components/landing/OverviewPreview";
 import styles from "./landing.module.css";
 
@@ -13,42 +13,6 @@ const tools = [
     { name: "PostHog", Icon: SiPosthog },
     { name: "Slack", Icon: SiSlack },
     { name: "Resend", Icon: SiResend },
-];
-
-const steps = [
-    {
-        title: "Connect",
-        body: "Link Stripe and HubSpot in a few minutes. Read-only, no engineering work.",
-        Icon: Link2,
-    },
-    {
-        title: "Understand",
-        body: "Claude reads each account's behaviour, explains what changed and predicts who will churn.",
-        Icon: Sparkles,
-    },
-    {
-        title: "Act",
-        body: "Send the retention email Claude drafts, from your own domain, and track the reply.",
-        Icon: Send,
-    },
-];
-
-const features = [
-    {
-        title: "Metrics",
-        body: "Overview, retention and accounts, built from your billing and CRM data.",
-        Icon: BarChart3,
-    },
-    {
-        title: "Ask Claude",
-        body: "Ask why churn moved or who is at risk, in plain English.",
-        Icon: MessageSquareText,
-    },
-    {
-        title: "Inbox",
-        body: "Two-way retention email from your own domain, next to each account.",
-        Icon: Inbox,
-    },
 ];
 
 export default function HomePage() {
@@ -138,47 +102,14 @@ export default function HomePage() {
                     <div className={styles.sectionHead}>
                         <span className={styles.eyebrow}>How it works</span>
                         <h2>
-                            Connect, understand, <em>act</em>
+                            From first sync to saved <em>revenue</em>
                         </h2>
+                        <p className={styles.sectionLead}>
+                            Four steps, one place. Connect your data, see who is at
+                            risk, ask Claude why, and act before they leave.
+                        </p>
                     </div>
-                    <ol className={styles.cards}>
-                        {steps.map(({ title, body, Icon }, index) => (
-                            <li className={styles.card} key={title}>
-                                <div className={styles.cardTop}>
-                                    <span className={styles.cardIcon}>
-                                        <Icon size={18} strokeWidth={1.8} aria-hidden="true" />
-                                    </span>
-                                    <span className={styles.cardNum}>0{index + 1}</span>
-                                </div>
-                                <h3>{title}</h3>
-                                <p>{body}</p>
-                            </li>
-                        ))}
-                    </ol>
-                </div>
-            </section>
-
-            <section className={styles.section} id="features">
-                <div className={styles.shell}>
-                    <div className={styles.sectionHead}>
-                        <span className={styles.eyebrow}>In the product</span>
-                        <h2>
-                            Everything in <em>one</em> place
-                        </h2>
-                    </div>
-                    <div className={styles.cards}>
-                        {features.map(({ title, body, Icon }) => (
-                            <div className={styles.card} key={title}>
-                                <div className={styles.cardTop}>
-                                    <span className={styles.cardIcon}>
-                                        <Icon size={18} strokeWidth={1.8} aria-hidden="true" />
-                                    </span>
-                                </div>
-                                <h3>{title}</h3>
-                                <p>{body}</p>
-                            </div>
-                        ))}
-                    </div>
+                    <HowItWorks />
                 </div>
             </section>
         </div>

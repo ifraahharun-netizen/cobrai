@@ -230,61 +230,6 @@
     line-height: 1.6;
 }
 
-/* Cards for steps and features */
-
-.cards {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 16px;
-}
-
-.card {
-    padding: 24px;
-    border: 1px solid #efece8;
-    border-radius: 16px;
-    background: var(--warm);
-}
-
-.cardTop {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-}
-
-.cardIcon {
-    width: 36px;
-    height: 36px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border: 1px solid #ebe7e2;
-    border-radius: 10px;
-    background: #ffffff;
-    color: var(--ink);
-}
-
-.cardNum {
-    color: #9ca3af;
-    font-size: 12px;
-    font-variant-numeric: tabular-nums;
-}
-
-.card h3 {
-    margin: 22px 0 0;
-    font-size: 16px;
-    font-weight: 600;
-}
-
-.card p {
-    margin: 8px 0 0;
-    color: var(--ink-2);
-    font-size: 14px;
-    line-height: 1.6;
-}
-
 /* Match the shared marketing header to this page. */
 :global(.landing) :global(.headerPrimaryBtn),
 :global(.landing) :global(.headerMobilePrimary) {
@@ -302,12 +247,6 @@
 :global(.landing) :global(.navLink.active),
 :global(.landing) :global(.navLink:hover) {
     color: #111827;
-}
-
-@media (max-width: 760px) {
-    .cards {
-        grid-template-columns: 1fr;
-    }
 }
 
 @media (max-width: 640px) {
