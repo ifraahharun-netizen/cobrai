@@ -382,7 +382,7 @@ export default function TrialUpgradeGate({ user, status, mode = "locked", onClos
                         <article className={`${styles.card} ${styles.claude}`}>
                             <header className={styles.cardHead}>
                                 <div className={styles.claudeTitle}>
-                                    <SiClaude size={16} color="#d97757" aria-hidden="true" />
+                                    <SiClaude size={16} aria-hidden="true" />
                                     <h3>Summary by Claude</h3>
                                 </div>
                             </header>

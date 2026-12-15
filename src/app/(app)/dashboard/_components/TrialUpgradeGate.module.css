@@ -1,7 +1,7 @@
 /* The trial report: the dashboard's page once a trial has ended (and a
    closable window before it ends). Claude Console style: quiet warm
-   neutrals, white cards with hairline borders, serif headings, one orange
-   accent. Colours use the app's --tc-* variables, so dark mode works. */
+   neutrals, white cards with hairline borders, serif headings, black and
+   white only. Colours use the app's --tc-* variables, so dark mode works. */
 
 .report {
     --card: var(--tc-ffffff, #ffffff);
@@ -12,7 +12,7 @@
     --muted: var(--tc-73726c, #73726c);
     --faint: var(--tc-a3a29d, #a3a29d);
     --soft: color-mix(in srgb, var(--ink) 5%, transparent);
-    --accent: var(--tc-d97757, #d97757);
+    --accent: var(--ink);
     --serif: var(--font-body, "Tinos"), Georgia, "Times New Roman", serif;
 
     display: flex;
@@ -159,9 +159,9 @@
 }
 
 @keyframes pulse {
-    0% { box-shadow: 0 0 0 0 rgba(217, 119, 87, 0.5); }
-    70% { box-shadow: 0 0 0 7px rgba(217, 119, 87, 0); }
-    100% { box-shadow: 0 0 0 0 rgba(217, 119, 87, 0); }
+    0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ink) 45%, transparent); }
+    70% { box-shadow: 0 0 0 7px transparent; }
+    100% { box-shadow: 0 0 0 0 transparent; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -329,7 +329,7 @@
 .barRisk {
     display: block;
     width: 100%;
-    background: var(--accent);
+    background: color-mix(in srgb, var(--ink) 45%, var(--card));
 }
 
 .barLabel {
@@ -358,7 +358,7 @@
 }
 
 .healthy {
-    background: color-mix(in srgb, var(--ink) 28%, transparent);
+    background: color-mix(in srgb, var(--ink) 18%, transparent);
 }
 
 .atRisk {
@@ -366,7 +366,7 @@
 }
 
 .failed {
-    background: var(--tc-b8423e, #b8423e);
+    background: color-mix(in srgb, var(--ink) 55%, transparent);
 }
 
 .legend {
@@ -619,8 +619,8 @@
 .tag {
     padding: 3px 8px;
     border-radius: 999px;
-    background: var(--accent);
-    color: #ffffff;
+    background: var(--ink);
+    color: var(--card);
     font-size: 11px;
     font-weight: 600;
 }
@@ -688,7 +688,7 @@
     padding: 10px 12px;
     border: 1px solid var(--line);
     border-radius: 10px;
-    color: var(--tc-b8423e, #b8423e);
+    color: var(--ink);
     font-size: 13px;
 }
 

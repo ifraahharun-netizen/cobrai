@@ -37,7 +37,7 @@ export type TrialEmailStage = "ending" | "ended" | "followup";
 
 type Copy = {
     subject: string;
-    /** Headline: the money figure (orange, italic) and the rest. */
+    /** Headline: the money figure (black, italic) and the rest. */
     figure: string | null;
     headline: string;
     intro: string;
@@ -108,14 +108,14 @@ export function buildTrialEndingEmail(input: TrialEmailInput) {
 
 // Same look as cobrai.uk: warm page, white card, serif headline, black pill button.
 const C = {
-    page: "#faf8f6",
+    page: "#f6f6f5",
     card: "#ffffff",
     ink: "#111111",
     ink2: "#3f3f46",
     muted: "#71717a",
     line: "#efece8",
-    risk: "#c2410c",
-    riskSoft: "#fff4ec",
+    risk: "#111111",
+    riskSoft: "#f4f4f2",
     serif: "Georgia,'Times New Roman',serif",
     sans: "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif",
 };
@@ -164,14 +164,14 @@ export function buildTrialEmail(stage: TrialEmailStage, input: TrialEmailInput):
         : escapeHtml(copy.headline);
 
     const deadlineHtml = copy.deadline
-        ? `<tr><td style="padding:0 32px 22px;"><table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="background:${C.riskSoft};border:1px solid #f6d3bd;border-radius:12px;"><tr><td style="padding:12px 16px;font-family:${C.sans};font-size:14px;line-height:1.45;color:${C.risk};"><span style="display:inline-block;width:8px;height:8px;border-radius:4px;background:${C.risk};margin-right:8px;vertical-align:1px;"></span><strong style="font-weight:600;">${escapeHtml(copy.deadline)}</strong></td></tr></table></td></tr>`
+        ? `<tr><td style="padding:0 32px 22px;"><table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="background:${C.riskSoft};border:1px solid #e5e5e2;border-radius:12px;"><tr><td style="padding:12px 16px;font-family:${C.sans};font-size:14px;line-height:1.45;color:${C.risk};"><span style="display:inline-block;width:8px;height:8px;border-radius:4px;background:${C.risk};margin-right:8px;vertical-align:1px;"></span><strong style="font-weight:600;">${escapeHtml(copy.deadline)}</strong></td></tr></table></td></tr>`
         : "";
 
     const factsHtml = facts.length
         ? `<tr><td style="padding:0 32px 18px;"><table role="presentation" cellpadding="0" cellspacing="0" width="100%"><tr>${facts
             .map(
                 (f) =>
-                    `<td valign="top" style="padding:12px 14px;border:1px solid ${C.line};border-radius:12px;background:#fcfbfa;font-family:${C.sans};font-size:13px;line-height:1.4;color:${C.ink2};">${escapeHtml(f)}</td>`
+                    `<td valign="top" style="padding:12px 14px;border:1px solid ${C.line};border-radius:12px;background:#fafafa;font-family:${C.sans};font-size:13px;line-height:1.4;color:${C.ink2};">${escapeHtml(f)}</td>`
             )
             .join(`<td width="10" style="font-size:0;line-height:0;">&nbsp;</td>`)}</tr></table></td></tr>`
         : "";
